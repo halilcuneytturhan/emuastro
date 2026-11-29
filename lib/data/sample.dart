@@ -80,6 +80,7 @@ class AppData extends ChangeNotifier {
   int questionsToday = 0;
   String? boxOpenedDay;
   String? sealOpenedDay;
+  final revealed = <String>{};
   bool transit = false;
   String? rewardMessage;
 
@@ -219,6 +220,9 @@ class AppData extends ChangeNotifier {
     questionsToday = p.getString('qDay') == tk ? (p.getInt('qCount') ?? 0) : 0;
     boxOpenedDay = p.getString('boxDay');
     sealOpenedDay = p.getString('sealDay');
+    if (p.getString('revealDay') == _dayKey(today)) {
+      revealed.addAll(p.getStringList('revealed') ?? const []);
+    }
     seenEvents = p.getString('seenEvents');
     // seri: art arda açılan günler
     final last = p.getString('lastOpen');
@@ -288,6 +292,8 @@ class AppData extends ChangeNotifier {
     await p.setInt('qCount', questionsToday);
     if (boxOpenedDay != null) await p.setString('boxDay', boxOpenedDay!);
     if (sealOpenedDay != null) await p.setString('sealDay', sealOpenedDay!);
+    await p.setString('revealDay', _dayKey(today));
+    await p.setStringList('revealed', revealed.toList());
   }
 
   void _commit() {
@@ -365,6 +371,13 @@ class AppData extends ChangeNotifier {
   }
 
   bool get sealOpenedToday => sealOpenedDay == _dayKey(today);
+
+  /// Günlük mühürlü kartlar (SealedReveal) için: bugün açılanlar.
+  bool isRevealed(String id) => revealed.contains(id);
+  void markRevealed(String id) {
+    revealed.add(id);
+    _commit();
+  }
 
   /// Uygulama öne gelince tarih değiştiyse günlük içeriği yeniden hesaplar.
   void refreshDay() {
@@ -505,6 +518,7 @@ class AppData extends ChangeNotifier {
     questionsToday = 0;
     boxOpenedDay = null;
     sealOpenedDay = null;
+    revealed.clear();
     profile
       ..name = 'buket'
       ..birth = DateTime(2004, 7, 25)

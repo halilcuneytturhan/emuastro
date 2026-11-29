@@ -4,6 +4,7 @@ import '../l10n.dart';
 
 import '../data/sample.dart';
 import '../theme.dart';
+import '../widgets/sky_seal.dart';
 import '../widgets/common.dart';
 import '../widgets/dots.dart';
 import '../widgets/sprites.dart';
@@ -65,7 +66,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _p(GestureDetector(
             onTap: () => app.premium
                 ? Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => const DetailScreen()))
+                    .push(skyRoute((_) => const DetailScreen()))
                 : openPremium(context),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 97),
@@ -270,7 +271,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 title: t,
                 sub: sub,
                 onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => page)))),
+                    .push(skyRoute((_) => page)))),
             const SizedBox(height: 14),
           ],
           const SizedBox(height: 9),

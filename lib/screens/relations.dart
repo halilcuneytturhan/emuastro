@@ -6,6 +6,7 @@ import '../l10n.dart';
 
 import '../data/sample.dart';
 import '../theme.dart';
+import '../widgets/sky_seal.dart';
 import '../widgets/common.dart';
 import '../widgets/sprites.dart';
 import 'package:share_plus/share_plus.dart';
@@ -25,7 +26,7 @@ class _RelationsScreenState extends State<RelationsScreen> {
   void _addFriend() => addFriendFlow(context, partner: seg == 1);
 
   void _openFriend(Friend f) => Navigator.of(context)
-      .push(MaterialPageRoute(builder: (_) => FriendReport(friend: f)));
+      .push(skyRoute((_) => FriendReport(friend: f)));
 
   Future<void> _sendGift() async {
     final code = await app.createGiftCodeAsync();

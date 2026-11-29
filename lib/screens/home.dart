@@ -89,8 +89,7 @@ class HomeScreen extends StatelessWidget {
         if ((d.month == 2 && d.day <= 14) || (d.month == 12 && d.day >= 15) || (d.month == 1 && d.day <= 7)) ...[
           const SizedBox(height: 12),
           _pad(GestureDetector(
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => d.month == 2 ? const QuickMatch() : const YearSummary())),
+            onTap: () => Navigator.of(context).push(skyRoute((_) => d.month == 2 ? const QuickMatch() : const YearSummary())),
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(color: C.panel, borderRadius: BorderRadius.circular(18)),
@@ -106,13 +105,13 @@ class HomeScreen extends StatelessWidget {
         ],
         _pad(const _ChartFolders()),
         const SizedBox(height: 23),
-        _pad(const _NeverCard()),
+        _pad(SealedReveal(id: 'never', title: tr('Bugünün uyarısı mühürlü'), glow: const Color(0xFFE68A86), child: const _NeverCard())),
         const SizedBox(height: 24),
         const _Performance(),
         const SizedBox(height: 40),
-        _pad(const WeekStrip()),
+        _pad(SealedReveal(id: 'week', title: tr('Haftanın en iyi günü mühürlü'), glow: const Color(0xFFBDA7FA), radius: 20, child: const WeekStrip())),
         const SizedBox(height: 16),
-        _pad(const MoonCard()),
+        _pad(SealedReveal(id: 'moon', title: tr('Ayın mesajı mühürlü'), glow: const Color(0xFFDCD8F0), radius: 24, child: const MoonCard())),
         const SizedBox(height: 56),
         _pad(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(tr('Gökyüzü takvimi'), style: T.monoTitle),
@@ -138,8 +137,7 @@ class HomeScreen extends StatelessWidget {
             color: const Color(0xFF1C1B21),
             trailing: const Icon(Icons.chevron_right_rounded,
                 color: Colors.white, size: 26),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => const DetailScreen())))),
+            onTap: () => Navigator.of(context).push(skyRoute((_) => const DetailScreen())))),
         const SizedBox(height: 43),
         _pad(_DarkButton(
             label: tr('PDF indir / paylaş'),
@@ -180,8 +178,7 @@ Pal palForEvent(SkyEvent e) => switch (e.kind) {
 String get todayTag => l('${app.today.day} ${monthName(app.today.month)} · emuastro', '${monthName(app.today.month)} ${app.today.day} · emuastro');
 
 void openEvent(BuildContext context, SkyEvent e, Pal pal) =>
-    Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => EventDetail(event: e, pal: pal)));
+    Navigator.of(context).push(skyRoute((_) => EventDetail(event: e, pal: pal)));
 
 /// Doğum Dosyan yığını.
 class _ChartFolders extends StatelessWidget {
@@ -251,7 +248,7 @@ class _ChartFolders extends StatelessWidget {
             height: 280,
             child: GestureDetector(
               onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const DetailScreen())),
+                  skyRoute((_) => const DetailScreen())),
               child: Pearl(
                 pal: Pal.purple,
                 sheenAt: const Alignment(.42, .02),

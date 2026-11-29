@@ -597,3 +597,206 @@ class _StarField extends CustomPainter {
   @override
   bool shouldRepaint(covariant _StarField o) => o.t != t || o.seed != seed;
 }
+
+/// Detay sayfaları için geçiş: sayfa yıldız tozu gibi aşağıdan yükselir,
+/// hafif dikey eğimle düzleşir.
+Route<T> skyRoute<T>(WidgetBuilder builder) => PageRouteBuilder<T>(
+      transitionDuration: const Duration(milliseconds: 520),
+      reverseTransitionDuration: const Duration(milliseconds: 380),
+      pageBuilder: (c, _, _) => builder(c),
+      transitionsBuilder: (_, a, _, child) {
+        final t = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
+        return AnimatedBuilder(
+          animation: t,
+          builder: (_, c) => Transform(
+            alignment: Alignment.bottomCenter,
+            transform: Matrix4.identity()
+              ..setEntry(3, 2, .001)
+              ..translateByDouble(0.0, (1 - t.value) * 60, 0.0, 1.0)
+              ..rotateX((1 - t.value) * .35),
+            child: Opacity(opacity: t.value.clamp(0.0, 1.0), child: c),
+          ),
+          child: child,
+        );
+      },
+    );
+
+/// Günde bir kez açılan kartlar için mühür kaplaması.
+///
+/// Kart bugün açılmadıysa üstünde koyu bir takımyıldız örtüsü durur; basılı
+/// tutunca halka dolar, ışık dalgasıyla örtü dikey eksende dönüp kartı açar.
+/// Yerleşim kaymasın diye içerik görünmez halde altta ölçülür.
+class SealedReveal extends StatefulWidget {
+  final String id;
+  final String title;
+  final Color glow;
+  final double radius;
+  final Widget child;
+  const SealedReveal(
+      {super.key,
+      required this.id,
+      required this.title,
+      required this.child,
+      this.glow = const Color(0xFFE9D9A6),
+      this.radius = 23});
+  @override
+  State<SealedReveal> createState() => _SealedRevealState();
+}
+
+class _SealedRevealState extends State<SealedReveal> with TickerProviderStateMixin {
+  late final AnimationController hold =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 750))
+        ..addStatusListener((s) {
+          if (s == AnimationStatus.completed) _open();
+        });
+  late final AnimationController turn =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 820));
+  late bool open = app.isRevealed(widget.id);
+
+  @override
+  void dispose() {
+    hold.dispose();
+    turn.dispose();
+    super.dispose();
+  }
+
+  void _open() {
+    HapticFeedback.mediumImpact();
+    turn.forward().then((_) {
+      app.markRevealed(widget.id);
+      if (mounted) setState(() => open = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (open) return widget.child;
+    return AnimatedBuilder(
+      animation: Listenable.merge([hold, turn]),
+      builder: (context, _) {
+        final t = Curves.easeInOutCubic.transform(turn.value);
+        final front = t > .5;
+        return Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, .0012)
+            ..rotateX(front ? (t - 1) * math.pi : t * math.pi),
+          child: Stack(children: [
+            Opacity(opacity: front ? 1 : 0, child: IgnorePointer(child: widget.child)),
+            if (!front)
+              Positioned.fill(
+                child: GestureDetector(
+                  onTapDown: (_) {
+                    HapticFeedback.selectionClick();
+                    hold.forward();
+                  },
+                  onTapUp: (_) {
+                    if (!hold.isCompleted) hold.reverse();
+                  },
+                  onTapCancel: () {
+                    if (!hold.isCompleted) hold.reverse();
+                  },
+                  child: _Veil(
+                      title: widget.title,
+                      glow: widget.glow,
+                      radius: widget.radius,
+                      hold: hold.value,
+                      seed: widget.id.hashCode),
+                ),
+              ),
+          ]),
+        );
+      },
+    );
+  }
+}
+
+class _Veil extends StatelessWidget {
+  final String title;
+  final Color glow;
+  final double radius, hold;
+  final int seed;
+  const _Veil(
+      {required this.title,
+      required this.glow,
+      required this.radius,
+      required this.hold,
+      required this.seed});
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF1B1830), Color(0xFF0E0C18)]),
+        border: Border.all(color: glow.withValues(alpha: .35)),
+        boxShadow: [
+          BoxShadow(color: glow.withValues(alpha: .18 + hold * .3), blurRadius: 22, offset: const Offset(0, 8))
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Stack(children: [
+          Positioned.fill(child: CustomPaint(painter: _StarField(seed, 0))),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            child: Row(children: [
+              SizedBox(
+                width: 44,
+                height: 44,
+                child: CustomPaint(painter: _MiniSeal(hold, glow)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title,
+                          style: T.monoCard.copyWith(fontSize: 13.6, color: Colors.white)),
+                      const SizedBox(height: 4),
+                      Text(tr('Açmak için basılı tut'),
+                          style: T.small.copyWith(color: Colors.white60)),
+                    ]),
+              ),
+            ]),
+          )),
+        ]),
+      ),
+    );
+  }
+}
+
+class _MiniSeal extends CustomPainter {
+  final double hold;
+  final Color glow;
+  _MiniSeal(this.hold, this.glow);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final c = s.center(Offset.zero);
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .7
+      ..color = glow.withValues(alpha: .35);
+    canvas.drawCircle(c, s.width * .28, ring);
+    canvas.drawCircle(c, s.width * .44, ring);
+    canvas.drawCircle(c, 2.6, Paint()..color = glow);
+    canvas.drawArc(
+        Rect.fromCircle(center: c, radius: s.width * .44),
+        -math.pi / 2,
+        math.max(hold, .001) * 2 * math.pi,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round
+          ..color = glow.withValues(alpha: hold > 0 ? .95 : 0));
+  }
+
+  @override
+  bool shouldRepaint(covariant _MiniSeal o) => o.hold != hold;
+}
