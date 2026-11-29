@@ -211,9 +211,9 @@ class _ChartFolders extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.topLeft,
                   child: Padding(
-                    padding: EdgeInsets.only(left: tabS + 14, top: 9),
+                    padding: EdgeInsets.only(left: domeSpan(tabS, tabE, r: 22, slope: 26).$1, top: 11),
                     child: SizedBox(
-                        width: tabE - tabS,
+                        width: domeSpan(tabS, tabE, r: 22, slope: 26).$2 - domeSpan(tabS, tabE, r: 22, slope: 26).$1,
                         height: 18,
                         child: Center(
                             child: Text(label,
@@ -274,14 +274,18 @@ class _ChartFolderFront extends StatelessWidget {
   const _ChartFolderFront();
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+    final (dx0, dx1) = domeSpan(0, c.maxWidth * .43, r: 24, slope: 30);
     return Stack(children: [
       Positioned(
-          left: 16,
-          top: 8,
+          left: dx0,
+          width: dx1 - dx0,
+          top: 11,
           child: Text(tr('Doğum Dosyan'),
+              textAlign: TextAlign.center,
               style: TextStyle(
-                  fontFamily: 'PlexMono',
-                  fontWeight: FontWeight.w500,
+                  fontFamily: 'InterTight',
+                  fontWeight: FontWeight.w700,
                   fontSize: 13.6,
                   letterSpacing: .3,
                   color: Colors.white))),
@@ -297,7 +301,7 @@ class _ChartFolderFront extends StatelessWidget {
           Text(
               app.premium
                   ? l('Tüm ${app.totalSections} bölüm açık', 'All ${app.totalSections} sections unlocked')
-                  : l('${app.unlocked} bölüm açık · ${app.totalSections - app.unlocked} bölüm Premium\'da', '${app.unlocked} section unlocked · ${app.totalSections - app.unlocked} in Premium'),
+                  : l('${app.totalSections} bölümden ${app.unlocked} tanesi hazır · gerisi Premium\'la', '${app.unlocked} of ${app.totalSections} sections ready · the rest with Premium'),
               style: const TextStyle(
                   fontFamily: 'Figtree',
                   fontSize: 12.6,
@@ -365,6 +369,7 @@ class _ChartFolderFront extends StatelessWidget {
         ),
       ),
     ]);
+    });
   }
 }
 
@@ -672,7 +677,7 @@ class _TrendPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter o) => false;
 }
 
-/// Görünürlük ve Hareket: kaydırılabilir dosya destesi.
+/// Bugünün pusulası: kaydırılabilir kart destesi.
 class _MoveFolders extends StatefulWidget {
   const _MoveFolders();
   @override
@@ -732,12 +737,12 @@ class _MoveFoldersState extends State<_MoveFolders> {
                       },
                       child: Stack(children: [
                         Positioned(
-                          left: _tabStarts[depth],
-                          top: 9,
-                          width: tabW - 10,
-                          child: Padding(
-                            padding: EdgeInsets.only(left: depth == 0 ? 30 : 22),
-                            child: Text(app.moves[i].$1,
+                          left: domeSpan(_tabStarts[depth], _tabStarts[depth] + tabW - (depth == 0 ? 20 : 0), r: 24, slope: 26).$1,
+                          top: 11,
+                          width: domeSpan(_tabStarts[depth], _tabStarts[depth] + tabW - (depth == 0 ? 20 : 0), r: 24, slope: 26).$2 -
+                              domeSpan(_tabStarts[depth], _tabStarts[depth] + tabW - (depth == 0 ? 20 : 0), r: 24, slope: 26).$1,
+                          child: Center(
+                            child: Text(app.moves[i].$1, maxLines: 1, overflow: TextOverflow.fade, softWrap: false,
                                 style: T.tabLabel.copyWith(
                                     color: Colors.white.withValues(
                                         alpha: depth == 0 ? 1 : .85))),

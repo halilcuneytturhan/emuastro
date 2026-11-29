@@ -429,7 +429,7 @@ class _ConstellationPainter extends CustomPainter {
         text: TextSpan(
             text: _num[i],
             style: TextStyle(
-                fontFamily: 'PlexMono',
+                fontFamily: 'InterTight',
                 fontSize: s.width * .1,
                 letterSpacing: 2,
                 color: gold.withValues(alpha: .7))),

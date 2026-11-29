@@ -5,6 +5,7 @@ import '../l10n.dart';
 import '../data/sample.dart';
 import '../theme.dart';
 import '../widgets/sky_seal.dart';
+import 'home.dart' show todayTag;
 import '../widgets/common.dart';
 import '../widgets/dots.dart';
 import '../widgets/sprites.dart';
@@ -88,7 +89,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         children: [
                           Text('EMUASTRO PREMIUM', style: T.bandKicker),
                           const SizedBox(height: 4),
-                          Text(tr('Haritanın tamamını aç'),
+                          Text(tr('Tüm raporu aç'),
                               style: T.monoCard.copyWith(fontSize: 15.2)),
                           const SizedBox(height: 3),
                           Text(
@@ -251,8 +252,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _p(Divider(height: 1, color: C.line)),
           const SizedBox(height: 37),
           _p(Text(tr('Günün sürprizi'), style: T.monoTitle)),
-          const SizedBox(height: 62),
-          const _GiftBox(),
+          const SizedBox(height: 18),
+          _p(const _DailyTips()),
           const SizedBox(height: 30),
           _p(Divider(height: 1, color: C.line)),
           const SizedBox(height: 23),
@@ -410,233 +411,44 @@ class _TwinCard extends StatelessWidget {
 }
 
 /// Havada duran 3B pembe kutu. Dokununca kapak açılır, öneri görünür.
-class _GiftBox extends StatefulWidget {
-  const _GiftBox();
-  @override
-  State<_GiftBox> createState() => _GiftBoxState();
-}
-
-class _GiftBoxState extends State<_GiftBox> with SingleTickerProviderStateMixin {
-  late final AnimationController ac =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 650));
-  bool open = false;
-
-  @override
-  void dispose() {
-    ac.dispose();
-    super.dispose();
-  }
-
+/// Günün sürprizi: mühürlü not kartı; basılı tutunca açılır, önerileri listeler.
+class _DailyTips extends StatelessWidget {
+  const _DailyTips();
   @override
   Widget build(BuildContext context) {
-    final d = app.today;
-    final lines = [
-      d.day.toString().padLeft(2, '0'),
-      d.month.toString().padLeft(2, '0'),
-      (d.year % 100).toString().padLeft(2, '0')
-    ];
-    return GestureDetector(
-      onTap: () {
-        setState(() => open = !open);
-        if (open) {
-          ac.forward();
-          app.openBox();
-          Future.delayed(const Duration(milliseconds: 700), () {
-            if (mounted) {
-              showInfo(context, tr('Bugünün önerileri'),
-                  app.boxTips.map((t) => '• $t').join('\n\n'));
-            }
-          });
-        } else {
-          ac.reverse();
-        }
-      },
-      child: Column(children: [
-        SizedBox(
-          width: 205,
-          height: 278,
-          child: AnimatedBuilder(
-            animation: ac,
-            builder: (_, __) => Stack(clipBehavior: Clip.none, children: [
-              // zemine dağılan pembe gölge
-              Positioned(
-                left: 10,
-                right: 30,
-                bottom: -6,
-                height: 40,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(100),
-                    boxShadow: [
-                      BoxShadow(
-                          color: const Color(0xFFFF8CC8).withValues(alpha: .55),
-                          blurRadius: 34,
-                          spreadRadius: 4),
-                    ],
-                  ),
-                ),
+    final tips = app.boxTips;
+    return SealedReveal(
+      id: 'tips',
+      title: tr('Bugünün notu mühürlü'),
+      glow: const Color(0xFFCB76A0),
+      radius: 24,
+      child: Pearl(
+        pal: Pal.plum,
+        radius: 24,
+        sheenAt: const Alignment(.8, -.8),
+        sheenSize: .45,
+        shadowAlpha: .45,
+        padding: const EdgeInsets.fromLTRB(21, 20, 21, 18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(tr('Bugünün önerileri'), style: T.monoCard),
+          const SizedBox(height: 12),
+          for (final t in tips.take(3)) ...[
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 2, right: 10),
+                child: Text('✦', style: TextStyle(fontSize: 11, color: Color(0xFFF6D9E6))),
               ),
-              // açıldığında çıkan kart
-              Positioned(
-                left: 22,
-                width: 140,
-                top: 30 - 120 * Curves.easeOutBack.transform(ac.value),
-                height: 150,
-                child: Opacity(
-                  opacity: ac.value.clamp(0, 1),
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                        color: C.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                              color: Colors.black.withValues(alpha: .12),
-                              blurRadius: 14)
-                        ]),
-                    child: Text(app.boxTips[0],
-                        style: T.body.copyWith(color: C.ink, fontSize: 12)),
-                  ),
-                ),
-              ),
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _BoxPainter(ac.value),
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 60, right: 26),
-                    child: Column(
-                      children: [
-                        for (final l in lines) ...[
-                          DotText(l, pitch: 6.0, dot: .68, glow: .5),
-                          const SizedBox(height: 13),
-                        ]
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 0,
-                right: 26,
-                top: 24,
-                child: Center(
-                  child: Opacity(
-                    opacity: 1 - ac.value,
-                    child: const Text('emuastro',
-                        style: TextStyle(
-                            fontFamily: 'Figtree',
-                            fontSize: 8.8,
-                            fontWeight: FontWeight.w500,
-                            color: Color(0xE6FFFFFF))),
-                  ),
-                ),
-              ),
+              Expanded(
+                  child: Text(t,
+                      style: T.body.copyWith(color: Colors.white, fontSize: 13.4))),
             ]),
-          ),
-        ),
-        const SizedBox(height: 14),
-        Text(open ? tr('Bugünün önerisi') : tr('Bugünün mesajı kutuda'),
-            style: T.monoCard.copyWith(color: C.ink, fontSize: 14.4)),
-        const SizedBox(height: 7),
-        Text(open ? tr('Kapatmak için dokun') : tr('Açmak için dokun'),
-            style: T.body.copyWith(fontSize: 12.4)),
-      ]),
+            const SizedBox(height: 10),
+          ],
+          Text(todayTag, style: T.small.copyWith(color: Colors.white60)),
+        ]),
+      ),
     );
   }
-}
-
-class _BoxPainter extends CustomPainter {
-  final double t;
-  _BoxPainter(this.t) : super(repaint: Grain.ready);
-  @override
-  void paint(Canvas canvas, Size s) {
-    // ön yüz: (0,6)-(164,6) ... (8,270)-(164,276)
-    const fl = 2.0, fr = 164.0, ft = 6.0, fb = 262.0;
-    final front = Path()
-      ..moveTo(fl, ft)
-      ..lineTo(fr, ft + 6)
-      ..lineTo(fr, fb + 4)
-      ..lineTo(fl + 6, fb - 4)
-      ..close();
-    // sağ yüz (parlak pembe)
-    final right = Path()
-      ..moveTo(fr, ft + 6)
-      ..lineTo(fr + 28, ft - 6)
-      ..lineTo(fr + 28, fb - 16)
-      ..lineTo(fr, fb + 4)
-      ..close();
-    // üst yüz (ince)
-    final top = Path()
-      ..moveTo(fl, ft)
-      ..lineTo(fl + 28, ft - 12)
-      ..lineTo(fr + 28, ft - 6)
-      ..lineTo(fr, ft + 6)
-      ..close();
-    canvas.drawPath(
-        right,
-        Paint()
-          ..shader = const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFFFF7BC4), Color(0xFFFD6CBB), Color(0xFFE85AA8)])
-              .createShader(right.getBounds()));
-    canvas.drawPath(top, Paint()..color = const Color(0xFFF07BB8));
-    final fr0 = front.getBounds();
-    canvas.save();
-    canvas.clipPath(front);
-    canvas.drawRect(
-        fr0,
-        Paint()
-          ..shader = const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF8E3561), Color(0xFFB97B94), Color(0xFF99687D), Color(0xFF6B2347)],
-                  stops: [0, .45, .62, 1])
-              .createShader(fr0));
-    // sedef ışığı
-    canvas.drawCircle(
-        Offset(fr0.width * .62, fr0.height * .48),
-        fr0.width * .7,
-        Paint()
-          ..shader = RadialGradient(colors: [
-            const Color(0xFFF2C6DA).withValues(alpha: .45),
-            const Color(0xFFF2C6DA).withValues(alpha: 0)
-          ]).createShader(Rect.fromCircle(
-              center: Offset(fr0.width * .62, fr0.height * .48),
-              radius: fr0.width * .7)));
-    paintGrain(canvas, fr0, opacity: .9);
-    canvas.restore();
-    // kapak (koyu vişne), açılırken yukarı kalkar
-    canvas.save();
-    canvas.translate(0, ft);
-    final lidScale = 1 - t * 1.6;
-    canvas.scale(1, lidScale.clamp(-1, 1));
-    final lid = Path()
-      ..moveTo(fl, 0)
-      ..lineTo(fr, 6)
-      ..lineTo(fr, 36)
-      ..quadraticBezierTo(fr, 46, fr - 12, 45)
-      ..lineTo(fl + 12, 41)
-      ..quadraticBezierTo(fl + 2, 41, fl + 2, 31)
-      ..close();
-    canvas.drawPath(
-        lid.shift(const Offset(0, 3)),
-        Paint()
-          ..color = Colors.black.withValues(alpha: .25)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
-    canvas.drawPath(
-        lid,
-        Paint()
-          ..shader = const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF7E1F50), Color(0xFF8A2A5C)])
-              .createShader(lid.getBounds()));
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _BoxPainter o) => o.t != t;
 }
 
 class _BirthCard extends StatelessWidget {

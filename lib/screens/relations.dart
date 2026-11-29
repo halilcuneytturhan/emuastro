@@ -288,7 +288,7 @@ class _RelationsScreenState extends State<RelationsScreen> {
           const SizedBox(width: 14),
           Expanded(
             child: Text(
-                tr('Arkadaşlarını ekle; doğum haritalarınızı karşılaştır, istersen ilişki raporu aç.'),
+                tr('Arkadaşını ekle, haritalarınız yan yana gelsin; uyumunuzu ve ortak noktalarınızı gör.'),
                 style: T.body.copyWith(fontSize: 12.8, height: 1.27)),
           ),
         ])),
@@ -398,7 +398,7 @@ class _Segment extends StatelessWidget {
   const _Segment(this.index, this.onTap);
   @override
   Widget build(BuildContext context) {
-    final labels = [tr('Arkadaşlar'), tr('Ruh Eşi')];
+    final labels = [tr('Arkadaşlar'), tr('Partner')];
     return Container(
       width: 192.5,
       height: 50.5,
@@ -460,116 +460,63 @@ class _Doodles extends StatelessWidget {
       size: Size(width, width * 154 / 262), painter: _DoodleP());
 }
 
+/// Boş durum çizimi: üç küçük takımyıldız (sen ve arkadaşların) ince
+/// çizgilerle birbirine bağlanır; etrafında yörünge yayı.
 class _DoodleP extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final k = size.width / 262;
     canvas.scale(k);
-    final dot = Paint()..color = C.ink;
-    void dots(Path p, {double step = 3.6, double r = .95}) {
-      for (final m in p.computeMetrics()) {
-        for (var d = 0.0; d < m.length; d += step) {
-          final t = m.getTangentForOffset(d);
-          if (t != null) canvas.drawCircle(t.position, r, dot);
-        }
+    final ink = C.ink;
+    final line = Paint()
+      ..color = ink.withValues(alpha: .35)
+      ..strokeWidth = .9;
+    final dash = Paint()
+      ..color = ink.withValues(alpha: .18)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .8;
+    // yörünge yayı (kesikli)
+    final arc = Path()..addOval(Rect.fromCenter(center: const Offset(131, 80), width: 236, height: 120));
+    for (final m in arc.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += 7) {
+        canvas.drawPath(m.extractPath(d, d + 3.2), dash);
       }
     }
-
-    Path circle(double x, double y, double r) =>
-        Path()..addOval(Rect.fromCircle(center: Offset(x, y), radius: r));
-    void face(double x, double y, double s, {bool wink = false}) {
-      canvas.drawCircle(Offset(x - s * .35, y - s * .15), 1.7 * s / 8 + .6, dot);
-      if (wink) {
-        dots(Path()
-          ..moveTo(x + s * .15, y - s * .1)
-          ..quadraticBezierTo(x + s * .35, y - s * .4, x + s * .55, y - s * .1), step: 2.2, r: .8);
-      } else {
-        canvas.drawCircle(Offset(x + s * .35, y - s * .15), 1.7 * s / 8 + .6, dot);
+    const groups = [
+      [Offset(46, 92), Offset(62, 66), Offset(80, 84), Offset(70, 108)],
+      [Offset(116, 54), Offset(131, 34), Offset(148, 52), Offset(140, 76), Offset(122, 74)],
+      [Offset(186, 96), Offset(200, 72), Offset(220, 86), Offset(212, 112)],
+    ];
+    for (final g in groups) {
+      for (var i = 0; i < g.length; i++) {
+        canvas.drawLine(g[i], g[(i + 1) % g.length], line);
       }
-      final sm = Path()
-        ..moveTo(x - s * .4, y + s * .2)
-        ..quadraticBezierTo(x, y + s * .62, x + s * .4, y + s * .2);
-      dots(sm, step: 2.2, r: .8);
     }
-
-    void line(List<Offset> pts, {double step = 3.6}) {
-      final p = Path()..moveTo(pts.first.dx, pts.first.dy);
-      for (final o in pts.skip(1)) {
-        p.lineTo(o.dx, o.dy);
+    // gruplar arası bağ
+    final bond = Paint()
+      ..color = C.accent.withValues(alpha: .55)
+      ..strokeWidth = 1.1;
+    canvas.drawLine(groups[0][2], groups[1][4], bond);
+    canvas.drawLine(groups[1][3], groups[2][1], bond);
+    for (final g in groups) {
+      for (final p in g) {
+        canvas.drawCircle(p, 6, Paint()..color = C.accent.withValues(alpha: .10));
+        canvas.drawCircle(p, 2.4, Paint()..color = ink);
       }
-      dots(p, step: step);
     }
-
-    // Halkalı gezegen
-    dots(circle(50, 52, 24));
-    final ring = Path()
-      ..addOval(Rect.fromCenter(center: Offset.zero, width: 88, height: 22));
-    final m = Matrix4.identity()
-      ..translateByDouble(42, 55, 0, 1)
-      ..rotateZ(-.2);
-    dots(ring.transform(m.storage));
-    face(50, 52, 9);
-    line([const Offset(2, 39), const Offset(16, 52)]); // kol
-    line([const Offset(40, 76), const Offset(32, 154)]);
-    line([const Offset(58, 76), const Offset(66, 154)]);
-    line([const Offset(32, 154), const Offset(25, 154)]);
-    line([const Offset(66, 154), const Offset(72, 154)]);
-
-    // Damla
-    final drop = Path()
-      ..moveTo(130, 0)
-      ..cubicTo(136, 20, 155, 40, 155, 60)
-      ..arcToPoint(const Offset(105, 60), radius: const Radius.circular(25))
-      ..cubicTo(105, 40, 124, 20, 130, 0);
-    dots(drop);
-    face(130, 60, 9);
-    line([const Offset(124, 85), const Offset(122, 98)]);
-    line([const Offset(136, 85), const Offset(138, 98)]);
-    // alt küçük yuvarlak
-    dots(circle(130, 115, 17));
-    face(130, 114, 7);
-    line([const Offset(120, 130), const Offset(116, 154), const Offset(110, 154)]);
-    line([const Offset(140, 130), const Offset(144, 154), const Offset(150, 154)]);
-
-    // Güneş
-    final sun = Path();
-    for (var i = 0; i <= 64; i++) {
-      final a = i * math.pi * 2 / 64;
-      final r = 26 + (i.isEven ? 3.5 : 0);
-      final o = Offset(204 + math.cos(a) * r, 47 + math.sin(a) * r);
-      i == 0 ? sun.moveTo(o.dx, o.dy) : sun.lineTo(o.dx, o.dy);
-    }
-    dots(sun, step: 3.2);
-    face(204, 47, 9, wink: true);
-    line([const Offset(228, 52), const Offset(250, 44), const Offset(262, 30)]);
-    line([const Offset(196, 76), const Offset(196, 100), const Offset(186, 154), const Offset(180, 154)]);
-    line([const Offset(212, 76), const Offset(214, 154), const Offset(220, 154)]);
-
-    // Hilal
-    final moon = Path()
-      ..moveTo(66, 82)
-      ..arcToPoint(const Offset(104, 110), radius: const Radius.circular(26), clockwise: false)
-      ..arcToPoint(const Offset(70, 92), radius: const Radius.circular(22));
-    dots(moon);
-    face(78, 104, 6);
-    line([const Offset(74, 124), const Offset(70, 154)]);
-    line([const Offset(88, 124), const Offset(90, 154)]);
-
-    // Yıldız
+    // merkez yıldız
+    final c = groups[1][1];
     final star = Path();
-    for (var i = 0; i <= 10; i++) {
-      final a = -math.pi / 2 + i * math.pi / 5;
-      final r = i.isEven ? 22.0 : 10.0;
-      final o = Offset(173 + math.cos(a) * r, 108 + math.sin(a) * r);
-      i == 0 ? star.moveTo(o.dx, o.dy) : star.lineTo(o.dx, o.dy);
+    for (var i = 0; i < 8; i++) {
+      final r = i.isEven ? 7.0 : 2.2;
+      final a = i * math.pi / 4 - math.pi / 2;
+      final pt = c + Offset(math.cos(a), math.sin(a)) * r;
+      i == 0 ? star.moveTo(pt.dx, pt.dy) : star.lineTo(pt.dx, pt.dy);
     }
-    dots(star, step: 3.2);
-    face(173, 108, 6);
-    line([const Offset(168, 126), const Offset(162, 154)]);
-    line([const Offset(178, 126), const Offset(182, 154)]);
+    star.close();
+    canvas.drawPath(star, Paint()..color = C.accent);
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter o) => false;
 }
-

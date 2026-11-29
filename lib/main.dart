@@ -16,7 +16,6 @@ import 'screens/relations.dart';
 import 'theme.dart';
 import 'widgets/common.dart' show showInfo;
 import 'widgets/nav.dart';
-import 'l10n.dart';
 import 'widgets/surface.dart';
 
 Future<void> main() async {

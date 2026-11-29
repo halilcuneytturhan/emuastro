@@ -95,7 +95,7 @@ class PremiumScreen extends StatelessWidget {
                   const SizedBox(height: 14),
                   Text('EMUASTRO PREMIUM', style: T.bandKicker),
                   const SizedBox(height: 6),
-                  Text(tr('Haritanın tamamını aç'),
+                  Text(tr('Tüm raporu aç'),
                       style: T.monoCard.copyWith(fontSize: 19)),
                   const SizedBox(height: 16),
                   for (final f in [

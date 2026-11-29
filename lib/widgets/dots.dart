@@ -1,29 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// 5x7 nokta matrisi glifleri. Sıfır eğik çizgili, "1" tabanlı, "%" iki küçük halkalı.
-const _glyphs = <String, List<String>>{
-  '0': ['.111.', '1...1', '1..11', '1.1.1', '11..1', '1...1', '.111.'],
-  '1': ['..1..', '.11..', '..1..', '..1..', '..1..', '..1..', '.111.'],
-  '2': ['.111.', '1...1', '....1', '...1.', '..1..', '.1...', '11111'],
-  '3': ['11111', '...1.', '..1..', '...1.', '....1', '1...1', '.111.'],
-  '4': ['...1.', '..11.', '.1.1.', '1..1.', '11111', '...1.', '...1.'],
-  '5': ['11111', '1....', '1111.', '....1', '....1', '1...1', '.111.'],
-  '6': ['..11.', '.1...', '1....', '1111.', '1...1', '1...1', '.111.'],
-  '7': ['11111', '....1', '...1.', '..1..', '.1...', '.1...', '.1...'],
-  '8': ['.111.', '1...1', '1...1', '.111.', '1...1', '1...1', '.111.'],
-  '9': ['.111.', '1...1', '1...1', '.1111', '....1', '...1.', '.11..'],
-  '%': ['11...', '11..1', '...1.', '..1..', '.1...', '1..11', '...11'],
-  '/': ['.....', '....1', '...1.', '..1..', '.1...', '1....', '.....'],
-  '.': ['.', '.', '.', '.', '.', '.', '1'],
-  '?': ['.111.', '1...1', '....1', '...1.', '..1..', '.....', '..1..'],
-  ' ': ['..', '..', '..', '..', '..', '..', '..'],
-};
-
-/// Ölçeklenebilir nokta matrisi metin çizicisi.
+/// Büyük skor ve tarih rakamları: kalın display yazı, üstten alta solan
+/// ışık geçişi ve yumuşak hale. (Eski adıyla DotText; API korunur.)
 class DotText extends StatelessWidget {
   final String text;
-  final double pitch; // nokta aralığı
-  final double dot; // nokta çapı oranı
+  final double pitch; // ölçek: yükseklik ≈ 7 × pitch
+  final double dot; // geriye uyum için, kullanılmıyor
   final Color color;
   final double glow;
   final bool dimPercent;
@@ -35,56 +17,51 @@ class DotText extends StatelessWidget {
       this.glow = 0.5,
       this.dimPercent = true});
 
-  static int cols(String t) {
-    var c = 0;
-    for (final ch in t.split('')) {
-      c += (_glyphs[ch]?[0].length ?? 5) + 1;
-    }
-    return c - 1;
-  }
-
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size(cols(text) * pitch, 7 * pitch),
-      painter: _DotPainter(text, pitch, dot, color, glow, dimPercent),
+    final size = pitch * 7.4;
+    final base = TextStyle(
+      fontFamily: 'InterTight',
+      fontWeight: FontWeight.w900,
+      fontSize: size,
+      height: 1,
+      letterSpacing: -size * .045,
+      color: color,
+      shadows: glow > 0
+          ? [Shadow(color: color.withValues(alpha: .45 * glow), blurRadius: pitch * 2.2)]
+          : null,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final spans = <InlineSpan>[];
+    for (final ch in text.split('')) {
+      if (ch == '%') {
+        spans.add(TextSpan(
+            text: '%',
+            style: base.copyWith(
+                fontSize: size * .52,
+                fontWeight: FontWeight.w800,
+                color: dimPercent ? color.withValues(alpha: .7) : color)));
+      } else {
+        spans.add(TextSpan(text: ch));
+      }
+    }
+    return SizedBox(
+      height: pitch * 7,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: ShaderMask(
+          blendMode: BlendMode.modulate,
+          shaderCallback: (r) => LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.white, Colors.white.withValues(alpha: .78)]).createShader(r),
+          child: Text.rich(TextSpan(style: base, children: spans),
+              textHeightBehavior: const TextHeightBehavior(
+                  applyHeightToFirstAscent: false, applyHeightToLastDescent: false)),
+        ),
+      ),
     );
   }
-}
-
-class _DotPainter extends CustomPainter {
-  final String t;
-  final double p, d, glow;
-  final Color c;
-  final bool dimPercent;
-  _DotPainter(this.t, this.p, this.d, this.c, this.glow, this.dimPercent);
-  @override
-  void paint(Canvas canvas, Size size) {
-    final dotP = Paint()..color = c;
-    final glowP = Paint()
-      ..color = c.withValues(alpha: 0.35 * glow)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, p * 0.45);
-    final dimP = Paint()..color = c.withValues(alpha: 0.62);
-    var x = 0.0;
-    for (final ch in t.split('')) {
-      final g = _glyphs[ch] ?? _glyphs['?']!;
-      for (var row = 0; row < 7; row++) {
-        for (var col = 0; col < g[row].length; col++) {
-          if (g[row][col] != '1') continue;
-          final o = Offset(x + (col + 0.5) * p, (row + 0.5) * p);
-          final dim = dimPercent && ch == '%' && (row < 2 || row > 4) &&
-              ((col < 2 && row < 2) || (col > 2 && row > 4));
-          if (glow > 0) canvas.drawCircle(o, p * d * 0.75, glowP);
-          canvas.drawCircle(o, p * d / 2, dim ? dimP : dotP);
-        }
-      }
-      x += (g[0].length + 1) * p;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DotPainter o) =>
-      o.t != t || o.p != p || o.c != c;
 }
 
 /// Noktalı çizgi (ilerleme ve kılavuz).

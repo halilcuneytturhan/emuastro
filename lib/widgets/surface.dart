@@ -207,7 +207,15 @@ class Pearl extends StatelessWidget {
   }
 }
 
-/// Dosya silueti: solda yüksek kulak, yuvarlatılmış eğimle sağa alçalır.
+/// Kubbe sekmenin yatay aralığı (etiket yerleşimi için).
+(double, double) domeSpan(double tabStart, double tabEnd,
+    {double r = 24, double slope = 30}) {
+  final x0 = math.max(tabStart, r + 6);
+  return (x0, math.max(tabEnd + slope * .6, x0 + 60));
+}
+
+/// Kart silueti: gövdenin üstünden yükselen yarım ay biçimli kubbe sekme
+/// (ufuktan doğan gezegen). Parametre adları eski dosya şekliyle uyumlu.
 Path folderPath(Size s,
     {double tabStart = 0,
     required double tabEnd,
@@ -216,24 +224,15 @@ Path folderPath(Size s,
     double r = 24,
     double tr = 16}) {
   final p = Path();
-  final x0 = tabStart;
-  final x1 = tabEnd;
-  p.moveTo(x0, tabH + r);
-  if (x0 == 0) {
-    p.lineTo(0, tr);
-    p.quadraticBezierTo(0, 0, tr, 0);
-  } else {
-    // arka dosya: gövde üst kenarı soldan başlar
-    p.moveTo(0, tabH + r);
-    p.quadraticBezierTo(0, tabH, r, tabH);
-    p.lineTo(x0 - slope * 0.2, tabH);
-    p.cubicTo(x0 + slope * 0.25, tabH, x0 + slope * 0.2, 0,
-        x0 + slope * 0.75, 0);
-  }
-  final topStart = x0 == 0 ? tr : x0 + slope * 0.75;
-  p.lineTo(math.max(topStart, x1 - slope * 0.55), 0);
-  p.cubicTo(x1 - slope * 0.05, 0, x1 + slope * 0.1, tabH, x1 + slope * 0.95,
-      tabH);
+  final (x0, x1) = domeSpan(tabStart, tabEnd, r: r, slope: slope);
+  final span = x1 - x0;
+  p.moveTo(0, tabH + r);
+  p.quadraticBezierTo(0, tabH, r, tabH);
+  p.lineTo(x0 - 10, tabH);
+  p.quadraticBezierTo(x0, tabH, x0 + 4, tabH - 6);
+  p.cubicTo(x0 + span * .18, -tabH * .28, x1 - span * .18, -tabH * .28,
+      x1 - 4, tabH - 6);
+  p.quadraticBezierTo(x1, tabH, x1 + 10, tabH);
   p.lineTo(s.width - r, tabH);
   p.quadraticBezierTo(s.width, tabH, s.width, tabH + r);
   p.lineTo(s.width, s.height - r);

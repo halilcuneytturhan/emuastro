@@ -165,7 +165,7 @@ Future<void> pickFromContacts(BuildContext context) async {
       try {
         final m = await Backend.matchContacts(phones);
         if (context.mounted && m.isNotEmpty) {
-          showInfo(context, tr('Rehberinde EmuAstro’da olanlar'),
+          showInfo(context, tr('Rehberindeki EmuAstro kullanıcıları'),
               m.map((u) => '• ${u['name']}${u['username'] != null ? ' (@${u['username']})' : ''}').join('\n'));
         }
       } catch (_) {}

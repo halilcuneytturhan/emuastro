@@ -75,7 +75,6 @@ class Pal {
 class T {
   static const _sans = 'Figtree';
   static const _disp = 'InterTight';
-  static const _mono = 'PlexMono';
 
   static TextStyle get sectionLabel => TextStyle(
       fontFamily: _sans,
@@ -92,30 +91,30 @@ class T {
       height: 1.1,
       color: C.ink);
   static TextStyle get monoTitle => TextStyle(
-      fontFamily: _mono,
-      fontWeight: FontWeight.w500,
-      fontSize: 19.2,
-      letterSpacing: 0.15,
+      fontFamily: _disp,
+      fontWeight: FontWeight.w800,
+      fontSize: 19.6,
+      letterSpacing: -0.35,
       height: 1.2,
       color: C.ink);
   static TextStyle get monoTitleBold => TextStyle(
-      fontFamily: _mono,
-      fontWeight: FontWeight.w700,
-      fontSize: 19.2,
-      letterSpacing: 0.15,
+      fontFamily: _disp,
+      fontWeight: FontWeight.w900,
+      fontSize: 19.6,
+      letterSpacing: -0.4,
       height: 1.2,
       color: C.ink);
   static TextStyle get monoCard => TextStyle(
-      fontFamily: _mono,
-      fontWeight: FontWeight.w500,
-      fontSize: 14,
-      letterSpacing: 0.2,
+      fontFamily: _disp,
+      fontWeight: FontWeight.w700,
+      fontSize: 14.4,
+      letterSpacing: -0.1,
       color: Colors.white);
   static TextStyle get tabLabel => TextStyle(
-      fontFamily: _mono,
-      fontWeight: FontWeight.w700,
-      fontSize: 10.5,
-      letterSpacing: 2.2,
+      fontFamily: _sans,
+      fontWeight: FontWeight.w800,
+      fontSize: 10,
+      letterSpacing: 1.6,
       color: Colors.white);
   static TextStyle get cardBody => TextStyle(
       fontFamily: _disp,
