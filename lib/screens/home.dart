@@ -15,6 +15,7 @@ import 'premium.dart';
 import 'tools.dart' show QuickMatch, YearSummary;
 import '../widgets/share_card.dart';
 import '../widgets/extras.dart';
+import '../widgets/sky_seal.dart';
 import '../services/pdf_export.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -455,7 +456,9 @@ class _PerformanceState extends State<_Performance> {
         ),
       ])),
       const SizedBox(height: 34),
-      SizedBox(
+      ListenableBuilder(listenable: app, builder: (context, _) => !app.sealOpenedToday
+          ? _SealedStack(cw: cw, ch: ch)
+          : SizedBox(
         height: ch + 14,
         child: GestureDetector(
           onHorizontalDragEnd: (d) {
@@ -489,8 +492,61 @@ class _PerformanceState extends State<_Performance> {
               ),
           ]),
         ),
-      ),
+      )),
     ]);
+  }
+}
+
+/// Mühür çözülmeden önce: ters duran üç kart ve açma çağrısı.
+class _SealedStack extends StatelessWidget {
+  final double cw, ch;
+  const _SealedStack({required this.cw, required this.ch});
+  @override
+  Widget build(BuildContext context) {
+    final w = MediaQuery.of(context).size.width;
+    return GestureDetector(
+      onTap: () => openSkySeal(context),
+      child: SizedBox(
+        height: ch + 14,
+        child: Stack(alignment: Alignment.topCenter, children: [
+          for (final (dx, a, top) in [(-29.0, -4.0, 10.0), (37.0, 4.5, 10.0), (0.0, 0.0, 0.0)])
+            Positioned(
+              top: top,
+              left: w / 2 - cw / 2 + dx,
+              width: cw,
+              height: ch,
+              child: Transform.rotate(
+                angle: a * math.pi / 180,
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(29),
+                    gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFF1B1830), Color(0xFF0E0C18)]),
+                    border: Border.all(color: const Color(0x55E9D9A6)),
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x55000000), blurRadius: 24, offset: Offset(0, 12))
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            top: ch * .36,
+            child: Column(children: [
+              const Text('✦', style: TextStyle(fontSize: 30, color: Color(0xFFE9D9A6))),
+              const SizedBox(height: 14),
+              Text(tr('Bugünün mührü kapalı'),
+                  style: T.monoCard.copyWith(fontSize: 14.4)),
+              const SizedBox(height: 6),
+              Text(tr('Kartlarını açmak için dokun'),
+                  style: T.small.copyWith(color: Colors.white60)),
+            ]),
+          ),
+        ]),
+      ),
+    );
   }
 }
 

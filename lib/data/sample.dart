@@ -79,6 +79,7 @@ class AppData extends ChangeNotifier {
   final sentCodes = <String>[];
   int questionsToday = 0;
   String? boxOpenedDay;
+  String? sealOpenedDay;
   bool transit = false;
   String? rewardMessage;
 
@@ -217,6 +218,7 @@ class AppData extends ChangeNotifier {
     final tk = _dayKey(today);
     questionsToday = p.getString('qDay') == tk ? (p.getInt('qCount') ?? 0) : 0;
     boxOpenedDay = p.getString('boxDay');
+    sealOpenedDay = p.getString('sealDay');
     seenEvents = p.getString('seenEvents');
     // seri: art arda açılan günler
     final last = p.getString('lastOpen');
@@ -285,6 +287,7 @@ class AppData extends ChangeNotifier {
     await p.setString('qDay', _dayKey(today));
     await p.setInt('qCount', questionsToday);
     if (boxOpenedDay != null) await p.setString('boxDay', boxOpenedDay!);
+    if (sealOpenedDay != null) await p.setString('sealDay', sealOpenedDay!);
   }
 
   void _commit() {
@@ -354,6 +357,14 @@ class AppData extends ChangeNotifier {
   }
 
   bool get boxOpenedToday => boxOpenedDay == _dayKey(today);
+
+  /// Günlük kartların "Gök Mührü" bugün çözüldü mü.
+  void markSealOpened() {
+    sealOpenedDay = _dayKey(today);
+    _commit();
+  }
+
+  bool get sealOpenedToday => sealOpenedDay == _dayKey(today);
 
   /// Uygulama öne gelince tarih değiştiyse günlük içeriği yeniden hesaplar.
   void refreshDay() {
@@ -493,6 +504,7 @@ class AppData extends ChangeNotifier {
     lastBirthEdit = null;
     questionsToday = 0;
     boxOpenedDay = null;
+    sealOpenedDay = null;
     profile
       ..name = 'buket'
       ..birth = DateTime(2004, 7, 25)

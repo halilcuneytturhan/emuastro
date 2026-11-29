@@ -10,6 +10,15 @@ String l(String trText, String enText) => L.en ? enText : trText;
 String tr(String s) => L.en ? (_en[s] ?? s) : s;
 
 const _en = <String, String>{
+  'GÖK MÜHRÜ': 'SKY SEAL',
+  'Mührü çözmek için basılı tut': 'Press and hold to break the seal',
+  'Bir kartı yukarı kaydır ya da dokun': 'Swipe a card up or tap it',
+  'Yörüngesine göndermek için dokun': 'Tap to send it back to its orbit',
+  'Bugünün gökyüzü çözüldü': 'Today’s sky is unsealed',
+  'Atla': 'Skip',
+  'Güne başla': 'Start the day',
+  'Bugünün mührü kapalı': 'Today’s seal is closed',
+  'Kartlarını açmak için dokun': 'Tap to open your cards',
   '15 bölümlük kişisel harita raporu': '15-section personal chart report',
   '3 gün boyunca tüm Premium özellikler açık.': 'All Premium features are unlocked for 3 days.',
   '3 gün boyunca tüm Premium özellikler açık. İyi keşifler!': 'All Premium features are unlocked for 3 days. Enjoy!',
