@@ -72,7 +72,8 @@ Future<(String, DateTime, String, String, bool)?> birthForm(BuildContext context
                       context: ctx,
                       initialTime: TimeOfDay(
                           hour: int.tryParse(parts[0]) ?? 12,
-                          minute: int.tryParse(parts.last) ?? 0));
+                          minute: int.tryParse(parts.last) ?? 0),
+                      builder: (c, w) => MediaQuery(data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true), child: w!));
                   if (r != null) {
                     setS(() => t =
                         '${r.hour.toString().padLeft(2, '0')}:${r.minute.toString().padLeft(2, '0')}');

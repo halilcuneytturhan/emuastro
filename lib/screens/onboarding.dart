@@ -197,8 +197,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             if (d != null) setState(() => birth = d);
           }),
           const SizedBox(height: 12),
-          _field(tr('Doğum saati'), unknownTime ? tr('Bilmiyorum') : time!.format(context), () async {
-            final r = await showTimePicker(context: context, initialTime: time!);
+          _field(tr('Doğum saati'), unknownTime ? tr('Bilmiyorum') : '${time!.hour.toString().padLeft(2, '0')}:${time!.minute.toString().padLeft(2, '0')}', () async {
+            final r = await showTimePicker(context: context, initialTime: time!, builder: _h24);
             if (r != null) setState(() {
               time = r;
               unknownTime = false;
@@ -246,3 +246,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 }
+
+Widget _h24(BuildContext c, Widget? w) =>
+    MediaQuery(data: MediaQuery.of(c).copyWith(alwaysUse24HourFormat: true), child: w!);

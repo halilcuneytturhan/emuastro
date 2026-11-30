@@ -315,7 +315,8 @@ class AppData extends ChangeNotifier {
     final birthChanged = b != profile.birth || t != profile.time || place != profile.place;
     if (birthChanged && !canEditBirth) {
       final next = lastBirthEdit!.add(const Duration(days: 30));
-      return 'Doğum bilgilerini ayda bir kez düzeltebilirsin. Sonraki: ${next.day}.${next.month}.${next.year}';
+      return l('Doğum bilgilerini ayda bir kez düzeltebilirsin. Sonraki: ${next.day}.${next.month}.${next.year}',
+          'You can correct your birth details once a month. Next: ${next.day}/${next.month}/${next.year}');
     }
     profile
       ..name = name

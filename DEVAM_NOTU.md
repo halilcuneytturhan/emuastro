@@ -77,6 +77,17 @@ Bu değişikliklerin hiçbiri commit/push edilmedi.
 - Testler güncellendi (5/5 geçiyor), `flutter analyze lib` hata yok.
 - Premium'u geri açmak için: satın alma doğrulamasını kur → `kPaidFeatures = true` yap → sunucuda limitleri gözden geçir.
 
+## 30 Kasım 2026 — 3. oturum (devam): yayın hazırlığı
+
+- `codemagic.yaml` diğer Emu uygulamalarıyla aynı düzende: Codemagic'te kayıtlı **"EmuFit ASC"** anahtarı, `$BUILD_NUMBER`,
+  Flutter 3.47.8, obfuscate, TestFlight'a gönderim. `docs/privacy.html` + `docs/index.html` (GitHub Pages için).
+- `ios/Runner/PrivacyInfo.xcprivacy` eklendi (ad, kullanıcı id, telefon hash, sohbet içeriği, doğum bilgisi; tracking yok; UserDefaults CA92.1).
+- İzin metni İngilizce/Türkçe: `ios/Runner/{en,tr}.lproj/InfoPlist.strings` (pbxproj'a eklendi, knownRegions'a `tr`).
+- Supabase'deki 12 anonim test kullanıcısı silindi (cascade ile profiller/kota temiz), eski `ANTHROPIC_API_KEY` silindi.
+- Eski `emuastro/` alt klasörü silindi. Doğum saati seçici 24 saat; profil düzenleme hata mesajı çevrildi.
+- Hepsi GitHub'a push edildi (dal `claude/emuastro-astrology-app-5ndtcu`).
+- Kullanıcıda kalan: App Store Connect kaydı (paket `com.emuastro.emuastro`), Codemagic'te profil getirme + repo ekleme, GitHub Pages.
+
 ## Yapılacaklar (sırayla)
 
 1. ~~GEMINI_API_KEY~~ ✅ tamam. Eski `ANTHROPIC_API_KEY` sırrı silinebilir.
