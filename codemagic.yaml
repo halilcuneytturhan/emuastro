@@ -1,55 +1,56 @@
-# EmuAstro — Codemagic iOS derlemesi (App Store Connect / TestFlight)
+# ====================================================================
+# EMUASTRO — iOS App Store build (Codemagic, Mac gerekmez)
 #
-# Codemagic tarafında bir kez yapılacaklar:
-# 1. Teams > Integrations > Developer Portal: App Store Connect API anahtarını ekle,
-#    adını "emuastro_asc" koy (aşağıdaki integrations.app_store_connect ile aynı olmalı).
-# 2. App Store Connect'te "com.emuastro.emuastro" paket kimliğiyle uygulama kaydı aç.
-# İmzalama sertifikası ve provisioning profili Codemagic tarafından otomatik oluşturulur.
+# Diğer Emu uygulamalarıyla aynı düzen:
+#   1. App Store Connect anahtarı Codemagic'te zaten kayıtlı: "EmuFit ASC".
+#   2. App Store Connect'te com.emuastro.emuastro paket kimliğiyle uygulama kaydı aç.
+#   3. Team settings → codemagic.yaml settings → Code signing identities:
+#      com.emuastro.emuastro için App Store profilini getir (Fetch profiles).
+#   4. Workflow'u başlat: IPA TestFlight'a yüklenir.
+#
+# Build numarası Codemagic'in kendi sayacıdır ($BUILD_NUMBER).
+#
+# Notlar:
+#   * Flutter sürümü yerel makineyle aynı (3.47.8).
+#   * Ücretli özellikler bu sürümde KAPALI (lib/data/sample.dart → kPaidFeatures).
+#   * Supabase adresi ve herkese açık anahtar supabase_config.json'dan gelir;
+#     gizli anahtarlar (Gemini vb.) yalnız Supabase'de durur.
+# ====================================================================
 
 workflows:
-  ios-release:
-    name: iOS App Store
-    max_build_duration: 60
+  ios-app-store:
+    name: iOS App Store (TestFlight)
     instance_type: mac_mini_m2
+    max_build_duration: 60
     integrations:
-      app_store_connect: emuastro_asc
+      app_store_connect: EmuFit ASC
     environment:
-      flutter: stable
+      flutter: 3.47.8
       xcode: latest
       cocoapods: default
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.emuastro.emuastro
-      vars:
-        BUNDLE_ID: com.emuastro.emuastro
-        # App Store Connect > Uygulama > Uygulama Bilgileri > "Apple ID" (sayı). Uygulama kaydı açılınca doldur.
-        APP_STORE_APPLE_ID: "0"
-    triggering:
-      events: []   # elle başlatılır
     scripts:
-      - name: Bağımlılıklar
-        script: flutter pub get
+      - name: Paketleri yükle
+        script: flutter pub get --enforce-lockfile
       - name: Testler
         script: flutter test
-      - name: Pod kurulumu
-        script: |
-          cd ios
-          flutter precache --ios
-          pod install --repo-update || true
       - name: İmzalama profillerini uygula
         script: xcode-project use-profiles
-      - name: IPA derle (derleme numarası otomatik artar)
+      - name: IPA oluştur
         script: |
-          LATEST=$(app-store-connect get-latest-app-store-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
           flutter build ipa --release \
-            --build-number=$((LATEST + 1)) \
+            --build-number=$BUILD_NUMBER \
+            --obfuscate \
+            --split-debug-info=build/symbols \
             --dart-define-from-file=supabase_config.json \
             --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       - build/ios/ipa/*.ipa
+      - build/symbols/**
       - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         auth: integration
         submit_to_testflight: true
-        submit_to_app_store: false
