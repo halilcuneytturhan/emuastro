@@ -30,7 +30,7 @@ Future<void> main() async {
   await Backend.init();
   await Notifications.init();
   if (app.onboarded) Notifications.reschedule();
-  Purchases.init();
+  if (kPaidFeatures) Purchases.init();
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(const EmuAstroApp());
