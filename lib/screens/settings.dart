@@ -44,6 +44,7 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: 20),
               row(tr('Profil ve doğum bilgileri'),
                   '${app.profile.name} · ${app.profile.place}', () => editProfile(context)),
+              if (kPaidFeatures)
               row('Premium', app.premium ? tr('Etkin') : tr('Ücretsiz plan'),
                   () => openPremium(context)),
               row(tr('Kullanıcı adı'), app.username == null ? tr('Oluşturulmadı') : '@${app.username}',
@@ -95,12 +96,12 @@ class SettingsScreen extends StatelessWidget {
               row(tr('Hakkında'), tr('EmuAstro 1.0 · logo ve marka EmuAstro’ya aittir'), () => showInfo(context, 'EmuAstro',
                   tr('Gezegen konumları cihazda hesaplanır (Schlyter yöntemi, ~1–2 yay dakikası doğruluk). Ev sistemi: eşit ev. Yorumlar eğlence ve öz farkındalık amaçlıdır.'))),
               const SizedBox(height: 12),
-              row(tr('Tüm verileri sil'), tr('Profil, arkadaşlar, sohbet ve rozetler silinir'), () async {
+              row(tr('Hesabı ve tüm verileri sil'), tr('Sunucudaki hesabın ve cihazdaki profil, arkadaşlar, sohbet ve rozetler kalıcı silinir'), () async {
                 final ok = await showDialog<bool>(
                     context: context,
                     builder: (c) => AlertDialog(
                           title: Text(tr('Tüm veriler silinsin mi?')),
-                          content: Text(tr('Bu işlem geri alınamaz.')),
+                          content: Text(tr('Hesabın ve tüm verilerin kalıcı olarak silinir. Bu işlem geri alınamaz. Aktif bir aboneliğin varsa, aboneliği App Store / Google Play hesap ayarlarından ayrıca iptal etmelisin.')),
                           actions: [
                             TextButton(
                                 onPressed: () => Navigator.pop(c, false),
@@ -111,7 +112,15 @@ class SettingsScreen extends StatelessWidget {
                                     style: TextStyle(color: Colors.red))),
                           ],
                         ));
-                if (ok == true) await app.resetAll();
+                if (ok != true || !context.mounted) return;
+                final nav = Navigator.of(context);
+                final err = await app.resetAll();
+                if (err != null) {
+                  if (context.mounted) showInfo(context, tr('Silinemedi'), err);
+                  return;
+                }
+                await Notifications.reschedule();
+                nav.popUntil((r) => r.isFirst);
               }, color: Colors.red),
             ],
           ),
@@ -140,13 +149,18 @@ Future<void> createUsername(BuildContext context) async {
                     onPressed: () => Navigator.pop(ctx),
                     child: Text(tr('Vazgeç'))),
                 TextButton(
-                    onPressed: () {
+                    onPressed: () async {
                       final v = c.text.trim().toLowerCase();
                       if (!RegExp(r'^[a-z0-9_.]{3,20}$').hasMatch(v)) {
                         setS(() => err = tr('3–20 karakter: harf, rakam, _ ve .'));
                         return;
                       }
-                      app.setUsername(v);
+                      final e = await app.setUsername(v);
+                      if (!ctx.mounted) return;
+                      if (e != null) {
+                        setS(() => err = e);
+                        return;
+                      }
                       Navigator.pop(ctx);
                     },
                     child: Text(tr('Kaydet'))),

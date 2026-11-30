@@ -85,13 +85,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('EMUASTRO PREMIUM', style: T.bandKicker),
+                          Text(kPaidFeatures ? 'EMUASTRO PREMIUM' : tr('KİŞİSEL RAPOR'), style: T.bandKicker),
                           const SizedBox(height: 4),
-                          Text(tr('Haritanın tamamını aç'),
+                          Text(kPaidFeatures ? tr('Haritanın tamamını aç') : tr('Haritanın tam raporu'),
                               style: T.monoCard.copyWith(fontSize: 15.2)),
                           const SizedBox(height: 3),
                           Text(
-                              tr('Tüm rapor bölümleri, günde 5 soru,\nilişki raporları'),
+                              kPaidFeatures
+                                  ? tr('Tüm rapor bölümleri, günde 5 soru,\nilişki raporları')
+                                  : tr('15 bölümde mizacın, aşk ve\nkariyer kodların'),
                               style: TextStyle(
                                   fontFamily: 'Figtree',
                                   fontSize: 10.4,
@@ -292,7 +294,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             sprite: 'gear',
             kicker: 'AYARLAR',
             title: tr('Hesap ve gizlilik'),
-            sub: tr('Premium, kullanıcı adı, verilerini yönet'),
+            sub: kPaidFeatures ? tr('Premium, kullanıcı adı, verilerini yönet') : tr('Kullanıcı adı, verilerini yönet'),
             onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const SettingsScreen())),
           )),

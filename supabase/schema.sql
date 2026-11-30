@@ -46,7 +46,7 @@ grant execute on function public.find_user(text) to authenticated;
 create table if not exists public.gift_codes (
   code text primary key,
   sender uuid not null references auth.users on delete cascade,
-  redeemed_by uuid references auth.users,
+  redeemed_by uuid references auth.users on delete set null,
   redeemed_at timestamptz,
   created_at timestamptz not null default now()
 );
@@ -54,7 +54,7 @@ alter table public.gift_codes enable row level security;
 create policy "sender reads own codes" on public.gift_codes for select using (auth.uid() = sender);
 
 create or replace function public.create_gift_code()
-returns text language plpgsql security definer set search_path = public as $$
+returns text language plpgsql security definer set search_path = public, extensions as $$
 declare c text; n int;
 begin
   select count(*) into n from gift_codes where sender = auth.uid();
@@ -105,3 +105,27 @@ create table if not exists public.push_tokens (
 alter table public.push_tokens enable row level security;
 create policy "own tokens" on public.push_tokens for all using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- ===================== Yetkiler (migrations_manual/001_grants.sql ile aynı) =====================
+
+revoke all on public.profiles, public.gift_codes, public.chat_usage, public.push_tokens from anon, authenticated;
+
+grant select on public.profiles to authenticated;
+grant insert (id, name, username, birth_local, birth_place, phone_hash) on public.profiles to authenticated;
+-- id: PostgREST upsert, ON CONFLICT DO UPDATE içinde id'yi de yazar; RLS id = auth.uid() şartını korur.
+grant update (id, name, username, birth_local, birth_place, phone_hash) on public.profiles to authenticated;
+
+grant select on public.gift_codes to authenticated;
+grant select on public.chat_usage to authenticated;
+grant select, insert, update, delete on public.push_tokens to authenticated;
+
+grant select, insert, update, delete on public.profiles, public.gift_codes, public.chat_usage, public.push_tokens to service_role;
+
+-- Hesap silinince, kullandığı hediye kodu silmeyi engellemesin.
+alter table public.gift_codes drop constraint if exists gift_codes_redeemed_by_fkey;
+alter table public.gift_codes add constraint gift_codes_redeemed_by_fkey
+  foreign key (redeemed_by) references auth.users on delete set null;
+
+-- Kullanıcı adı arama yalnız giriş yapmış kullanıcılara.
+revoke all on function public.find_user(text) from public, anon;
+grant execute on function public.find_user(text) to authenticated;

@@ -4,12 +4,17 @@ import 'package:flutter/material.dart';
 
 import '../l10n.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/sample.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/sprites.dart';
 import '../widgets/surface.dart';
+import 'legal.dart';
+
+/// Apple'ın standart kullanım koşulları (EULA). Kendi koşul metnin olursa bununla değiştir.
+const termsUrl = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 
 /// App Store / Google Play'de tanımlanması gereken abonelik kimliği.
 const premiumProductId = 'emuastro_premium_monthly';
@@ -131,7 +136,7 @@ class PremiumScreen extends StatelessWidget {
                 _btn(
                     Purchases.product == null
                         ? tr('Abone ol')
-                        : 'Abone ol · ${Purchases.product!.price}/ay',
+                        : l('Abone ol · ${Purchases.product!.price}/ay', 'Subscribe · ${Purchases.product!.price}/month'),
                     C.button, () async {
                   final e = await Purchases.buy();
                   if (e != null && context.mounted) {
@@ -167,12 +172,32 @@ class PremiumScreen extends StatelessWidget {
                   tr('Abonelik, iptal edilmediği sürece dönem sonunda yenilenir. Mağaza hesabının ayarlarından istediğin zaman iptal edebilirsin.'),
                   textAlign: TextAlign.center,
                   style: T.body.copyWith(fontSize: 10.5)),
+              const SizedBox(height: 6),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                TextButton(
+                  onPressed: () => launchUrl(Uri.parse(termsUrl),
+                      mode: LaunchMode.externalApplication),
+                  child: Text(tr('Kullanım Koşulları'), style: _link),
+                ),
+                Text('·', style: T.body),
+                TextButton(
+                  onPressed: () => openLegal(context),
+                  child: Text(tr('Gizlilik Politikası'), style: _link),
+                ),
+              ]),
             ],
           ),
         ),
       ),
     );
   }
+
+  TextStyle get _link => TextStyle(
+      fontFamily: 'Figtree',
+      fontSize: 12,
+      color: C.accent,
+      fontWeight: FontWeight.w600,
+      decoration: TextDecoration.underline);
 
   Widget _btn(String t, Color c, VoidCallback onTap) => GestureDetector(
         onTap: onTap,

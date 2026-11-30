@@ -287,8 +287,9 @@ class _ChartFolderFront extends StatelessWidget {
                   fontSize: 13.6,
                   letterSpacing: .3,
                   color: Colors.white))),
-      const Positioned(
-          right: 25, top: 44, child: Sprite('lock', size: 19, cells: 16)),
+      if (!app.premium)
+        const Positioned(
+            right: 25, top: 44, child: Sprite('lock', size: 19, cells: 16)),
       Positioned(
         left: 0,
         right: 0,

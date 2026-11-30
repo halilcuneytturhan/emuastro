@@ -227,8 +227,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ]);
       default:
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _title('4 / 4', tr('Verilerin sende kalır'),
-              tr('Doğum bilgilerin ve tüm uygulama verilerin yalnızca bu cihazda saklanır.')),
+          _title('4 / 4', tr('Verilerin güvende'),
+              tr('Haritan cihazında hesaplanır. İsmin ve doğum bilgilerin; kullanıcı adı ve sohbet gibi özellikler için şifreli bağlantıyla AB’deki sunucularımızda saklanır. Ayarlar’dan istediğin an hesabını ve tüm verilerini silebilirsin.')),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             value: consent,

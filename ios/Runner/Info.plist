@@ -3,7 +3,14 @@
 <plist version="1.0">
 <dict>
 	<key>NSContactsUsageDescription</key>
-	<string>Rehberinden arkadaş seçip doğum haritalarınızı karşılaştırmak için. Rehberin cihazından çıkmaz.</string>
+	<string>Rehberinden arkadaş seçip doğum haritalarınızı karşılaştırmak ve rehberindeki EmuAstro kullanıcılarını bulmak için. Numaralar sunucuya yalnızca şifrelenmiş özet (hash) olarak gönderilir; rehberin saklanmaz.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>tr</string>
+		<string>en</string>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
@@ -58,8 +65,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>

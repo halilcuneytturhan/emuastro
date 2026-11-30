@@ -16,7 +16,6 @@ import 'screens/relations.dart';
 import 'theme.dart';
 import 'widgets/common.dart' show showInfo;
 import 'widgets/nav.dart';
-import 'l10n.dart';
 import 'widgets/surface.dart';
 
 Future<void> main() async {
@@ -33,6 +32,7 @@ Future<void> main() async {
   if (app.onboarded) Notifications.reschedule();
   Purchases.init();
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(const EmuAstroApp());
 }
 
@@ -127,13 +127,19 @@ class _RootState extends State<_Root> {
   Widget build(BuildContext context) {
     // Web karşılaştırma görüntülerinde (?date=) tanıtım atlanır.
     final skip = kIsWeb && Uri.base.queryParameters.containsKey('date');
-    if (!app.onboarded && !skip) {
-      return OnboardingScreen(onDone: () {
-        Notifications.reschedule();
-        setState(() {});
-      });
-    }
-    return const Shell();
+    // Veriler silinince (onboarded=false) tanıtım ekranına dönmek için app dinlenir.
+    return ListenableBuilder(
+      listenable: app,
+      builder: (context, _) {
+        if (!app.onboarded && !skip) {
+          return OnboardingScreen(onDone: () {
+            Notifications.reschedule();
+            setState(() {});
+          });
+        }
+        return const Shell();
+      },
+    );
   }
 }
 
