@@ -1,4 +1,4 @@
-package com.emuastro.emuastro
+package com.emuastro.app
 
 import io.flutter.embedding.android.FlutterActivity
 

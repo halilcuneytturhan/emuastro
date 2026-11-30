@@ -86,7 +86,7 @@ Bu değişikliklerin hiçbiri commit/push edilmedi.
 - Supabase'deki 12 anonim test kullanıcısı silindi (cascade ile profiller/kota temiz), eski `ANTHROPIC_API_KEY` silindi.
 - Eski `emuastro/` alt klasörü silindi. Doğum saati seçici 24 saat; profil düzenleme hata mesajı çevrildi.
 - Hepsi GitHub'a push edildi (dal `claude/emuastro-astrology-app-5ndtcu`).
-- Kullanıcıda kalan: App Store Connect kaydı (paket `com.emuastro.emuastro`), Codemagic'te profil getirme + repo ekleme, GitHub Pages.
+- Kullanıcıda kalan: App Store Connect kaydı (paket `com.emuastro.app`), Codemagic'te profil getirme + repo ekleme, GitHub Pages.
 
 ## Yapılacaklar (sırayla)
 

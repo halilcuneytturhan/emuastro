@@ -3,9 +3,9 @@
 #
 # Diğer Emu uygulamalarıyla aynı düzen:
 #   1. App Store Connect anahtarı Codemagic'te zaten kayıtlı: "EmuFit ASC".
-#   2. App Store Connect'te com.emuastro.emuastro paket kimliğiyle uygulama kaydı aç.
+#   2. App Store Connect'te com.emuastro.app paket kimliğiyle uygulama kaydı aç.
 #   3. Team settings → codemagic.yaml settings → Code signing identities:
-#      com.emuastro.emuastro için App Store profilini getir (Fetch profiles).
+#      com.emuastro.app için App Store profilini getir (Fetch profiles).
 #   4. Workflow'u başlat: IPA TestFlight'a yüklenir.
 #
 # Build numarası Codemagic'in kendi sayacıdır ($BUILD_NUMBER).
@@ -30,7 +30,7 @@ workflows:
       cocoapods: default
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.emuastro.emuastro
+        bundle_identifier: com.emuastro.app
     scripts:
       - name: Paketleri yükle
         script: flutter pub get --enforce-lockfile
