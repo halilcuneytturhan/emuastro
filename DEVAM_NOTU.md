@@ -88,6 +88,15 @@ Bu değişikliklerin hiçbiri commit/push edilmedi.
 - Hepsi GitHub'a push edildi (dal `claude/emuastro-astrology-app-5ndtcu`).
 - Kullanıcıda kalan: App Store Connect kaydı (paket `com.emuastro.app`), Codemagic'te profil getirme + repo ekleme, GitHub Pages.
 
+## 1 Aralık 2026 — App Store'a gönderildi
+
+- Paket kimliği `com.emuastro.app`. Codemagic (EmuFit ASC) ile derlendi, TestFlight'a yüklendi.
+- App Store Connect: App Information (ad "EmuAstro: Astroloji ve Harita", Lifestyle/Entertainment, yaş 13+ override),
+  ücretsiz, App Privacy yayınlandı (Name, Phone, Other User Content, User ID, Other Data; takip yok),
+  açıklama/anahtar kelime/destek URL, 5 ekran görüntüsü (`store_assets/iphone_6.3`, `iphone_6.9`), review notu.
+- **Waiting for Review.** Manuel yayın seçili: onay gelince "Release This Version".
+- Sonraki: ret gelirse düzelt; v1.1'de Premium (RevenueCat → `kPaidFeatures = true`), Android imza + Play Store.
+
 ## Yapılacaklar (sırayla)
 
 1. ~~GEMINI_API_KEY~~ ✅ tamam. Eski `ANTHROPIC_API_KEY` sırrı silinebilir.
