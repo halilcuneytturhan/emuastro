@@ -260,9 +260,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _p(Text(tr('Araçlar'), style: T.monoTitle)),
           const SizedBox(height: 16),
           for (final (pal, sp, k, t, sub, page) in [
-            (Pal.purpleBand, 'star', 'PREMIUM', tr('Uygun gün bulucu'), tr('İş, buluşma, taşınma için en iyi günler'), const GoodDayFinder() as Widget),
-            (Pal.amber, 'saturn', 'PREMIUM', tr('Önümüzdeki 12 ay'), tr('Büyük gezegenlerin haritana etkisi'), const YearForecast() as Widget),
-            (Pal.rose, 'venus', tr('ÜCRETSİZ'), tr('Hızlı uyum testi'), tr('Doğum tarihiyle uyumunu gör, paylaş'), const QuickMatch() as Widget),
+            (Pal.purpleBand, 'star', kPaidFeatures ? 'PREMIUM' : tr('PLANLA'), tr('Uygun gün bulucu'), tr('İş, buluşma, taşınma için en iyi günler'), const GoodDayFinder() as Widget),
+            (Pal.amber, 'saturn', kPaidFeatures ? 'PREMIUM' : tr('ÖNGÖRÜ'), tr('Önümüzdeki 12 ay'), tr('Büyük gezegenlerin haritana etkisi'), const YearForecast() as Widget),
+            (Pal.rose, 'venus', kPaidFeatures ? tr('ÜCRETSİZ') : tr('UYUM'), tr('Hızlı uyum testi'), tr('Doğum tarihiyle uyumunu gör, paylaş'), const QuickMatch() as Widget),
             (Pal.navy, 'moon', tr('PAYLAŞ'), tr('Yılın özeti'), tr('Senin yılın tek kartta'), const YearSummary() as Widget),
           ]) ...[
             _p(_NavBand(
