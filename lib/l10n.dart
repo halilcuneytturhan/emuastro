@@ -202,6 +202,7 @@ const _en = <String, String>{
   'Saatimi bilmiyorum (Ay ve Yükselen yaklaşık olur)': 'I don’t know my time (Moon and Ascendant will be approximate)',
   'Saklama süresi': 'Retention',
   'Saklama yeri': 'Storage',
+  'Hesabın ve tüm verilerin kalıcı olarak silinir. Bu işlem geri alınamaz.': 'Your account and all your data will be permanently deleted. This cannot be undone.',
   'PLANLA': 'PLAN',
   'ÖNGÖRÜ': 'OUTLOOK',
   'UYUM': 'MATCH',

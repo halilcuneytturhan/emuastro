@@ -101,7 +101,9 @@ class SettingsScreen extends StatelessWidget {
                     context: context,
                     builder: (c) => AlertDialog(
                           title: Text(tr('Tüm veriler silinsin mi?')),
-                          content: Text(tr('Hesabın ve tüm verilerin kalıcı olarak silinir. Bu işlem geri alınamaz. Aktif bir aboneliğin varsa, aboneliği App Store / Google Play hesap ayarlarından ayrıca iptal etmelisin.')),
+                          content: Text(kPaidFeatures
+                              ? tr('Hesabın ve tüm verilerin kalıcı olarak silinir. Bu işlem geri alınamaz. Aktif bir aboneliğin varsa, aboneliği App Store / Google Play hesap ayarlarından ayrıca iptal etmelisin.')
+                              : tr('Hesabın ve tüm verilerin kalıcı olarak silinir. Bu işlem geri alınamaz.')),
                           actions: [
                             TextButton(
                                 onPressed: () => Navigator.pop(c, false),
