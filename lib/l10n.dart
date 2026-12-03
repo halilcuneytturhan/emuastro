@@ -170,6 +170,8 @@ const _en = <String, String>{
   'PDF olarak tüm rapor': 'Full report as PDF',
   'PREMIUM ARAÇ': 'PREMIUM TOOL',
   'PREMIUM RAPOR': 'PREMIUM REPORT',
+  'ARAÇ': 'TOOL',
+  'ÖNGÖRÜ RAPORU': 'OUTLOOK REPORT',
   'PROFİL': 'PROFILE',
   'Partner ekle': 'Add partner',
   'Partnerinin doğum bilgilerini ekle; Venüs, Mars ve Ay açılarına göre uyum haritanı çıkaralım.': 'Add your partner’s birth details and we’ll map your compatibility from Venus, Mars and Moon aspects.',

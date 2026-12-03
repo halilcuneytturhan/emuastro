@@ -91,7 +91,7 @@ class _GoodDayFinderState extends State<GoodDayFinder> {
       days.add((d, s.round().clamp(5, 99), why));
     }
     days.sort((a, b) => b.$2.compareTo(a.$2));
-    return _scaffold(context, tr('PREMIUM ARAÇ'), tr('Uygun gün bulucu'), [
+    return _scaffold(context, kPaidFeatures ? tr('PREMIUM ARAÇ') : tr('ARAÇ'), tr('Uygun gün bulucu'), [
       Text(tr('Ne için gün arıyorsun?'), style: T.body.copyWith(color: C.ink)),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
@@ -189,7 +189,7 @@ class YearForecast extends StatelessWidget {
       }
       months.add((d, lines));
     }
-    return _scaffold(context, tr('PREMIUM RAPOR'), tr('Önümüzdeki 12 ay'), [
+    return _scaffold(context, kPaidFeatures ? tr('PREMIUM RAPOR') : tr('ÖNGÖRÜ RAPORU'), tr('Önümüzdeki 12 ay'), [
       Text(tr('Jüpiter, Satürn, Uranüs, Neptün ve Plüton’un doğum haritana etkileri.'),
           style: T.body),
       const SizedBox(height: 18),
