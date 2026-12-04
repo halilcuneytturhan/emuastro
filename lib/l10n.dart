@@ -124,6 +124,7 @@ const _en = <String, String>{
   'Haritalarınız arası açılar': 'Aspects between your charts',
   'Haritamı oluştur': 'Create my chart',
   'Haritana bir soru sor…': 'Ask your chart a question…',
+  'Yıldızlara bakıyorum…': 'Reading the stars…',
   'Haritanı ve bugünkü gökyüzünü birlikte okuyarak yanıt veririm. Bir konu seç ya da kendi sorunu yaz.': 'I answer by reading your chart together with today’s sky. Pick a topic or type your own question.',
   'Haritanın tamamını aç': 'Unlock your full chart',
   'Hayallerin, sezgilerin ve ilham kaynağın.': 'Your dreams, intuition and inspiration.',

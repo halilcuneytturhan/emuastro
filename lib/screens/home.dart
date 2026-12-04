@@ -408,7 +408,52 @@ class _Performance extends StatefulWidget {
   State<_Performance> createState() => _PerformanceState();
 }
 
-class _PerformanceState extends State<_Performance> {
+
+/// Kart destesi: ön kart parmağı izler, bırakınca yumuşakça uçar ya da geri döner.
+mixin _SwipeDeck<W extends StatefulWidget> on State<W>, SingleTickerProviderStateMixin<W> {
+  double dx = 0;
+  late final AnimationController _fly = AnimationController(vsync: this);
+  void Function()? _flyListener;
+
+  void deckUpdate(DragUpdateDetails d) {
+    if (_fly.isAnimating) return;
+    setState(() => dx += d.primaryDelta ?? 0);
+  }
+
+  /// [advance] yön ile çağrılır: -1 sola (sonraki), 1 sağa (önceki).
+  void deckEnd(DragEndDetails d, double width, void Function(int dir) advance) {
+    if (_fly.isAnimating) return;
+    final v = d.primaryVelocity ?? 0;
+    final go = dx.abs() > width * .22 || v.abs() > 450;
+    final dir = go ? (dx != 0 ? dx.sign.toInt() : (v < 0 ? -1 : 1)) : 0;
+    final from = dx;
+    final to = go ? dir * width * 1.1 : 0.0;
+    if (_flyListener != null) _fly.removeListener(_flyListener!);
+    _flyListener = () => setState(() => dx = from + (to - from) * Curves.easeOutCubic.transform(_fly.value));
+    _fly.addListener(_flyListener!);
+    _fly.duration = Duration(milliseconds: go ? 240 : 300);
+    _fly.forward(from: 0).whenComplete(() {
+      if (!mounted) return;
+      setState(() {
+        if (go) advance(dir);
+        dx = 0;
+      });
+    });
+  }
+
+  Widget deckFront(Widget child) => Transform.translate(
+      offset: Offset(dx, 0),
+      child: Transform.rotate(angle: dx / 1400, child: child));
+
+  @override
+  void dispose() {
+    _fly.dispose();
+    super.dispose();
+  }
+}
+
+class _PerformanceState extends State<_Performance>
+    with SingleTickerProviderStateMixin, _SwipeDeck {
   int front = 0;
   static const _pals = [Pal.gold, Pal.navy, Pal.deepGreen];
   List<(String, int, String, Pal)> get cards => [
@@ -459,11 +504,9 @@ class _PerformanceState extends State<_Performance> {
       SizedBox(
         height: ch + 14,
         child: GestureDetector(
-          onHorizontalDragEnd: (d) {
-            final v = d.primaryVelocity ?? 0;
-            if (v.abs() < 50) return;
-            setState(() => front = (front + (v < 0 ? 1 : 2)) % 3);
-          },
+          onHorizontalDragUpdate: deckUpdate,
+          onHorizontalDragEnd: (d) => deckEnd(
+              d, w, (dir) => front = (front + (dir < 0 ? 1 : 2)) % 3),
           onTap: () => setState(() => front = (front + 1) % 3),
           child: Stack(alignment: Alignment.topCenter, children: [
             for (final i in order)
@@ -477,7 +520,7 @@ class _PerformanceState extends State<_Performance> {
                     (i == front ? 0 : (i == (front + 2) % 3 ? 37 : -29)),
                 width: cw,
                 height: ch,
-                child: AnimatedRotation(
+                child: (i == front ? deckFront : (Widget c) => c)(AnimatedRotation(
                   duration: const Duration(milliseconds: 380),
                   turns: i == front
                       ? 0
@@ -486,7 +529,7 @@ class _PerformanceState extends State<_Performance> {
                     text: '${cards[i].$1}: %${cards[i].$2} ${cards[i].$3}',
                     child: _PerfCard(
                       data: cards[i], isFront: i == front, cw: cw)),
-                ),
+                )),
               ),
           ]),
         ),
@@ -627,7 +670,8 @@ class _MoveFolders extends StatefulWidget {
   State<_MoveFolders> createState() => _MoveFoldersState();
 }
 
-class _MoveFoldersState extends State<_MoveFolders> {
+class _MoveFoldersState extends State<_MoveFolders>
+    with SingleTickerProviderStateMixin, _SwipeDeck {
   int active = 0;
   static const pals = [Pal.green, Pal.ochre, Pal.lilac, Pal.blue];
   static const _tabStarts = [0.0, 34.0, 92.0, 142.0];
@@ -641,11 +685,9 @@ class _MoveFoldersState extends State<_MoveFolders> {
       SizedBox(
         height: 302,
         child: GestureDetector(
-          onHorizontalDragEnd: (d) {
-            final v = d.primaryVelocity ?? 0;
-            if (v.abs() < 50) return;
-            setState(() => active = (active + (v < 0 ? 1 : 3)) % 4);
-          },
+          onHorizontalDragUpdate: deckUpdate,
+          onHorizontalDragEnd: (d) => deckEnd(d, MediaQuery.of(context).size.width,
+              (dir) => active = (active + (dir < 0 ? 1 : 3)) % 4),
           child: Stack(children: [
             for (final i in order)
               Builder(builder: (_) {
@@ -659,7 +701,7 @@ class _MoveFoldersState extends State<_MoveFolders> {
                   left: kSide + depth * 10.0,
                   right: kSide + depth * 9.0 - (depth == 0 ? 0 : 0),
                   height: 227 + top,
-                  child: GestureDetector(
+                  child: (depth == 0 ? deckFront : (Widget c) => c)(GestureDetector(
                     onTap: () => setState(() => active = i),
                     child: ShareCard(
                      text: '${app.moves[i].$1}: ${app.moves[i].$2}',
@@ -717,7 +759,7 @@ class _MoveFoldersState extends State<_MoveFolders> {
                       ]),
                     ),
                     ),
-                  ),
+                  )),
                 );
               }),
           ]),
