@@ -149,3 +149,10 @@ Bu değişikliklerin hiçbiri commit/push edilmedi.
 - Supabase CLI eski bir hesapta da oturum açmıştı; şu an yeni hesapta (projeler listesinde yalnız `emuastro` var).
   Yanlış projeye işlem yapmamak için `npx supabase projects list` ile kontrol et.
 - KVKK metni taslak; yayından önce hukukçu bakmalı.
+
+## Son durum (4 Aralık 2026)
+
+- 1.0, 2.1 "Information Needed" ile reddedildi. İlk ekran kaydı PREMIUM yazıları gösterdiği için kullanılamıyor.
+- Push edilenler: okunurluk düzeltmeleri (20be52d), sohbet bekleme balonu ve çift gönderim engeli, ana sayfa desteleri parmağı izliyor (6d673f2).
+- Sıradaki: Codemagic'te yeni build → TestFlight → uygulamayı silip yeniden kur → ekran kaydı (açılıştan hesap silmeye kadar) → video Downloads'a.
+  Sonra videoyu sıkıştır (ffmpeg 720p crf26), karelerde ücretli ifade ara. ASC'de build'i değiştir, Notes ve video ekle, Resubmit.
