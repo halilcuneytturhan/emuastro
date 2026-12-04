@@ -101,6 +101,12 @@ class _EmuAstroAppState extends State<EmuAstroApp> with WidgetsBindingObserver {
         colorScheme: ColorScheme.fromSeed(
             seedColor: C.accent,
             brightness: dark ? Brightness.dark : Brightness.light),
+        textButtonTheme: TextButtonThemeData(
+            style: TextButton.styleFrom(
+                foregroundColor: C.accent,
+                textStyle: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 15),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10))),
+        textSelectionTheme: TextSelectionThemeData(cursorColor: C.accent),
       ),
       builder: (context, child) {
         if (!_simulateInsets) return child!;

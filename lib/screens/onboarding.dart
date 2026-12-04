@@ -174,14 +174,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             controller: name,
             autofocus: true,
             onChanged: (_) => setState(() {}),
-            style: T.heading.copyWith(fontSize: 18),
+            style: T.heading.copyWith(fontSize: 18, color: C.ink),
+            cursorColor: C.accent,
             decoration: InputDecoration(
               hintText: tr('İsmin'),
+              hintStyle: T.heading.copyWith(fontSize: 18, color: C.grey, fontWeight: FontWeight.w500),
               filled: true,
-              fillColor: Colors.white,
+              fillColor: C.panel,
               border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(18),
                   borderSide: BorderSide(color: C.line)),
+              enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide(color: C.line)),
+              focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide(color: C.accent, width: 2)),
             ),
           ),
         ]);

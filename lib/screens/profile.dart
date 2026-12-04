@@ -55,9 +55,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             GestureDetector(
               onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const SettingsScreen())),
-              child: const Padding(
-                padding: EdgeInsets.only(right: 12),
-                child: Sprite('gear', size: 19, cells: 16),
+              behavior: HitTestBehavior.opaque,
+              child: Semantics(
+                label: tr('Ayarlar'),
+                button: true,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  margin: const EdgeInsets.only(right: 4),
+                  decoration: BoxDecoration(color: C.panel, shape: BoxShape.circle),
+                  alignment: Alignment.center,
+                  child: const Sprite('gear', size: 24, cells: 16),
+                ),
               ),
             ),
           ])),

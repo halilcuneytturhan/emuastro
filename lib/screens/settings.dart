@@ -108,10 +108,15 @@ class SettingsScreen extends StatelessWidget {
                             TextButton(
                                 onPressed: () => Navigator.pop(c, false),
                                 child: Text(tr('Vazgeç'))),
-                            TextButton(
+                            FilledButton(
+                                style: FilledButton.styleFrom(
+                                    backgroundColor: const Color(0xFFE5484D),
+                                    foregroundColor: Colors.white,
+                                    shape: const StadiumBorder(),
+                                    textStyle: const TextStyle(
+                                        fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 15)),
                                 onPressed: () => Navigator.pop(c, true),
-                                child: Text(tr('Sil'),
-                                    style: TextStyle(color: Colors.red))),
+                                child: Text(tr('Sil'))),
                           ],
                         ));
                 if (ok != true || !context.mounted) return;
