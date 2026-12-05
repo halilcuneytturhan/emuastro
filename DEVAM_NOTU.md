@@ -156,3 +156,8 @@ Bu değişikliklerin hiçbiri commit/push edilmedi.
 - Push edilenler: okunurluk düzeltmeleri (20be52d), sohbet bekleme balonu ve çift gönderim engeli, ana sayfa desteleri parmağı izliyor (6d673f2).
 - Sıradaki: Codemagic'te yeni build → TestFlight → uygulamayı silip yeniden kur → ekran kaydı (açılıştan hesap silmeye kadar) → video Downloads'a.
   Sonra videoyu sıkıştır (ffmpeg 720p crf26), karelerde ücretli ifade ara. ASC'de build'i değiştir, Notes ve video ekle, Resubmit.
+
+## Yayında (5 Aralık 2026)
+
+- EmuAstro 1.0 App Store'da onaylandı ve yayına alındı (ikinci gönderimde, ekran kaydı + 6 maddelik not + Resolution Center cevabı ile).
+- Sıradaki (1.1): Premium (RevenueCat + sunucuda premium_until), hediye kodu kararı, Android imza + Play Store. Çin anakarası kapalı tutulmalı (AIGC/güvenlik belgesi gerekir).
