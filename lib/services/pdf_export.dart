@@ -12,57 +12,15 @@ import '../data/sample.dart';
 import '../l10n.dart';
 
 /// Tüm başlıkları tek PDF'te toplar ve paylaşım menüsünü açar.
+/// Düzen, EMU ortak dışa aktarma şablonuna uyar (gidertakip/docs/EMU_PDF_SABLONU.md).
 Future<String?> exportPdf() async {
-  final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/Figtree-400.ttf'));
-  final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/Figtree-800.ttf'));
-  final mono = pw.Font.ttf(await rootBundle.load('assets/fonts/IBMPlexMono-500.ttf'));
-  final c = app.chart;
-  final d = app.day;
-  final doc = pw.Document(title: 'EmuAstro – ${app.profile.name}');
-  pw.Widget h(String t) => pw.Padding(
-      padding: const pw.EdgeInsets.only(top: 14, bottom: 4),
-      child: pw.Text(t, style: pw.TextStyle(font: mono, fontSize: 14)));
-  pw.Widget p(String t) =>
-      pw.Text(t, style: pw.TextStyle(font: regular, fontSize: 11, lineSpacing: 3));
-  final b = app.profile;
-  doc.addPage(pw.MultiPage(
-    pageFormat: PdfPageFormat.a4,
-    margin: const pw.EdgeInsets.all(40),
-    build: (_) => [
-      pw.Text('EmuAstro', style: pw.TextStyle(font: bold, fontSize: 24)),
-      pw.Text(
-          '${b.name} · ${b.birth.day}.${b.birth.month}.${b.birth.year} ${b.time} · ${b.place}',
-          style: pw.TextStyle(font: regular, fontSize: 11, color: PdfColors.grey700)),
-      pw.SizedBox(height: 8),
-      p('Güneş ${c.signName('sun')} · Ay ${c.signName('moon')} · Yükselen ${c.signName('asc')}'),
-      h('Gezegen konumları'),
-      for (final pl in c.planets)
-        p('${planetName[pl.id]}: ${signs[pl.sign]} ${pl.degInSign.toStringAsFixed(1)}°${pl.retro ? ' (R)' : ''} · ${c.house(pl.lon)}. ev'),
-      h('${tr('Bugün')} (${app.today.day}.${app.today.month}.${app.today.year})'),
-      p('Fırsat ve akış %${d.scores[0]} · Zihin ve odak %${d.scores[1]} · Enerji %${d.scores[2]}'),
-      p('Bugün yap: ${d.todo}'),
-      p('Bugün uzak dur: ${d.never}'),
-      p('Dikkat et: ${d.watch}'),
-      p('Bu dönem: ${d.period}'),
-      h('Gökyüzü takvimi'),
-      for (final e in app.events) p('${e.kicker} – ${e.title}: ${e.body}'),
-      h('Kişisel harita raporu'),
-      for (var i = 0; i < reportSections.length; i++)
-        if (i < app.unlocked) ...[
-          pw.Text(reportSections[i], style: pw.TextStyle(font: bold, fontSize: 12)),
-          p(reportText(c, i)),
-          pw.SizedBox(height: 6),
-        ],
-      if (!app.premium)
-        p('Diğer ${reportSections.length - 1} bölüm Premium ile açılır.'),
-      pw.SizedBox(height: 20),
-      pw.Text(
-          'Astrolojik yorumlar eğlence ve öz farkındalık amaçlıdır; tıbbi, finansal veya hukuki tavsiye değildir.',
-          style: pw.TextStyle(font: regular, fontSize: 8, color: PdfColors.grey600)),
-    ],
-  ));
-  final bytes = await doc.save();
-  final name = 'EmuAstro_${b.name}.pdf';
+  final bytes = await AstroPdf.build(
+    regular: await rootBundle.load('assets/fonts/Figtree-400.ttf'),
+    bold: await rootBundle.load('assets/fonts/Figtree-800.ttf'),
+    logo: (await rootBundle.load('assets/brand/logo.png')).buffer.asUint8List(),
+    generatedAt: DateTime.now(),
+  );
+  final name = 'emuastro-${_fileSafe(app.profile.name)}.pdf';
   if (kIsWeb) {
     await SharePlus.instance.share(ShareParams(
         files: [XFile.fromData(bytes, name: name, mimeType: 'application/pdf')]));
@@ -74,4 +32,247 @@ Future<String?> exportPdf() async {
   await SharePlus.instance.share(
       ShareParams(files: [XFile(f.path, mimeType: 'application/pdf')], subject: name));
   return null;
+}
+
+String _fileSafe(String s) {
+  final clean = s.trim().toLowerCase().replaceAll(RegExp(r'[^\wçğıöşü]+'), '-');
+  return clean.isEmpty ? 'rapor' : clean;
+}
+
+abstract final class AstroPdf {
+  static const String brand = 'EmuAstro';
+  static const String reportName = 'Kişisel Harita Raporu';
+
+  static const int _brand = 0xFF5B3FB8;
+  static const int _brandSoft = 0xFFEEE9FB;
+  static const int _zebra = 0xFFF6F5F9;
+  static const int _text = 0xFF1B1A1F;
+  static const int _grey = 0xFF5E5C66;
+  static const int _line = 0xFFDAD7E3;
+
+  static const List<String> _months = [
+    'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+    'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
+  ];
+
+  static String _longDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+  static String _date(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
+
+  static Future<Uint8List> build({
+    required ByteData regular,
+    required ByteData bold,
+    required Uint8List logo,
+    required DateTime generatedAt,
+  }) {
+    final c = app.chart;
+    final d = app.day;
+    final b = app.profile;
+    final brandC = PdfColor.fromInt(_brand);
+    final soft = PdfColor.fromInt(_brandSoft);
+    final zebra = PdfColor.fromInt(_zebra);
+    final text = PdfColor.fromInt(_text);
+    final grey = PdfColor.fromInt(_grey);
+    final line = PdfColor.fromInt(_line);
+    final subtitle = '${b.name} · ${_date(b.birth)} ${b.time}';
+
+    pw.Widget cell(String v,
+            {bool right = false, bool isBold = false, double size = 10, PdfColor? color}) =>
+        pw.Padding(
+          padding: const pw.EdgeInsets.symmetric(vertical: 5, horizontal: 8),
+          child: pw.Text(_safe(v),
+              textAlign: right ? pw.TextAlign.right : pw.TextAlign.left,
+              style: pw.TextStyle(
+                  fontSize: size,
+                  color: color ?? text,
+                  fontWeight: isBold ? pw.FontWeight.bold : pw.FontWeight.normal)),
+        );
+
+    pw.TableRow groupRow(String title, [String right = '']) => pw.TableRow(
+          repeat: true,
+          decoration: pw.BoxDecoration(color: brandC),
+          children: [
+            cell(title, isBold: true, size: 11, color: PdfColors.white),
+            cell(right, isBold: true, size: 11, right: true, color: PdfColors.white),
+          ],
+        );
+
+    pw.TableBorder border() => pw.TableBorder(
+          bottom: pw.BorderSide(color: line, width: 0.6),
+          horizontalInside: pw.BorderSide(color: line, width: 0.4),
+        );
+
+    pw.Widget stat(String label, String value) => pw.Expanded(
+          child: pw.Container(
+            padding: const pw.EdgeInsets.all(12),
+            decoration:
+                pw.BoxDecoration(color: soft, borderRadius: pw.BorderRadius.circular(6)),
+            child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              pw.Text(label, style: pw.TextStyle(fontSize: 9, color: grey)),
+              pw.SizedBox(height: 4),
+              pw.Text(value,
+                  style: pw.TextStyle(
+                      fontSize: 15, color: brandC, fontWeight: pw.FontWeight.bold)),
+            ]),
+          ),
+        );
+
+    /// Etiket / açıklama satırlarından oluşan gruplu tablo.
+    pw.Widget pairs(String title, List<(String, String)> rows, {String right = ''}) =>
+        pw.Padding(
+          padding: const pw.EdgeInsets.only(top: 18),
+          child: pw.Table(
+            columnWidths: const {0: pw.FixedColumnWidth(130), 1: pw.FlexColumnWidth()},
+            border: border(),
+            children: [
+              groupRow(title, right),
+              for (var i = 0; i < rows.length; i++)
+                pw.TableRow(
+                  decoration: i.isOdd ? pw.BoxDecoration(color: zebra) : null,
+                  children: [
+                    cell(rows[i].$1, isBold: true, color: grey),
+                    cell(rows[i].$2),
+                  ],
+                ),
+            ],
+          ),
+        );
+
+    final doc = pw.Document(title: '$brand $reportName', author: brand, creator: brand);
+    doc.addPage(pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.fromLTRB(40, 36, 40, 32),
+      maxPages: 500,
+      theme: pw.ThemeData.withFont(base: pw.Font.ttf(regular), bold: pw.Font.ttf(bold)),
+      header: (ctx) => ctx.pageNumber == 1
+          ? pw.SizedBox()
+          : pw.Container(
+              margin: const pw.EdgeInsets.only(bottom: 12),
+              padding: const pw.EdgeInsets.only(bottom: 6),
+              decoration: pw.BoxDecoration(
+                  border: pw.Border(bottom: pw.BorderSide(color: line, width: 0.6))),
+              child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+                pw.Text('$brand · $reportName', style: pw.TextStyle(fontSize: 9, color: grey)),
+                pw.Text(_safe(subtitle), style: pw.TextStyle(fontSize: 9, color: grey)),
+              ]),
+            ),
+      footer: (ctx) => pw.Padding(
+        padding: const pw.EdgeInsets.only(top: 10),
+        child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+          pw.Text('Oluşturulma: ${_longDate(generatedAt)}',
+              style: pw.TextStyle(fontSize: 8.5, color: grey)),
+          pw.Text('Sayfa ${ctx.pageNumber} / ${ctx.pagesCount}',
+              style: pw.TextStyle(fontSize: 8.5, color: grey)),
+        ]),
+      ),
+      build: (_) => [
+        // Kapak bandı
+        pw.Container(
+          padding: const pw.EdgeInsets.all(18),
+          decoration:
+              pw.BoxDecoration(color: brandC, borderRadius: pw.BorderRadius.circular(8)),
+          child: pw.Row(children: [
+            pw.ClipRRect(
+              horizontalRadius: 8,
+              verticalRadius: 8,
+              child: pw.Image(pw.MemoryImage(logo), width: 38, height: 38),
+            ),
+            pw.SizedBox(width: 12),
+            pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              pw.Text(brand,
+                  style: pw.TextStyle(
+                      fontSize: 19, color: PdfColors.white, fontWeight: pw.FontWeight.bold)),
+              pw.Text(reportName, style: pw.TextStyle(fontSize: 11, color: soft)),
+            ]),
+            pw.Spacer(),
+            pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+              pw.Text(_safe(b.name),
+                  style: pw.TextStyle(
+                      fontSize: 10.5, color: PdfColors.white, fontWeight: pw.FontWeight.bold)),
+              pw.SizedBox(height: 2),
+              pw.Text('${_date(b.birth)} ${b.time}',
+                  style: pw.TextStyle(fontSize: 9, color: soft)),
+              pw.Text(_safe(b.place), style: pw.TextStyle(fontSize: 9, color: soft)),
+            ]),
+          ]),
+        ),
+        pw.SizedBox(height: 12),
+        pw.Row(children: [
+          stat('Güneş', c.signName('sun')),
+          pw.SizedBox(width: 10),
+          stat('Ay', c.signName('moon')),
+          pw.SizedBox(width: 10),
+          stat('Yükselen', c.signName('asc')),
+        ]),
+        pw.SizedBox(height: 18),
+        pw.Text('Gezegen konumları',
+            style: pw.TextStyle(fontSize: 12, color: text, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 6),
+        pw.Table(
+          columnWidths: const {
+            0: pw.FlexColumnWidth(),
+            1: pw.FixedColumnWidth(90),
+            2: pw.FixedColumnWidth(60),
+            3: pw.FixedColumnWidth(60),
+          },
+          border: border(),
+          children: [
+            pw.TableRow(
+              repeat: true,
+              decoration: pw.BoxDecoration(color: soft),
+              children: [
+                for (final (i, l) in const ['Gezegen', 'Burç', 'Derece', 'Ev'].indexed)
+                  cell(l, isBold: true, size: 9, right: i >= 2, color: brandC),
+              ],
+            ),
+            for (final (i, pl) in c.planets.indexed)
+              pw.TableRow(
+                decoration: i.isOdd ? pw.BoxDecoration(color: zebra) : null,
+                children: [
+                  cell('${planetName[pl.id]}${pl.retro ? ' (R)' : ''}'),
+                  cell(signs[pl.sign], color: grey),
+                  cell('${pl.degInSign.toStringAsFixed(1)}°', right: true, color: grey),
+                  cell('${c.house(pl.lon)}.', right: true, isBold: true),
+                ],
+              ),
+          ],
+        ),
+        pw.SizedBox(height: 18),
+        pw.Row(children: [
+          stat('Fırsat ve akış', '%${d.scores[0]}'),
+          pw.SizedBox(width: 10),
+          stat('Zihin ve odak', '%${d.scores[1]}'),
+          pw.SizedBox(width: 10),
+          stat('Enerji', '%${d.scores[2]}'),
+        ]),
+        pairs(tr('Bugün'), [
+          ('Bugün yap', d.todo),
+          ('Uzak dur', d.never),
+          ('Dikkat et', d.watch),
+          ('Bu dönem', d.period),
+        ], right: _date(app.today)),
+        if (app.events.isNotEmpty)
+          pairs('Gökyüzü takvimi', [
+            for (final e in app.events) (e.kicker, '${e.title}: ${e.body}'),
+          ]),
+        pairs('Kişisel harita raporu', [
+          for (var i = 0; i < reportSections.length; i++)
+            if (i < app.unlocked) (reportSections[i], reportText(c, i)),
+          if (!app.premium)
+            ('Premium', 'Diğer ${reportSections.length - 1} bölüm Premium ile açılır.'),
+        ]),
+        pw.SizedBox(height: 20),
+        pw.Text(
+            'Astrolojik yorumlar eğlence ve öz farkındalık amaçlıdır; tıbbi, finansal veya hukuki tavsiye değildir.',
+            style: pw.TextStyle(fontSize: 8, color: grey)),
+      ],
+    ));
+    return doc.save();
+  }
+
+  /// Gömülü yazı tipinde olmayan emoji vb. PDF'te kutu olarak çıkmasın.
+  static String _safe(String s) => s
+      .replaceAll(RegExp(r'[‍←-⯿︀-️\u{1F000}-\u{1FAFF}]', unicode: true), '')
+      .replaceAll(RegExp(r'[ \t]+'), ' ')
+      .trim();
 }
