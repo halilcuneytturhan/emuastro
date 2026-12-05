@@ -505,7 +505,7 @@ mixin _SwipeDeck<W extends StatefulWidget> on State<W>, SingleTickerProviderStat
 class _PerformanceState extends State<_Performance>
     with SingleTickerProviderStateMixin, _SwipeDeck {
   int front = 0;
-  static const _pals = [Pal.gold, Pal.navy, Pal.deepGreen, Pal.rose, Pal.red];
+  static const _pals = [Pal.gold, Pal.navy, Pal.deepGreen, Pal.onyx, Pal.red];
   int get n => scoreCats.length;
   List<(String, int, String, Pal)> get cards => [
         for (var c = 0; c < n; c++)
@@ -593,7 +593,7 @@ class _PerformanceState extends State<_Performance>
 }
 
 void _perfSheet(BuildContext context, int c) {
-  final pals = [Pal.gold, Pal.navy, Pal.deepGreen, Pal.rose, Pal.red];
+  final pals = [Pal.gold, Pal.navy, Pal.deepGreen, Pal.onyx, Pal.red];
   final v = app.day.scores[c];
   final trend = app.day.trends[c];
   final days = [for (var k = 6; k >= 0; k--) app.today.subtract(Duration(days: k))];
@@ -766,7 +766,7 @@ class _MoveFolders extends StatefulWidget {
 class _MoveFoldersState extends State<_MoveFolders>
     with SingleTickerProviderStateMixin, _SwipeDeck {
   int active = 0;
-  static const pals = [Pal.green, Pal.ochre, Pal.lilac, Pal.blue];
+  static const pals = [Pal.green, Pal.ochre, Pal.red, Pal.onyx];
   static const _tabStarts = [0.0, 34.0, 92.0, 142.0];
 
   @override

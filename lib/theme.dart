@@ -33,28 +33,28 @@ class Pal {
       sheenStrength: 0.42);
   static const purpleBand = Pal(Color(0xFF6A51A0), Color(0xFF4C3585),
       Color(0xFF3A2770), Color(0xFFB9A6F0), Color(0xFF9C86E8));
-  static const red = Pal(Color(0xFFAE4E50), Color(0xFF8F2927),
-      Color(0xFF560C10), Color(0xFFE79A97), Color(0xFFF2A9AE),
+  static const red = Pal(Color(0xFF8A2234), Color(0xFF6B1424),
+      Color(0xFF3A0710), Color(0xFFE3A0AA), Color(0xFFD9A0A8),
       sheenStrength: 0.35);
   static const gold = Pal(Color(0xFFC79A45), Color(0xFFA47A3A),
       Color(0xFF452D0E), Color(0xFFF2DDB1), Color(0xFFCBA05C));
   static const goldBand = Pal(Color(0xFFE6B53A), Color(0xFFD4A12E),
       Color(0xFFB0832A), Color(0xFFFFE9A8), Color(0xFFF4CE78),
       sheenStrength: 0.2);
-  static const redBand = Pal(Color(0xFFDD5257), Color(0xFFC24448),
-      Color(0xFFA83A40), Color(0xFFF59AA0), Color(0xFFF3A0A6),
+  static const redBand = Pal(Color(0xFFA3293F), Color(0xFF861C31),
+      Color(0xFF5E1022), Color(0xFFF2B3BD), Color(0xFFE8A9B3),
       sheenStrength: 0.3);
-  static const greenBand = Pal(Color(0xFF3CC683), Color(0xFF33B879),
-      Color(0xFF289A62), Color(0xFF9CEBC3), Color(0xFF9DE6C1),
+  static const greenBand = Pal(Color(0xFF23A275), Color(0xFF138A60),
+      Color(0xFF0B6646), Color(0xFFB5F0D6), Color(0xFF9EDFC2),
       sheenStrength: 0.3);
-  static const green = Pal(Color(0xFF3F8463), Color(0xFF2F6A4F),
-      Color(0xFF1E4535), Color(0xFFB4D6BF), Color(0xFF8FB89F));
+  static const green = Pal(Color(0xFF1F8A63), Color(0xFF0F6B4A),
+      Color(0xFF063A28), Color(0xFF9FE3C6), Color(0xFF8FD1B4));
   static const blue = Pal(Color(0xFF7487B5), Color(0xFF5D6F9F),
       Color(0xFF39466E), Color(0xFFB9C6E2), Color(0xFF9AA6C8));
   static const navy = Pal(Color(0xFF34497A), Color(0xFF26365A),
       Color(0xFF151F38), Color(0xFF7D90C0), Color(0xFF7D90C0));
-  static const deepGreen = Pal(Color(0xFF3B7A55), Color(0xFF295A3C),
-      Color(0xFF173826), Color(0xFF9BC9AB), Color(0xFF8FB89F));
+  static const deepGreen = Pal(Color(0xFF1F8A63), Color(0xFF0F6B4A),
+      Color(0xFF063A28), Color(0xFF9FE3C6), Color(0xFF8FD1B4));
   static const pink = Pal(Color(0xFFE7AFC6), Color(0xFFD99AB5),
       Color(0xFFB87896), Color(0xFFF7D9E6), Color(0xFFE8B6CB));
   static const lilac = Pal(Color(0xFF8E6BC9), Color(0xFF6C51B0),
@@ -67,6 +67,10 @@ class Pal {
       Color(0xFF6A4410), Color(0xFFF0D8A5), Color(0xFFF2CE90));
   static const plum = Pal(Color(0xFFB0587F), Color(0xFF8E3561),
       Color(0xFF5E1B3F), Color(0xFFEBB2CC), Color(0xFFF5AFD0));
+  /// Oniks: siyah inci yüzey (bordo, zümrüt, safir ve altınla uyumlu)
+  static const onyx = Pal(Color(0xFF3A3640), Color(0xFF232027),
+      Color(0xFF0E0C10), Color(0xFFB5ADC2), Color(0xFF8C8794),
+      sheenStrength: 0.32);
   static const charcoal = Pal(Color(0xFF26252B), Color(0xFF1D1C22),
       Color(0xFF141318), Color(0xFF3A3940), Color(0xFFB9B8BE),
       sheenStrength: 0.12);

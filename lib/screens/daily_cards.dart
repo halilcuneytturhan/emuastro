@@ -26,7 +26,7 @@ Future<void> openDailyCards(BuildContext context) async {
   }
 }
 
-const cardPals = [Pal.gold, Pal.navy, Pal.deepGreen, Pal.rose, Pal.red];
+const cardPals = [Pal.gold, Pal.navy, Pal.deepGreen, Pal.onyx, Pal.red];
 
 class DailyCardsScreen extends StatefulWidget {
   const DailyCardsScreen({super.key});

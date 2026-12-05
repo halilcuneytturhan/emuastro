@@ -128,6 +128,8 @@ Bu değişikliklerin hiçbiri commit/push edilmedi.
 - Web'de görülen "ekran kayboluyor" hatası: Stack'teki tüm çocuklar konumlu olunca Stack 0×0'a küçülüp her şeyi kırpıyordu →
   `StackFit.expand`. Kutu kapağı artık negatif ölçeğe girmiyor.
 - Renkler eski hâlinde (kullanıcı tek renk ailesini istemedi).
+- Sonra kullanıcı isteğiyle taş renkleri: kırmızılar **bordo**, yeşiller **zümrüt**, yeni **oniks** (siyah inci) paleti; altın ve safir (navy) kaldı.
+  Günün kartları/ritim destesi: altın, safir, zümrüt, oniks, bordo. Pusula: zümrüt, altın, bordo, oniks.
 
 ## Yapılacaklar (sırayla)
 
