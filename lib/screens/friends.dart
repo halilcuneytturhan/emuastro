@@ -93,7 +93,10 @@ Future<(String, DateTime, String, String, bool)?> birthForm(BuildContext context
                   height: 50,
                   child: FilledButton(
                     style: FilledButton.styleFrom(
-                        backgroundColor: C.button,
+                        backgroundColor: C.accent,
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: C.accent.withValues(alpha: .45),
+                        disabledForegroundColor: Colors.white70,
                         shape: const StadiumBorder()),
                     onPressed: () {
                       if (nameC.text.trim().isEmpty) return;

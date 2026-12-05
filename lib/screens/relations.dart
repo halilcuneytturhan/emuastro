@@ -28,10 +28,10 @@ class _RelationsScreenState extends State<RelationsScreen> {
       .push(MaterialPageRoute(builder: (_) => FriendReport(friend: f)));
 
   Future<void> _sendGift() async {
-    final code = await app.createGiftCodeAsync();
+    final (code, err) = await app.createGiftCodeAsync();
     if (!mounted) return;
     if (code == null) {
-      showInfo(context, tr('Hediye hakkın kalmadı'), tr('En fazla 3 arkadaşına hediye gönderebilirsin.'));
+      showInfo(context, tr('Hediye kodu oluşturulamadı'), err ?? '');
       return;
     }
     try {
@@ -79,7 +79,7 @@ class _RelationsScreenState extends State<RelationsScreen> {
                     keyboardType: TextInputType.phone,
                     decoration: const InputDecoration(hintText: '+90 5xx xxx xx xx')),
                 const SizedBox(height: 10),
-                Text(tr('Numaran yalnızca bu cihazda saklanır.'), style: T.body.copyWith(fontSize: 11.5)),
+                Text(tr('Numaran cihazında saklanır; sunucuya yalnızca şifrelenmiş özeti gönderilir, böylece numaranı rehberinde kayıtlı tutan arkadaşların seni bulabilir.'), style: T.body.copyWith(fontSize: 11.5)),
               ]),
               actions: [
                 TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Vazgeç'))),
@@ -222,7 +222,7 @@ class _RelationsScreenState extends State<RelationsScreen> {
                       Text(app.phone == null ? tr('Numaranı ekle') : app.phone!,
                           style: T.heading.copyWith(fontSize: 13.6, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 2),
-                      Text(app.phone == null ? tr('Hediye ve davetlerde seni tanısınlar.') : tr('Numaran cihazında kayıtlı · değiştirmek için dokun'),
+                      Text(app.phone == null ? (kPaidFeatures ? tr('Hediye ve davetlerde seni tanısınlar.') : tr('Arkadaşların seni rehberden bulabilsin.')) : tr('Numaran cihazında kayıtlı · değiştirmek için dokun'),
                           style: T.body.copyWith(fontSize: 9.2, height: 1.2)),
                     ]),
               ),
@@ -294,6 +294,7 @@ class _RelationsScreenState extends State<RelationsScreen> {
         const SizedBox(height: 74),
         const Center(child: _Doodles(width: 262)),
         const SizedBox(height: 30),
+        if (kPaidFeatures) ...[
         Center(
             child: Text(tr('Bir arkadaşına Premium hediye et'),
                 style: T.heading.copyWith(fontSize: 16.2, fontWeight: FontWeight.w800))),
@@ -337,6 +338,7 @@ class _RelationsScreenState extends State<RelationsScreen> {
                     color: C.accent)),
           ),
         ),
+        ],
       ];
 
   List<Widget> _soulmate(BuildContext context) => [

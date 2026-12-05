@@ -176,14 +176,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             controller: name,
             autofocus: true,
             onChanged: (_) => setState(() {}),
-            style: T.heading.copyWith(fontSize: 18),
+            style: T.heading.copyWith(fontSize: 18, color: C.ink),
+            cursorColor: C.accent,
             decoration: InputDecoration(
               hintText: tr('İsmin'),
+              hintStyle: T.heading.copyWith(fontSize: 18, color: C.grey, fontWeight: FontWeight.w500),
               filled: true,
-              fillColor: Colors.white,
+              fillColor: C.panel,
               border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(18),
                   borderSide: BorderSide(color: C.line)),
+              enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide(color: C.line)),
+              focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide(color: C.accent, width: 2)),
             ),
           ),
         ]);
@@ -225,8 +233,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ]);
       default:
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _title('4 / 4', tr('Verilerin sende kalır'),
-              tr('Doğum bilgilerin ve tüm uygulama verilerin yalnızca bu cihazda saklanır.')),
+          _title('4 / 4', tr('Verilerin güvende'),
+              tr('Haritan cihazında hesaplanır. İsmin ve doğum bilgilerin; kullanıcı adı ve sohbet gibi özellikler için şifreli bağlantıyla AB’deki sunucularımızda saklanır. Ayarlar’dan istediğin an hesabını ve tüm verilerini silebilirsin.')),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             value: consent,
@@ -244,3 +252,4 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 }
+

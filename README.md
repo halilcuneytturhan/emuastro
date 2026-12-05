@@ -40,7 +40,7 @@ Sunucu ayarları verilmezse uygulama tamamen yerel çalışır. Ayrı bir EmuAst
 3. Sohbet fonksiyonu:
    ```bash
    supabase link --project-ref <proje-ref>
-   supabase secrets set ANTHROPIC_API_KEY=...   # anahtarı yalnız terminale yaz
+   supabase secrets set GEMINI_API_KEY=...      # anahtarı yalnız terminale yaz
    supabase functions deploy astro-chat
    ```
 4. Uygulamayı çalıştır:

@@ -1,0 +1,133 @@
+# EmuAstro — Devam Notu
+
+Son güncelleme: 30 Kasım 2026 (2. oturum sonu). Yeni Claude oturumu bu dosyayı okuyup buradan devam etmeli.
+
+## Yeni oturuma hızlı başlangıç
+
+- Kullanıcı başka bir Claude hesabından devam ediyor; bu dosya tek bilgi kaynağı.
+- Supabase CLI: `npx supabase projects list` ile `emuastro` (ref `kdetlfanhyoezdjpyfli`) bağlı mı kontrol et;
+  değilse kullanıcı `npx supabase login` + `npx supabase link --project-ref kdetlfanhyoezdjpyfli` yapmalı.
+- SQL çalıştırma: `npx supabase db query --linked "..."` veya `-f dosya.sql`. Fonksiyon deploy: `npx supabase functions deploy <ad> --use-api`.
+- Web önizleme: `flutter build web --release`, sonra `.claude/launch.json` (python http.server, port 8099).
+- Kullanıcıyı bekleyen kararlar: (1) `emuastro/` alt klasörünü silme onayı. Premium/hediye kodu v1'de gizli (3. oturum).
+- Sıradaki büyük iş: App Store yayın hazırlığı (gizlilik URL'si, iOS derleme, Android imza).
+
+Kullanıcıyla Türkçe, samimi konuşulur ("kral"). Kullanıcı App Store'a yayın hedefliyor:
+yarım/"yakında" özellik kabul edilmez, her özellik ya tam çalışmalı ya hiç olmamalı.
+
+## Proje
+
+- Flutter/Dart Türkçe astroloji uygulaması (iOS + Android), ~8.500 satır. Ayrıntı: `README.md`.
+- Konum: `C:\Users\cavus\Desktop\emuastro` (GitHub: kullanıcının hesabındaki `emuastro` reposu).
+- Windows'ta uzun dosya yolları için repoda `core.longpaths=true` açık.
+
+## Yapılanlar
+
+1. **Repo indirildi**, masaüstüne klonlandı.
+2. **Dart SDK uyumu:** Bilgisayardaki Dart 3.13.7 olduğu için `pubspec.yaml` içinde `sdk: ^3.14.0` → `^3.13.0` yapıldı.
+   `flutter pub get` ve `flutter analyze` hatasız. Uygulama Chrome'da açılıyor (kullanıcı doğruladı).
+3. **Supabase backend kuruldu** (kullanıcının yeni Supabase hesabı):
+   - Proje: `emuastro`, ref `kdetlfanhyoezdjpyfli`, bölge Frankfurt (eu-central-1).
+   - Repo CLI ile projeye bağlı (`npx supabase link` yapıldı; CLI yüklü değil, `npx supabase ...` ile çalışılıyor).
+   - Anonim giriş açık, test edildi, çalışıyor.
+   - `supabase/schema.sql` yüklendi: `profiles`, `gift_codes`, `chat_usage`, `push_tokens` tabloları + `match_contacts`,
+     `find_user`, `create_gift_code`, `redeem_gift_code` fonksiyonları. Hepsi RLS'li.
+   - `astro-chat` Edge Function yüklendi (`npx supabase functions deploy astro-chat --use-api`).
+     Fonksiyona try/catch eklendi; hata olursa `{error, detail}` JSON döner.
+4. **Uygulama ayarı:** `supabase_config.json` (URL + publishable anon key; gizli değil). Çalıştırma:
+   `flutter run -d chrome --dart-define-from-file=supabase_config.json`
+5. **KVKK/gizlilik metni** (`lib/screens/legal.dart` + İngilizcesi `lib/l10n.dart`):
+   - "Saklama yeri" artık Supabase AB sunucularını anlatıyor.
+   - Yeni "Yapay zekâ sohbeti" bölümü eklendi — şu an **Anthropic** yazıyor (aşağıya bakın, Gemini'ye göre değişecek).
+
+Bu değişikliklerin hiçbiri commit/push edilmedi.
+
+## 30 Kasım 2026 — 2. oturumda yapılanlar
+
+- **Sohbet Gemini'ye çevrildi** ve deploy edildi (`gemini-3.6-flash`, olmazsa `gemini-3.5-flash-lite`; `GEMINI_MODEL` sırrıyla değiştirilebilir).
+  İstemci `lang` gönderiyor. KVKK metni Google (Gemini) olarak güncellendi. **GEMINI_API_KEY henüz kayıtlı değil.**
+- **Büyük hata düzeltildi:** tablolarda hiç GRANT yoktu → profil yazılamıyor, uygulama backend'i kapatıyordu, sohbet kotası işlemiyordu.
+  `supabase/migrations_manual/001_grants.sql` uygulandı (sütun bazlı; `premium_until` istemciden yazılamaz — test edildi). `schema.sql`'e de eklendi.
+- `create_gift_code` pgcrypto'yu bulamıyordu → `002_gift_code_fix.sql` (search_path'e `extensions`). Üret/kullan test edildi.
+- **Hesap silme:** `delete-account` Edge Function (auth kullanıcısını siler, cascade). Ayarlar > "Hesabı ve tüm verileri sil" sunucuyu da siler,
+  başarısızsa yerelde hiçbir şey silinmez; sonra tanıtım ekranına döner. Tarayıcıda uçtan uca test edildi.
+- Profil artık tanıtım bitince ve profil düzenlenince eşitleniyor (eskiden yalnız açılışta, örnek "buket" profili gidiyordu).
+- Kullanıcı adı sunucuda benzersiz kontrol ediliyor ("alınmış" hatası gösteriliyor).
+- Yerel (sahte üretilebilir) hediye kodu yedeği kaldırıldı; kod yalnız sunucuyla.
+- Backend URL/publishable key varsayılan olarak koda gömüldü (dart-define unutulursa uygulama yerel kalmasın).
+- Onboarding 4/4 metni ("yalnızca bu cihazda") ve rehber/numara izin metinleri gerçeğe uygun yapıldı.
+- Paywall'a Kullanım Koşulları (Apple standart EULA) + Gizlilik bağlantıları eklendi (`url_launcher`).
+- Android: release manifest'e INTERNET izni eklendi. iOS: yalnız iPhone (TARGETED_DEVICE_FAMILY=1), yalnız dikey,
+  `ITSAppUsesNonExemptEncryption=false`, `CFBundleLocalizations` tr/en. Uygulama dikey kilitli.
+- Edge Function'lara CORS eklendi (web önizleme için).
+- `flutter analyze` (lib) temiz, `flutter test` 5/5 geçiyor. `.claude/launch.json`: `flutter build web` sonrası build/web'i 8099'da sunar.
+
+## 30 Kasım 2026 — 3. oturumda yapılanlar
+
+- **GEMINI_API_KEY kaydedildi** (kullanıcı ilk önce yanlışlıkla Emuprompt projesine bakıyordu; emuastro'ya eklendi). Sohbet uçtan uca çalışıyor:
+  sunucu testi + uygulama içinden test edildi.
+- Sohbet talimatı genişletildi: astrolog kimliğiyle **her konuda** cevap veriyor (aşk, iş, günlük dertler…), hiçbir soruyu geri çevirmiyor,
+  uygun yerde haritaya bağlıyor; sağlık/hukuk/yatırımda uzmana yönlendirir, kriz durumunda 112 önerir.
+- **İlk sürümde Premium ve hediye kodu gizlendi** (kullanıcı kararı; güncellemeyle gelecek). Tek bayrak: `lib/data/sample.dart` →
+  `kPaidFeatures = false`. Kapalıyken `premium` her zaman true (tüm rapor/araçlar açık), satın alma ekranına giriş yok,
+  Ayarlar'da Premium satırı, İlişkiler'de hediye bölümü, sohbetteki "Premium/Ücretsiz plan" etiketi, profil kartındaki Premium metni,
+  ana sayfadaki kilit simgesi ve 7 günlük seri ödülündeki "24 saat Premium" gizli. Onboarding/numara metinlerinden "hediye" çıkarıldı.
+- Sohbet sınırı herkes için **günde 3** (`kFreeDailyQuestions`; sunucuda `FREE_LIMIT = 3`, deploy edildi).
+- Hata düzeltildi: sunucu üzerinden sorulan sorularda yerel sayaç artmıyordu ("3 hakkın kaldı" sabit kalıyordu).
+- Testler güncellendi (5/5 geçiyor), `flutter analyze lib` hata yok.
+- Premium'u geri açmak için: satın alma doğrulamasını kur → `kPaidFeatures = true` yap → sunucuda limitleri gözden geçir.
+
+## 30 Kasım 2026 — 3. oturum (devam): yayın hazırlığı
+
+- `codemagic.yaml` diğer Emu uygulamalarıyla aynı düzende: Codemagic'te kayıtlı **"EmuFit ASC"** anahtarı, `$BUILD_NUMBER`,
+  Flutter 3.47.8, obfuscate, TestFlight'a gönderim. `docs/privacy.html` + `docs/index.html` (GitHub Pages için).
+- `ios/Runner/PrivacyInfo.xcprivacy` eklendi (ad, kullanıcı id, telefon hash, sohbet içeriği, doğum bilgisi; tracking yok; UserDefaults CA92.1).
+- İzin metni İngilizce/Türkçe: `ios/Runner/{en,tr}.lproj/InfoPlist.strings` (pbxproj'a eklendi, knownRegions'a `tr`).
+- Supabase'deki 12 anonim test kullanıcısı silindi (cascade ile profiller/kota temiz), eski `ANTHROPIC_API_KEY` silindi.
+- Eski `emuastro/` alt klasörü silindi. Doğum saati seçici 24 saat; profil düzenleme hata mesajı çevrildi.
+- Hepsi GitHub'a push edildi (dal `claude/emuastro-astrology-app-5ndtcu`).
+- Kullanıcıda kalan: App Store Connect kaydı (paket `com.emuastro.app`), Codemagic'te profil getirme + repo ekleme, GitHub Pages.
+
+## 1 Aralık 2026 — App Store'a gönderildi
+
+- Paket kimliği `com.emuastro.app`. Codemagic (EmuFit ASC) ile derlendi, TestFlight'a yüklendi.
+- App Store Connect: App Information (ad "EmuAstro: Astroloji ve Harita", Lifestyle/Entertainment, yaş 13+ override),
+  ücretsiz, App Privacy yayınlandı (Name, Phone, Other User Content, User ID, Other Data; takip yok),
+  açıklama/anahtar kelime/destek URL, 5 ekran görüntüsü (`store_assets/iphone_6.3`, `iphone_6.9`), review notu.
+- **Waiting for Review.** Manuel yayın seçili: onay gelince "Release This Version".
+- Sonraki: ret gelirse düzelt; v1.1'de Premium (RevenueCat → `kPaidFeatures = true`), Android imza + Play Store.
+
+## 5 Aralık 2026 — v1.1.0 güncellemesi (yayındaki uygulamaya güncelleme)
+
+- **Açılış (splash) EmuEzan ile aynı dil:** `lib/screens/intro.dart`. Logo üç katmana ayrıldı (`assets/brand/layer_emu|arc|word.png`):
+  önce EMU harfleri, sonra altın yay soldan sağa çizilir, en son "Astro"; altta ince yükleme çubuğu. Native açılış rengi `#3D1E5E`
+  (Android `launch_background.xml`, iOS `LaunchScreen.storyboard`).
+- **Saat seçici Apple Alarm tarzı:** `lib/widgets/pickers.dart` → `pickTime` (sonsuz dönen 24 saat/dakika tekerleği, seçim bandı).
+- **Takvim premium + Türkçe/İngilizce:** `pickDate` (noktalı büyük tarih kartı, ay gezintisi/kaydırma, yıl ızgarası). Tüm
+  `showDatePicker/showTimePicker` kullanımları bunlarla değişti.
+- **Kartlar basılabilir:** `Pressable` (basınca küçülme + titreşim) ve `showCardSheet` (`lib/widgets/common.dart`). Uzak dur kartı,
+  ritim destesi (öndeki → detay, arkadaki → öne), pusula dosyaları, yıldız kardeşleri, Ay kartı, haftalık sütunlar, koleksiyon rozetleri,
+  doğum kaydı.
+- **Renkler tek aile (mor tonları):** `lib/theme.dart` Pal değerleri lavanta/orkide/mürdüm/indigo/leylak; kutu da mor tonlarında.
+- **Kutu açılınca** öneri kartı artık kutunun üstünde ayrılmış alanda, metin tam görünüyor (başlığın üstüne taşmıyor), "Tüm öneriler".
+- Sürüm `1.1.0` (build numarası Codemagic `$BUILD_NUMBER`). Kullanıcı verisi anahtarları değişmedi (güncellemede veri korunur).
+- Uzak daldaki 3. oturum işleriyle birleştirildi (kPaidFeatures=false, Gemini sohbet, App Review düzeltmeleri korundu).
+
+## Yapılacaklar (sırayla)
+
+1. ~~GEMINI_API_KEY~~ ✅ tamam. Eski `ANTHROPIC_API_KEY` sırrı silinebilir.
+2. **Premium satın alma (v1'de gizli, güncellemeyle gelecek — artık yayın engeli değil):** Satın alan kullanıcı sunucuda premium değil (sohbet 1/gün kalır) ve abonelik bitince
+   uygulamada premium kapanmıyor (`purchased` hiç false olmuyor). Öneri: RevenueCat + webhook Edge Function → `premium_until`. Kullanıcı kararı bekleniyor.
+3. **Hediye kodu → Apple 3.1.1 riski:** Kendi kod sistemiyle premium açmak reddedilme sebebi olabilir. Seçenek: v1'de kaldır ya da Apple Offer Codes. Karar bekleniyor.
+4. Gizlilik politikası için herkese açık bir URL gerekli (App Store Connect zorunlu) — ör. GitHub Pages.
+5. iOS derleme için Mac/Xcode veya bulut CI (Codemagic vb.) + Apple Developer hesabı (yıllık 99$). Android için release imza anahtarı (şu an debug).
+6. Temizlik: eski klon `emuastro/` alt klasörü (analizde hata üretiyor) silinmeli — kullanıcı onayı bekleniyor. `supabase/.temp/` gitignore.
+   Auth'ta 9 anonim test kullanıcısı + 1 test profili ("t2") var; silinebilir.
+7. Küçükler: Info.plist izin metni yalnız Türkçe; onboarding saat seçici web'de 12 saat (AM/PM) gösteriyor; `updateProfile` hata mesajı çevrilmemiş.
+8. Değişiklikler commit edilmedi.
+
+## Notlar
+
+- Supabase CLI eski bir hesapta da oturum açmıştı; şu an yeni hesapta (projeler listesinde yalnız `emuastro` var).
+  Yanlış projeye işlem yapmamak için `npx supabase projects list` ile kontrol et.
+- KVKK metni taslak; yayından önce hukukçu bakmalı.

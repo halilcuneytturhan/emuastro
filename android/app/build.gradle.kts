@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.emuastro.emuastro"
+    namespace = "com.emuastro.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -17,7 +17,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.emuastro.emuastro"
+        applicationId = "com.emuastro.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

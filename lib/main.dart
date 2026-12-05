@@ -17,7 +17,6 @@ import 'screens/relations.dart';
 import 'theme.dart';
 import 'widgets/common.dart' show showInfo;
 import 'widgets/nav.dart';
-import 'l10n.dart';
 import 'widgets/surface.dart';
 
 Future<void> main() async {
@@ -32,8 +31,9 @@ Future<void> main() async {
   await Backend.init();
   await Notifications.init();
   if (app.onboarded) Notifications.reschedule();
-  Purchases.init();
+  if (kPaidFeatures) Purchases.init();
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(const EmuAstroApp());
 }
 
@@ -102,6 +102,12 @@ class _EmuAstroAppState extends State<EmuAstroApp> with WidgetsBindingObserver {
         colorScheme: ColorScheme.fromSeed(
             seedColor: C.accent,
             brightness: dark ? Brightness.dark : Brightness.light),
+        textButtonTheme: TextButtonThemeData(
+            style: TextButton.styleFrom(
+                foregroundColor: C.accent,
+                textStyle: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 15),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10))),
+        textSelectionTheme: TextSelectionThemeData(cursorColor: C.accent),
       ),
       builder: (context, child) {
         if (!_simulateInsets) return child!;
@@ -143,13 +149,19 @@ class _RootState extends State<_Root> {
 
   Widget _main() {
     final skip = _skip;
-    if (!app.onboarded && !skip) {
-      return OnboardingScreen(onDone: () {
-        Notifications.reschedule();
-        setState(() {});
-      });
-    }
-    return const Shell();
+    // Veriler silinince (onboarded=false) tanıtım ekranına dönmek için app dinlenir.
+    return ListenableBuilder(
+      listenable: app,
+      builder: (context, _) {
+        if (!app.onboarded && !skip) {
+          return OnboardingScreen(onDone: () {
+            Notifications.reschedule();
+            setState(() {});
+          });
+        }
+        return const Shell();
+      },
+    );
   }
 }
 

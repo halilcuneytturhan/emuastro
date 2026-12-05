@@ -13,21 +13,23 @@ void main() {
     expect(c.signName('asc'), 'Başak');
   });
 
-  test('hediye kodu: üretilen kod başka cihazda geçerli, kendi kodu reddedilir', () {
+  test('hediye kodu: sunucu yoksa yerel/sahte kod kabul edilmez', () async {
     final a = AppData();
-    final code = a.createGiftCode()!;
-    expect(a.giftsLeft, 2);
-    expect(a.redeemCode(code), isNotNull); // kendi kodu
-    final b = AppData();
-    expect(b.redeemCode('EMU-AAAAAA-A'), isNotNull);
-    expect(b.redeemCode(code), isNull);
-    expect(b.premium, isTrue);
+    final (code, err) = await a.createGiftCodeAsync();
+    expect(code, isNull);
+    expect(err, isNotNull);
+    expect(a.giftsLeft, 3);
+    expect(await a.redeemCodeAsync('EMU-AAAAAA-A'), isNotNull);
+    expect(a.purchased, isFalse); // sahte kod satın alma açmaz
+    expect(a.trialUntil, isNull);
   });
 
-  test('ücretsiz planda günde 1 soru', () {
+  test('günlük soru sınırı', () {
     final a = AppData();
-    expect(a.ask('Bugün nasıl?'), isNull);
-    expect(a.chat.length, 2);
+    for (var i = 0; i < a.questionLimit; i++) {
+      expect(a.ask('Soru $i'), isNull);
+    }
+    expect(a.chat.length, a.questionLimit * 2);
     expect(a.ask('Yine?'), isNotNull);
   });
 

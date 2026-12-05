@@ -56,9 +56,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             GestureDetector(
               onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const SettingsScreen())),
-              child: const Padding(
-                padding: EdgeInsets.only(right: 12),
-                child: Sprite('gear', size: 19, cells: 16),
+              behavior: HitTestBehavior.opaque,
+              child: Semantics(
+                label: tr('Ayarlar'),
+                button: true,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  margin: const EdgeInsets.only(right: 4),
+                  decoration: BoxDecoration(color: C.panel, shape: BoxShape.circle),
+                  alignment: Alignment.center,
+                  child: const Sprite('gear', size: 24, cells: 16),
+                ),
               ),
             ),
           ])),
@@ -86,13 +95,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('EMUASTRO PREMIUM', style: T.bandKicker),
+                          Text(kPaidFeatures ? 'EMUASTRO PREMIUM' : tr('KİŞİSEL RAPOR'), style: T.bandKicker),
                           const SizedBox(height: 4),
-                          Text(tr('Haritanın tamamını aç'),
+                          Text(kPaidFeatures ? tr('Haritanın tamamını aç') : tr('Haritanın tam raporu'),
                               style: T.monoCard.copyWith(fontSize: 15.2)),
                           const SizedBox(height: 3),
                           Text(
-                              tr('Tüm rapor bölümleri, günde 5 soru,\nilişki raporları'),
+                              kPaidFeatures
+                                  ? tr('Tüm rapor bölümleri, günde 5 soru,\nilişki raporları')
+                                  : tr('15 bölümde mizacın, aşk ve\nkariyer kodların'),
                               style: TextStyle(
                                   fontFamily: 'Figtree',
                                   fontSize: 10.4,
@@ -268,9 +279,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _p(Text(tr('Araçlar'), style: T.monoTitle)),
           const SizedBox(height: 16),
           for (final (pal, sp, k, t, sub, page) in [
-            (Pal.purpleBand, 'star', 'PREMIUM', tr('Uygun gün bulucu'), tr('İş, buluşma, taşınma için en iyi günler'), const GoodDayFinder() as Widget),
-            (Pal.amber, 'saturn', 'PREMIUM', tr('Önümüzdeki 12 ay'), tr('Büyük gezegenlerin haritana etkisi'), const YearForecast() as Widget),
-            (Pal.rose, 'venus', tr('ÜCRETSİZ'), tr('Hızlı uyum testi'), tr('Doğum tarihiyle uyumunu gör, paylaş'), const QuickMatch() as Widget),
+            (Pal.purpleBand, 'star', kPaidFeatures ? 'PREMIUM' : tr('PLANLA'), tr('Uygun gün bulucu'), tr('İş, buluşma, taşınma için en iyi günler'), const GoodDayFinder() as Widget),
+            (Pal.amber, 'saturn', kPaidFeatures ? 'PREMIUM' : tr('ÖNGÖRÜ'), tr('Önümüzdeki 12 ay'), tr('Büyük gezegenlerin haritana etkisi'), const YearForecast() as Widget),
+            (Pal.rose, 'venus', kPaidFeatures ? tr('ÜCRETSİZ') : tr('UYUM'), tr('Hızlı uyum testi'), tr('Doğum tarihiyle uyumunu gör, paylaş'), const QuickMatch() as Widget),
             (Pal.navy, 'moon', tr('PAYLAŞ'), tr('Yılın özeti'), tr('Senin yılın tek kartta'), const YearSummary() as Widget),
           ]) ...[
             _p(_NavBand(
@@ -302,7 +313,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             sprite: 'gear',
             kicker: 'AYARLAR',
             title: tr('Hesap ve gizlilik'),
-            sub: tr('Premium, kullanıcı adı, verilerini yönet'),
+            sub: kPaidFeatures ? tr('Premium, kullanıcı adı, verilerini yönet') : tr('Kullanıcı adı, verilerini yönet'),
             onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const SettingsScreen())),
           )),

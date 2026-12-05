@@ -39,7 +39,7 @@ class Notifications {
     if (!_ready) return;
     try {
       await _p.cancelAll();
-      if (!app.notificationsOn) return;
+      if (!app.onboarded || !app.notificationsOn) return;
       await _p
           .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin>()

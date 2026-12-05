@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'dart:ui' show PlatformDispatcher;
 
@@ -11,8 +10,16 @@ import '../astro/interpret.dart';
 import '../services/backend.dart';
 import '../l10n.dart';
 
+
+
 export '../astro/interpret.dart'
     show SkyEvent, BirthData, Chart, scoreCats, scoreLabel, reportSections, reportText;
+
+/// İlk sürümde ücretli özellikler (Premium satın alma, hediye kodu) kapalı:
+/// her şey herkese açık, sohbet günde [kFreeDailyQuestions] soru.
+/// Satın alma doğrulaması (RevenueCat vb.) hazır olunca true yapılır.
+const kPaidFeatures = false;
+const kFreeDailyQuestions = 3;
 
 class Twin {
   final int pct;
@@ -121,6 +128,7 @@ class AppData extends ChangeNotifier {
     _recompute();
     await _save();
     await _prefs?.setBool('onboarded', true);
+    Backend.syncProfile().catchError((_) {});
   }
 
   void setNotifications(bool v) {
@@ -130,9 +138,10 @@ class AppData extends ChangeNotifier {
   }
 
   bool get premium =>
+      !kPaidFeatures ||
       purchased || (trialUntil != null && trialUntil!.isAfter(DateTime.now()));
   int get unlocked => premium ? totalSections : 1;
-  int get questionLimit => premium ? 5 : 1;
+  int get questionLimit => !kPaidFeatures ? kFreeDailyQuestions : (premium ? 5 : 1);
   String get sun => chart.signName('sun');
   String get moon => chart.signName('moon');
   String get asc => chart.signName('asc');
@@ -227,7 +236,10 @@ class AppData extends ChangeNotifier {
       await p.setString('lastOpen', tk);
       await p.setInt('streak', streak);
       // Seri ödülü: her 7 günde bir 1 günlük Premium + rozet
-      if (streak % 7 == 0) {
+      if (streak % 7 == 0 && !kPaidFeatures) {
+        badges.add('streak-$streak');
+        rewardMessage = '$streak gün üst üste geldin! Seri rozetini kazandın.';
+      } else if (streak % 7 == 0) {
         final until = DateTime.now().add(const Duration(days: 1));
         if (trialUntil == null || trialUntil!.isBefore(until)) trialUntil = until;
         badges.add('streak-$streak');
@@ -303,7 +315,8 @@ class AppData extends ChangeNotifier {
     final birthChanged = b != profile.birth || t != profile.time || place != profile.place;
     if (birthChanged && !canEditBirth) {
       final next = lastBirthEdit!.add(const Duration(days: 30));
-      return 'Doğum bilgilerini ayda bir kez düzeltebilirsin. Sonraki: ${next.day}.${next.month}.${next.year}';
+      return l('Doğum bilgilerini ayda bir kez düzeltebilirsin. Sonraki: ${next.day}.${next.month}.${next.year}',
+          'You can correct your birth details once a month. Next: ${next.day}/${next.month}/${next.year}');
     }
     profile
       ..name = name
@@ -314,6 +327,7 @@ class AppData extends ChangeNotifier {
     twinsCache.clear();
     _recompute();
     _save();
+    Backend.syncProfile().catchError((_) {});
     return null;
   }
 
@@ -326,10 +340,23 @@ class AppData extends ChangeNotifier {
     if (badges.add(key)) _commit();
   }
 
-  void setUsername(String u) {
-    username = u;
-    _commit();
-    Backend.syncProfile().catchError((_) {});
+  /// Kullanıcı adını sunucuda ayırır. Alınmışsa veya ulaşılamazsa hata mesajı döner.
+  Future<String?> setUsername(String u) async {
+    final old = username;
+    try {
+      if (await Backend.usernameTaken(u)) {
+        return tr('Bu kullanıcı adı alınmış, başka bir tane dene.');
+      }
+      username = u;
+      await Backend.syncProfile();
+      _commit();
+      return null;
+    } catch (e) {
+      username = old;
+      return '$e'.contains('23505') || '$e'.contains('duplicate')
+          ? tr('Bu kullanıcı adı alınmış, başka bir tane dene.')
+          : tr('Şu an kaydedilemedi. İnternet bağlantını kontrol et.');
+    }
   }
 
   void setPhone(String p) {
@@ -390,35 +417,13 @@ class AppData extends ChangeNotifier {
     _commit();
   }
 
-  /// Hediye kodu üretir (EMU-XXXX-C biçimi, son hane sağlama).
-  String? createGiftCode() {
-    if (giftsLeft <= 0) return null;
-    final r = math.Random();
-    const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    final body = List.generate(6, (_) => abc[r.nextInt(abc.length)]).join();
-    final code = 'EMU-$body-${abc[stableHash(body) % abc.length]}';
-    giftsLeft--;
-    sentCodes.add(code);
-    _commit();
-    return code;
-  }
-
-  String? redeemCode(String raw) {
-    final code = raw.trim().toUpperCase();
-    final m = RegExp(r'^EMU-([A-Z0-9]{6})-([A-Z0-9])$').firstMatch(code);
-    const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    if (m == null || abc[stableHash(m[1]!) % abc.length] != m[2]) {
-      return 'Kod geçersiz. EMU-XXXXXX-X biçiminde olmalı.';
-    }
-    if (sentCodes.contains(code)) return 'Kendi gönderdiğin kodu kullanamazsın.';
-    if (premium) return 'Premium zaten açık.';
-    startTrial(3);
-    return null;
-  }
+  String get _limitMsg => l('Bugünkü $kFreeDailyQuestions soru hakkını kullandın. Yarın yeniden sorabilirsin.',
+      'You’ve used today’s $kFreeDailyQuestions questions. You can ask again tomorrow.');
 
   /// Sohbet: yerel yorum motoru, günlük soru sınırı.
   String? ask(String q) {
     if (questionsToday >= questionLimit) {
+      if (!kPaidFeatures) return _limitMsg;
       return premium
           ? 'Bugünkü 5 soru hakkını kullandın. Yarın yeniden sorabilirsin.'
           : 'Ücretsiz planda günde 1 soru hakkın var. Premium ile günde 5 soru sorabilirsin.';
@@ -436,6 +441,7 @@ class AppData extends ChangeNotifier {
     if (!Backend.enabled) return ask(q);
     try {
       final a = await Backend.ask(q);
+      questionsToday++;
       chat.add(ChatMsg(true, q));
       chat.add(ChatMsg(false, a));
       _commit();
@@ -443,6 +449,7 @@ class AppData extends ChangeNotifier {
     } catch (e) {
       final m = '$e';
       if (m.contains('limit')) {
+        if (!kPaidFeatures) return _limitMsg;
         return premium
             ? 'Bugünkü 5 soru hakkını kullandın.'
             : 'Ücretsiz planda günde 1 soru hakkın var. Premium ile günde 5 soru sorabilirsin.';
@@ -451,35 +458,55 @@ class AppData extends ChangeNotifier {
     }
   }
 
-  Future<String?> createGiftCodeAsync() async {
-    if (!Backend.enabled) return createGiftCode();
+  /// Sunucuda hediye kodu üretir. (kod, hata) döner; kod yalnız başarıda dolu.
+  Future<(String?, String?)> createGiftCodeAsync() async {
+    if (giftsLeft <= 0) return (null, tr('En fazla 3 arkadaşına hediye gönderebilirsin.'));
+    if (!Backend.enabled) return (null, tr('Şu an bağlanılamadı. İnternet bağlantını kontrol et.'));
     try {
       final c = await Backend.createGiftCode();
       giftsLeft = (giftsLeft - 1).clamp(0, 3);
       sentCodes.add(c);
       _commit();
-      return c;
-    } catch (_) {
-      return null;
+      return (c, null);
+    } catch (e) {
+      if ('$e'.contains('Hediye hakkın kalmadı')) {
+        giftsLeft = 0;
+        _commit();
+        return (null, tr('En fazla 3 arkadaşına hediye gönderebilirsin.'));
+      }
+      return (null, tr('Şu an bağlanılamadı. İnternet bağlantını kontrol et.'));
     }
   }
 
   Future<String?> redeemCodeAsync(String code) async {
-    if (!Backend.enabled) return redeemCode(code);
+    if (premium) return tr('Premium zaten açık.');
+    if (!Backend.enabled) return tr('Şu an bağlanılamadı. İnternet bağlantını kontrol et.');
     try {
       await Backend.redeemGiftCode(code);
       return null;
     } on Exception catch (e) {
       final m = '$e';
       for (final k in ['Kod geçersiz', 'Kendi kodunu kullanamazsın', 'Bu kod kullanılmış']) {
-        if (m.contains(k)) return '$k.';
+        if (m.contains(k)) return tr('$k.');
       }
-      return 'Kod şu an doğrulanamadı.';
+      return tr('Kod şu an doğrulanamadı.');
     }
   }
 
-  Future<void> resetAll() async {
+  /// Sunucudaki hesabı ve cihazdaki tüm verileri siler; tanıtım ekranına döner.
+  /// Sunucuya ulaşılamazsa hiçbir şey silinmez ve hata mesajı döner.
+  Future<String?> resetAll() async {
+    try {
+      await Backend.deleteAccount();
+    } catch (_) {
+      return tr('Sunucudaki verilerin silinemedi. İnternet bağlantını kontrol edip yeniden dene.');
+    }
     await _prefs?.clear();
+    // Dil ve görünüm tercihi kişisel veri değil; korunur.
+    await _prefs?.setString('lang', lang);
+    await _prefs?.setString('theme', themeMode);
+    onboarded = false;
+    notificationsOn = true;
     friends.clear();
     chat.clear();
     badges.clear();
@@ -500,6 +527,8 @@ class AppData extends ChangeNotifier {
       ..place = 'İstanbul, Türkiye';
     twinsCache.clear();
     _recompute();
+    notifyListeners();
+    return null;
   }
 }
 

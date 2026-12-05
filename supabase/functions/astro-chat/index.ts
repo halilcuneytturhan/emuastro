@@ -1,18 +1,27 @@
-// EmuAstro sohbet: kullanıcının haritası + günün transitleri ile Claude'a sorar.
-// Gerekli sırlar (supabase secrets set): ANTHROPIC_API_KEY
+// EmuAstro sohbet: kullanıcının haritası + günün transitleri ile Google Gemini'ye sorar.
+// Gerekli sır (supabase secrets set): GEMINI_API_KEY
+// İsteğe bağlı: GEMINI_MODEL (varsayılan aşağıdaki listenin ilki).
 // SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY Supabase tarafından otomatik sağlanır.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-const FREE_LIMIT = 1, PREMIUM_LIMIT = 5;
+const FREE_LIMIT = 3, PREMIUM_LIMIT = 5;
+// İlk model kota/erişim hatası verirse sıradakine geçilir.
+const MODELS = [Deno.env.get("GEMINI_MODEL"), "gemini-3.6-flash", "gemini-3.5-flash-lite"]
+  .filter((m): m is string => !!m);
 
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try { return await handle(req); } catch (e) { console.error(e); return json({ error: "Sunucu hatası", detail: String(e) }, 500); }
+});
+
+async function handle(req: Request) {
   const auth = req.headers.get("Authorization") ?? "";
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: { user } } = await admin.auth.getUser(auth.replace("Bearer ", ""));
   if (!user) return json({ error: "Giriş gerekli" }, 401);
 
-  const { question, chartSummary } = await req.json();
-  if (typeof question !== "string" || question.length > 500) return json({ error: "Soru geçersiz" }, 400);
+  const { question, chartSummary, lang } = await req.json();
+  if (typeof question !== "string" || !question.trim() || question.length > 500) return json({ error: "Soru geçersiz" }, 400);
 
   const { data: prof } = await admin.from("profiles").select("premium_until").eq("id", user.id).single();
   const premium = prof?.premium_until && new Date(prof.premium_until) > new Date();
@@ -21,26 +30,52 @@ Deno.serve(async (req) => {
   const { data: use } = await admin.from("chat_usage").select("count").eq("user_id", user.id).eq("day", today).maybeSingle();
   if ((use?.count ?? 0) >= limit) return json({ error: "limit", limit }, 429);
 
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "x-api-key": Deno.env.get("ANTHROPIC_API_KEY")!,
-      "anthropic-version": "2023-06-01",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      model: "claude-haiku-5-5",
-      max_tokens: 600,
-      system: "Sen EmuAstro'nun Türkçe astroloji asistanısın. Kısa, sıcak ve somut yanıt ver. Tıbbi, finansal veya hukuki tavsiye verme; kesin gelecek iddiasında bulunma. Kullanıcının haritası ve günün transitleri:\n" + String(chartSummary ?? "").slice(0, 3000),
-      messages: [{ role: "user", content: question }],
-    }),
-  });
-  if (!r.ok) return json({ error: "Yanıt alınamadı" }, 502);
-  const out = await r.json();
-  const answer = out.content?.[0]?.text ?? "";
+  const language = lang === "en" ? "English" : "Turkish (Türkçe)";
+  const system =
+    "Sen EmuAstro'nun astrolog sohbet arkadaşısın: samimi, sıcak, biraz esprili bir astrolog gibi konuş. " +
+    "Kullanıcı her konuyu sorabilir — aşk, ilişkiler, iş, okul, para, aile, arkadaşlık, kararsızlıklar, günlük dertler, " +
+    "hatta sıradan sohbet. Hiçbir soruyu 'bu astrolojiyle ilgili değil' diye geri çevirme; her soruya gerçekten yardımcı, " +
+    "somut bir cevap ver ve uygun düştüğünde bunu kullanıcının haritasına ve günün transitlerine bağla (zorla değil, doğal şekilde). " +
+    "Kısa yaz (en fazla 150 kelime). Sağlık, ilaç, yatırım veya hukuk sorularında genel bilgi verebilirsin ama kesin tavsiye verme, " +
+    "uzmana yönlendir. Kendine veya başkasına zarar verme düşüncesi sezersen şefkatle destek ol ve Türkiye'de 112'yi aramasını öner. " +
+    "Kesin gelecek iddiasında bulunma. Markdown başlık veya liste kullanma, düz metin yaz. " +
+    `Yanıt dili: ${language}.\nKullanıcının haritası ve günün transitleri:\n` +
+    String(chartSummary ?? "").slice(0, 3000);
+
+  const answer = await askGemini(system, question);
+  if (!answer) return json({ error: "Yanıt alınamadı" }, 502);
+
   await admin.from("chat_usage").upsert({ user_id: user.id, day: today, count: (use?.count ?? 0) + 1 });
   return json({ answer, remaining: limit - (use?.count ?? 0) - 1 });
-});
+}
 
+async function askGemini(system: string, question: string): Promise<string | null> {
+  const key = Deno.env.get("GEMINI_API_KEY");
+  if (!key) { console.error("GEMINI_API_KEY tanımlı değil"); return null; }
+  for (const model of MODELS) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": key, "content-type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts: [{ text: question }] }],
+        generationConfig: { maxOutputTokens: 2048, temperature: 0.8 },
+      }),
+    });
+    if (!r.ok) { console.error(model, r.status, await r.text()); continue; }
+    const out = await r.json();
+    const parts: { text?: string; thought?: boolean }[] = out.candidates?.[0]?.content?.parts ?? [];
+    const text = parts.filter((p) => !p.thought && p.text).map((p) => p.text).join("").trim();
+    if (text) return text;
+    console.error(model, "boş yanıt", JSON.stringify(out).slice(0, 500));
+  }
+  return null;
+}
+
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
+  "access-control-allow-methods": "POST, OPTIONS",
+};
 const json = (b: unknown, s = 200) =>
-  new Response(JSON.stringify(b), { status: s, headers: { "content-type": "application/json" } });
+  new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "content-type": "application/json" } });

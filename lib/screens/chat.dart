@@ -25,10 +25,17 @@ class _ChatScreenState extends State<ChatScreen> {
     tr('Enerjimi nasıl yükseltirim?'),
   ];
 
+  String? _pending;
+
   Future<void> _send(String q) async {
-    if (q.trim().isEmpty) return;
+    if (q.trim().isEmpty || _pending != null) return;
+    setState(() => _pending = q.trim());
+    input.clear();
+    FocusScope.of(context).unfocus();
+    _scrollEnd();
     final err = await app.askAsync(q.trim());
     if (!mounted) return;
+    setState(() => _pending = null);
     if (err != null) {
       showInfo(context, tr('Soru hakkın doldu'), err);
       if (!app.premium) {
@@ -38,8 +45,10 @@ class _ChatScreenState extends State<ChatScreen> {
       }
       return;
     }
-    input.clear();
-    FocusScope.of(context).unfocus();
+    _scrollEnd();
+  }
+
+  void _scrollEnd() {
     Future.delayed(const Duration(milliseconds: 80), () {
       if (widget.controller.hasClients) {
         widget.controller.animateTo(widget.controller.position.maxScrollExtent,
@@ -65,10 +74,10 @@ class _ChatScreenState extends State<ChatScreen> {
               Text(tr('Sor'), style: T.display),
               const SizedBox(height: 6),
               Text(
-                  l('Bugün ${(app.questionLimit - app.questionsToday).clamp(0, 9)} soru hakkın kaldı', '${(app.questionLimit - app.questionsToday).clamp(0, 9)} question${(app.questionLimit - app.questionsToday) == 1 ? '' : 's'} left today') + ' · ${app.premium ? 'Premium' : tr('Ücretsiz plan')}',
+                  l('Bugün ${(app.questionLimit - app.questionsToday).clamp(0, 9)} soru hakkın kaldı', '${(app.questionLimit - app.questionsToday).clamp(0, 9)} question${(app.questionLimit - app.questionsToday) == 1 ? '' : 's'} left today') + (kPaidFeatures ? ' · ${app.premium ? 'Premium' : tr('Ücretsiz plan')}' : ''),
                   style: T.body),
               const SizedBox(height: 22),
-              if (app.chat.isEmpty) ...[
+              if (app.chat.isEmpty && _pending == null) ...[
                 Row(children: [
                   const Sprite('star', size: 34, cells: 20),
                   const SizedBox(width: 14),
@@ -94,26 +103,11 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                 ]),
               ],
-              for (final m in app.chat)
-                Align(
-                  alignment: m.me ? Alignment.centerRight : Alignment.centerLeft,
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    constraints: BoxConstraints(
-                        maxWidth: MediaQuery.of(context).size.width * .78),
-                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
-                    decoration: BoxDecoration(
-                      color: m.me ? const Color(0xFF7146F4) : C.panel,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: Text(m.text,
-                        style: TextStyle(
-                            fontFamily: 'Figtree',
-                            fontSize: 13.6,
-                            height: 1.4,
-                            color: m.me ? Colors.white : C.ink)),
-                  ),
-                ),
+              for (final m in app.chat) _bubble(context, m.me, m.text),
+              if (_pending != null) ...[
+                _bubble(context, true, _pending!),
+                _bubble(context, false, tr('Yıldızlara bakıyorum…'), italic: true),
+              ],
               if (app.chat.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
@@ -164,4 +158,26 @@ class _ChatScreenState extends State<ChatScreen> {
       ]),
     );
   }
+
+  Widget _bubble(BuildContext context, bool me, String text, {bool italic = false}) =>
+              Align(
+                  alignment: me ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    constraints: BoxConstraints(
+                        maxWidth: MediaQuery.of(context).size.width * .78),
+                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+                    decoration: BoxDecoration(
+                      color: me ? const Color(0xFF7146F4) : C.panel,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Text(text,
+                        style: TextStyle(
+                            fontFamily: 'Figtree',
+                            fontSize: 13.6,
+                            height: 1.4,
+                            fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+                            color: me ? Colors.white : (italic ? C.grey : C.ink))),
+                  ),
+                );
 }
