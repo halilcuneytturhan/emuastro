@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/pickers.dart';
+
 import '../l10n.dart';
 
 import '../astro/places.dart';
@@ -189,16 +191,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _title('2 / 4', tr('Ne zaman doğdun?'), tr('Güneş ve gezegen burçların doğum tarihinden hesaplanır.')),
           _field(tr('Doğum tarihi'), fmtDate(birth), () async {
-            final d = await showDatePicker(
-                context: context,
-                initialDate: birth,
-                firstDate: DateTime(1900),
-                lastDate: DateTime.now());
+            final d = await pickDate(context, initial: birth, first: DateTime(1900), last: DateTime.now());
             if (d != null) setState(() => birth = d);
           }),
           const SizedBox(height: 12),
-          _field(tr('Doğum saati'), unknownTime ? tr('Bilmiyorum') : time!.format(context), () async {
-            final r = await showTimePicker(context: context, initialTime: time!);
+          _field(tr('Doğum saati'), unknownTime ? tr('Bilmiyorum') : '${time!.hour.toString().padLeft(2, '0')}:${time!.minute.toString().padLeft(2, '0')}', () async {
+            final r = await pickTime(context, initial: time!);
             if (r != null) setState(() {
               time = r;
               unknownTime = false;

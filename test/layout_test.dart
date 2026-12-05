@@ -31,13 +31,22 @@ void main() {
     expect(a.ask('Yine?'), isNotNull);
   });
 
+  testWidgets('açılış ekranı logo katmanlarıyla başlar', (t) async {
+    app.lang = 'tr';
+    await t.pumpWidget(const EmuAstroApp());
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.bySemanticsLabel('EmuAstro'), findsOneWidget);
+    await t.pump(const Duration(seconds: 6));
+  });
+
   testWidgets('ilk açılış ekranı gösterilir', (t) async {
     t.view.physicalSize = const Size(430 * 3, 932 * 3);
     t.view.devicePixelRatio = 3;
     app.lang = 'tr';
     app.onboarded = false;
     await t.pumpWidget(const EmuAstroApp());
-    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(seconds: 3));
+    await t.pump(const Duration(milliseconds: 600));
     expect(find.text('Gökyüzü sana ne söylüyor?'), findsOneWidget);
   });
 
@@ -47,7 +56,8 @@ void main() {
     app.lang = 'tr';
     app.onboarded = true;
     await t.pumpWidget(const EmuAstroApp());
-    await t.pump(const Duration(milliseconds: 500));
+    await t.pump(const Duration(seconds: 3));
+    await t.pump(const Duration(milliseconds: 600));
     expect(find.text('Doğum Dosyan'), findsWidgets);
     await t.tap(find.bySemanticsLabel('İlişkiler'));
     await t.pump(const Duration(milliseconds: 500));

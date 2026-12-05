@@ -24,7 +24,7 @@ const S = JSON.parse(process.env.SCROLLS || '{}');
     const ctx = await b.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 923 / 430 });
     const p = await ctx.newPage();
     p.on('console', m => { if (m.type() === 'error') console.log('console:', m.text().slice(0, 200)); });
-    await p.goto('http://localhost:8765/?date=2026-11-25&' + q);
+    await p.goto('http://localhost:8765/?date=2026-11-25&lang=tr&' + q);
     await p.waitForTimeout(6000);
     await p.screenshot({ path: `${out}/app_${n}.png` });
     await ctx.close();

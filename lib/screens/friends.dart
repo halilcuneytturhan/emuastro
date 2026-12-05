@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../widgets/pickers.dart';
+
 import '../l10n.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 
@@ -59,18 +61,13 @@ Future<(String, DateTime, String, String, bool)?> birthForm(BuildContext context
                     decoration: InputDecoration(labelText: tr('İsim'))),
                 const SizedBox(height: 8),
                 _pickRow(tr('Doğum tarihi'), fmtDate(b), () async {
-                  final d = await showDatePicker(
-                      context: ctx,
-                      initialDate: b,
-                      firstDate: DateTime(1900),
-                      lastDate: DateTime.now());
+                  final d = await pickDate(ctx, initial: b, first: DateTime(1900), last: DateTime.now());
                   if (d != null) setS(() => b = d);
                 }),
                 _pickRow(tr('Doğum saati'), t, () async {
                   final parts = t.split(':');
-                  final r = await showTimePicker(
-                      context: ctx,
-                      initialTime: TimeOfDay(
+                  final r = await pickTime(ctx,
+                      initial: TimeOfDay(
                           hour: int.tryParse(parts[0]) ?? 12,
                           minute: int.tryParse(parts.last) ?? 0));
                   if (r != null) {

@@ -8,6 +8,7 @@ import 'data/sample.dart';
 import 'screens/chat.dart';
 import 'screens/home.dart';
 import 'screens/onboarding.dart';
+import 'screens/intro.dart';
 import 'services/notifications.dart';
 import 'screens/premium.dart';
 import 'services/backend.dart';
@@ -123,10 +124,25 @@ class _Root extends StatefulWidget {
 }
 
 class _RootState extends State<_Root> {
+  // Web karşılaştırma görüntülerinde (?date=) açılış ve tanıtım atlanır.
+  final bool _skip = kIsWeb && Uri.base.queryParameters.containsKey('date');
+  late bool _introDone = _skip;
+
   @override
   Widget build(BuildContext context) {
-    // Web karşılaştırma görüntülerinde (?date=) tanıtım atlanır.
-    final skip = kIsWeb && Uri.base.queryParameters.containsKey('date');
+    final Widget child;
+    if (!_introDone) {
+      child = IntroScreen(
+          key: const ValueKey('intro'),
+          onFinished: () => setState(() => _introDone = true));
+    } else {
+      child = KeyedSubtree(key: const ValueKey('app'), child: _main());
+    }
+    return AnimatedSwitcher(duration: const Duration(milliseconds: 450), child: child);
+  }
+
+  Widget _main() {
+    final skip = _skip;
     if (!app.onboarded && !skip) {
       return OnboardingScreen(onDone: () {
         Notifications.reschedule();

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n.dart';
 
 import '../data/sample.dart';
+import '../astro/interpret.dart' show celebrities, planetName;
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/dots.dart';
@@ -198,7 +199,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 for (final b in app.badges.toList().reversed.take(3))
-                  DottedCircle(
+                  Pressable(
+                   onTap: () => showInfo(context, tr('Koleksiyonum'),
+                       b.startsWith('streak')
+                           ? l('Seri rozeti: ${b.split('-').last} gün üst üste uygulamayı açtın.', 'Streak badge: you opened the app ${b.split('-').last} days in a row.')
+                           : l('Gökyüzü rozeti: bu dönemin olayını okuyup koleksiyonuna ekledin.', 'Sky badge: you read this period’s event and added it to your collection.')),
+                   child: DottedCircle(
                     size: 92,
                     fill: const Color(0xFFF3EFFF),
                     color: const Color(0xFF9C8BE8),
@@ -213,6 +219,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 : 'moon',
                         size: 40,
                         cells: 22),
+                  ),
                   ),
                 for (var k = app.badges.length; k < 3; k++)
                   DottedCircle(
@@ -242,7 +249,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               separatorBuilder: (_, __) => const SizedBox(width: 13),
               itemBuilder: (_, i) => Padding(
                 padding: const EdgeInsets.only(bottom: 22),
-                child: _TwinCard(app.twins[i]),
+                child: Pressable(
+                  onTap: () => _twinSheet(context, app.twins[i]),
+                  child: _TwinCard(app.twins[i]),
+                ),
               ),
             ),
           ),
@@ -276,7 +286,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 9),
           _p(Divider(height: 1, color: C.line)),
           const SizedBox(height: 23),
-          _p(_BirthCard(onEdit: () => editProfile(context))),
+          _p(Pressable(onTap: () => editProfile(context), child: _BirthCard(onEdit: () => editProfile(context)))),
           const SizedBox(height: 23),
           _p(_NavBand(
             pal: Pal.plum,
@@ -353,6 +363,32 @@ class _ArrowCircle extends StatelessWidget {
             shape: BoxShape.circle, color: Colors.white.withValues(alpha: .14)),
         child: const Icon(Icons.north_east_rounded, color: Colors.white, size: 18),
       );
+}
+
+void _twinSheet(BuildContext context, Twin t) {
+  final c = celebrities.firstWhere((e) => e.name == t.name);
+  final other = Chart.of(BirthData(c.name, c.date, c.place, timeKnown: false));
+  final pal = switch (t.pal) {
+    'rose' => Pal.rose,
+    'amber' => Pal.amber,
+    'navy' => Pal.navy,
+    _ => Pal.deepGreen,
+  };
+  String row(String id) =>
+      '${planetName[id]}: ${app.chart.signName(id)} · ${other.signName(id)}';
+  showCardSheet(context,
+      pal: pal,
+      kicker: upper(tr('YILDIZ KARDEŞLERİN')),
+      title: '${t.name} · ${t.job}',
+      hero: DotText(l('%${t.pct}', '${t.pct}%'), pitch: 5),
+      sections: [
+        (l('Ortak noktalarınız', 'What you share'), t.common),
+        (l('Sen · ${t.name}', 'You · ${t.name}'),
+            ['sun', 'moon', 'mercury', 'venus', 'mars'].map(row).join('\n')),
+        (l('Not', 'Note'),
+            l('Ünlülerin doğum saati bilinmediği için öğlen alınır; Ay ve Yükselen yaklaşıktır.',
+                'Celebrity birth times are unknown, so noon is used; Moon and Ascendant are approximate.')),
+      ]);
 }
 
 class _TwinCard extends StatelessWidget {
@@ -440,17 +476,53 @@ class _GiftBoxState extends State<_GiftBox> with SingleTickerProviderStateMixin 
         if (open) {
           ac.forward();
           app.openBox();
-          Future.delayed(const Duration(milliseconds: 700), () {
-            if (mounted) {
-              showInfo(context, tr('Bugünün önerileri'),
-                  app.boxTips.map((t) => '• $t').join('\n\n'));
-            }
-          });
         } else {
           ac.reverse();
         }
       },
       child: Column(children: [
+        // açılınca kutudan yükselen öneri kartı: başlığın üstüne taşmaz,
+        // metin tam görünür.
+        SizeTransition(
+          sizeFactor: CurvedAnimation(parent: ac, curve: Curves.easeOutCubic),
+          axisAlignment: 1,
+          child: FadeTransition(
+            opacity: ac,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(kSide + 12, 0, kSide + 12, 14),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+                decoration: BoxDecoration(
+                  color: C.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: C.line),
+                  boxShadow: [
+                    BoxShadow(
+                        color: const Color(0xFF7B5AE6).withValues(alpha: .18),
+                        blurRadius: 22,
+                        offset: const Offset(0, 8))
+                  ],
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(upper(tr('Bugünün önerisi')),
+                      style: T.sectionLabel),
+                  const SizedBox(height: 8),
+                  Text(app.boxTips[0],
+                      style: T.body.copyWith(color: C.ink, fontSize: 14, height: 1.45)),
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    onTap: () => showInfo(context, tr('Bugünün önerileri'),
+                        app.boxTips.map((t) => '• $t').join('\n\n')),
+                    child: Text(l('Tüm öneriler (${app.boxTips.length})', 'All tips (${app.boxTips.length})'),
+                        style: T.body.copyWith(
+                            color: C.accent, fontWeight: FontWeight.w800, fontSize: 13)),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ),
         SizedBox(
           width: 205,
           height: 278,
@@ -468,33 +540,10 @@ class _GiftBoxState extends State<_GiftBox> with SingleTickerProviderStateMixin 
                     borderRadius: BorderRadius.circular(100),
                     boxShadow: [
                       BoxShadow(
-                          color: const Color(0xFFFF8CC8).withValues(alpha: .55),
+                          color: const Color(0xFFB79CF0).withValues(alpha: .55),
                           blurRadius: 34,
                           spreadRadius: 4),
                     ],
-                  ),
-                ),
-              ),
-              // açıldığında çıkan kart
-              Positioned(
-                left: 22,
-                width: 140,
-                top: 30 - 120 * Curves.easeOutBack.transform(ac.value),
-                height: 150,
-                child: Opacity(
-                  opacity: ac.value.clamp(0, 1),
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                        color: C.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                              color: Colors.black.withValues(alpha: .12),
-                              blurRadius: 14)
-                        ]),
-                    child: Text(app.boxTips[0],
-                        style: T.body.copyWith(color: C.ink, fontSize: 12)),
                   ),
                 ),
               ),
@@ -577,9 +626,9 @@ class _BoxPainter extends CustomPainter {
           ..shader = const LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFFFF7BC4), Color(0xFFFD6CBB), Color(0xFFE85AA8)])
+                  colors: [Color(0xFFC39BF2), Color(0xFFB088EC), Color(0xFF9670DA)])
               .createShader(right.getBounds()));
-    canvas.drawPath(top, Paint()..color = const Color(0xFFF07BB8));
+    canvas.drawPath(top, Paint()..color = const Color(0xFFCBA8F5));
     final fr0 = front.getBounds();
     canvas.save();
     canvas.clipPath(front);
@@ -589,7 +638,7 @@ class _BoxPainter extends CustomPainter {
           ..shader = const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFF8E3561), Color(0xFFB97B94), Color(0xFF99687D), Color(0xFF6B2347)],
+                  colors: [Color(0xFF5B3A92), Color(0xFF9C86C8), Color(0xFF7E68AE), Color(0xFF3E2670)],
                   stops: [0, .45, .62, 1])
               .createShader(fr0));
     // sedef ışığı
@@ -598,8 +647,8 @@ class _BoxPainter extends CustomPainter {
         fr0.width * .7,
         Paint()
           ..shader = RadialGradient(colors: [
-            const Color(0xFFF2C6DA).withValues(alpha: .45),
-            const Color(0xFFF2C6DA).withValues(alpha: 0)
+            const Color(0xFFE2D4FA).withValues(alpha: .45),
+            const Color(0xFFE2D4FA).withValues(alpha: 0)
           ]).createShader(Rect.fromCircle(
               center: Offset(fr0.width * .62, fr0.height * .48),
               radius: fr0.width * .7)));
@@ -629,7 +678,7 @@ class _BoxPainter extends CustomPainter {
           ..shader = const LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF7E1F50), Color(0xFF8A2A5C)])
+                  colors: [Color(0xFF3F2470), Color(0xFF4B2C82)])
               .createShader(lid.getBounds()));
     canvas.restore();
   }

@@ -374,7 +374,19 @@ class _NeverCard extends StatelessWidget {
   const _NeverCard();
   @override
   Widget build(BuildContext context) {
-    return ShareCard(
+    return Pressable(
+      onTap: () => showCardSheet(context,
+          pal: Pal.red,
+          kicker: upper(tr('Bugün uzak dur')),
+          title: app.neverToday,
+          sections: [
+            (l('Bunun yerine', 'Instead'), app.day.todo),
+            (l('Dikkat', 'Watch out'), app.day.watch),
+            (l('Neden?', 'Why?'),
+                l('Bu uyarı, bugün gökyüzündeki en sıkı gergin açının doğum haritanda dokunduğu noktaya göre seçilir. Etkisi gün içinde azalır.',
+                    'This warning is chosen from the tightest tense aspect in today’s sky touching your birth chart. Its effect fades during the day.')),
+          ]),
+      child: ShareCard(
       text: '${tr('Bugün uzak dur')}: ${app.neverToday}',
       child: Pearl(
       pal: Pal.red,
@@ -396,6 +408,7 @@ class _NeverCard extends StatelessWidget {
           const ShareTap(child: ShareIcon(size: 12.5)),
         ]),
       ]),
+    ),
     ),
     );
   }
@@ -430,9 +443,9 @@ class _PerformanceState extends State<_Performance> {
           width: 51,
           height: 29,
           decoration: BoxDecoration(
-            color: const Color(0xFFFFF0E6),
+            color: const Color(0xFFF1EBFF),
             borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: const Color(0xFFF5C9A8), width: .8),
+            border: Border.all(color: const Color(0xFFD7C8F7), width: .8),
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Container(
@@ -442,7 +455,7 @@ class _PerformanceState extends State<_Performance> {
                   gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0xFFF7B07A), Color(0xFFF58C8C)])),
+                      colors: [Color(0xFFB79CF0), Color(0xFF7B5AE6)])),
             ),
             const SizedBox(width: 8),
             Text('${app.streak}',
@@ -463,7 +476,6 @@ class _PerformanceState extends State<_Performance> {
             if (v.abs() < 50) return;
             setState(() => front = (front + (v < 0 ? 1 : 2)) % 3);
           },
-          onTap: () => setState(() => front = (front + 1) % 3),
           child: Stack(alignment: Alignment.topCenter, children: [
             for (final i in order)
               AnimatedPositioned(
@@ -481,10 +493,14 @@ class _PerformanceState extends State<_Performance> {
                   turns: i == front
                       ? 0
                       : (i == (front + 2) % 3 ? 4.5 / 360 : -4 / 360),
-                  child: ShareCard(
+                  child: Pressable(
+                    onTap: () => i == front
+                        ? _perfSheet(context, i)
+                        : setState(() => front = i),
+                    child: ShareCard(
                     text: '${cards[i].$1}: %${cards[i].$2} ${cards[i].$3}',
                     child: _PerfCard(
-                      data: cards[i], isFront: i == front, cw: cw)),
+                      data: cards[i], isFront: i == front, cw: cw))),
                 ),
               ),
           ]),
@@ -492,6 +508,45 @@ class _PerformanceState extends State<_Performance> {
       ),
     ]);
   }
+}
+
+void _perfSheet(BuildContext context, int c) {
+  final pals = [Pal.gold, Pal.navy, Pal.deepGreen];
+  final v = app.day.scores[c];
+  final trend = app.day.trends[c];
+  final days = [for (var k = 6; k >= 0; k--) app.today.subtract(Duration(days: k))];
+  showCardSheet(context,
+      pal: pals[c],
+      kicker: upper(tr('Günün ritmi')),
+      title: '${scoreCats[c].$1} · ${scoreLabel(v)}',
+      hero: Row(children: [
+        DotText(l('%$v', '$v%'), pitch: 5),
+        const Spacer(),
+        for (var k = 0; k < 7; k++)
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: Column(children: [
+              Container(
+                width: 8,
+                height: 50 * trend[k],
+                decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: k == 6 ? 1 : .45),
+                    borderRadius: BorderRadius.circular(4)),
+              ),
+              const SizedBox(height: 4),
+              Text(dayShort(days[k].weekday).substring(0, 1),
+                  style: const TextStyle(fontFamily: 'Figtree', fontSize: 10, color: Colors.white70)),
+            ]),
+          ),
+      ]),
+      sections: [
+        (l('Bu skor ne anlatıyor?', 'What does this score mean?'),
+            l('0–100 arası skor; bugünkü gezegenlerin doğum haritandaki ${scoreCats[c].$1.toLowerCase()} ile ilgili noktalara yaptığı uyumlu ve gergin açılardan hesaplanır.',
+                'A 0–100 score calculated from today’s harmonious and tense aspects to the points in your chart linked to ${scoreCats[c].$1.toLowerCase()}.')),
+        (l('Son 7 gün', 'Last 7 days'),
+            [for (var k = 0; k < 7; k++) '${dayShort(days[k].weekday)} ${(trend[k] * 100).round()}'].join(' · ')),
+        (l('Bugün için öneri', 'Tip for today'), app.day.todo),
+      ]);
 }
 
 class _PerfCard extends StatelessWidget {
@@ -659,7 +714,21 @@ class _MoveFoldersState extends State<_MoveFolders> {
                   right: kSide + depth * 9.0 - (depth == 0 ? 0 : 0),
                   height: 227 + top,
                   child: GestureDetector(
-                    onTap: () => setState(() => active = i),
+                    onTap: () {
+                      if (i != active) {
+                        setState(() => active = i);
+                        return;
+                      }
+                      final pal = pals[i];
+                      showCardSheet(context,
+                          pal: pal,
+                          kicker: app.moves[i].$1,
+                          title: app.moves[i].$2,
+                          sections: [
+                            for (var k = 0; k < 4; k++)
+                              if (k != i) (app.moves[k].$1, app.moves[k].$2),
+                          ]);
+                    },
                     child: ShareCard(
                      text: '${app.moves[i].$1}: ${app.moves[i].$2}',
                      child: Pearl(

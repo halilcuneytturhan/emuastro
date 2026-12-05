@@ -9,6 +9,7 @@ import '../astro/interpret.dart' as astro;
 import '../data/sample.dart';
 import '../theme.dart';
 import 'surface.dart';
+import 'common.dart';
 
 /// Ay'ın evresi: (aydınlanma 0-1, büyüyor mu, evre adı)
 (double, bool, String) moonPhase(DateTime t) {
@@ -52,7 +53,27 @@ class MoonCard extends StatelessWidget {
     final now = DateTime(app.today.year, app.today.month, app.today.day, 21);
     final (illum, waxing, name) = moonPhase(now);
     final moon = positions(now.toUtc()).firstWhere((p) => p.id == 'moon');
-    return Pearl(
+    return Pressable(
+      onTap: () {
+        DateTime? nextFull, nextNew;
+        for (var d = 1; d <= 31 && (nextFull == null || nextNew == null); d++) {
+          final (_, __, n) = moonPhase(now.add(Duration(days: d)));
+          if (n == 'Dolunay' && nextFull == null) nextFull = now.add(Duration(days: d));
+          if (n == 'Yeniay' && nextNew == null) nextNew = now.add(Duration(days: d));
+        }
+        String f(DateTime? d) => d == null ? '–' : l('${d.day} ${monthName(d.month)}', '${monthName(d.month)} ${d.day}');
+        showCardSheet(context,
+            pal: Pal.navy,
+            kicker: l('BUGÜN AY · %${(illum * 100).round()}', 'MOON TODAY · ${(illum * 100).round()}%'),
+            title: '${tr(name)} · ${astro.signs[moon.sign]}',
+            sections: [
+              (l('Bugün', 'Today'), _phaseTip[name] ?? ''),
+              (l('Sıradaki dolunay', 'Next full moon'), f(nextFull)),
+              (l('Sıradaki yeniay', 'Next new moon'), f(nextNew)),
+              (l('Ay burcunda', 'Moon in sign'), '${astro.signTrait[moon.sign]}.'),
+            ]);
+      },
+      child: Pearl(
       pal: Pal.charcoal,
       radius: 24,
       shadowAlpha: .25,
@@ -78,6 +99,7 @@ class MoonCard extends StatelessWidget {
           ]),
         ),
       ]),
+    ),
     );
   }
 }
@@ -143,7 +165,23 @@ class WeekStrip extends StatelessWidget {
       Row(children: [
         for (var k = 0; k < 7; k++)
           Expanded(
-            child: Column(children: [
+            child: Pressable(
+             scale: .9,
+             onTap: () {
+               final dd = days[k];
+               final dy = astro.daily(app.chart, dd);
+               showCardSheet(context,
+                   pal: Pal.lilac,
+                   kicker: upper('${dayName(dd.weekday)} · ${l('${dd.day} ${monthName(dd.month)}', '${monthName(dd.month)} ${dd.day}')}'),
+                   title: '${astro.scoreCats[0].$1}: ${l('%${dy.scores[0]}', '${dy.scores[0]}%')} · ${astro.scoreLabel(dy.scores[0])}',
+                   sections: [
+                     (astro.scoreCats[1].$1, l('%${dy.scores[1]}', '${dy.scores[1]}%')),
+                     (astro.scoreCats[2].$1, l('%${dy.scores[2]}', '${dy.scores[2]}%')),
+                     (tr('YAP'), dy.todo),
+                     (tr('Bugün uzak dur'), dy.never),
+                   ]);
+             },
+             child: Column(children: [
               SizedBox(
                 height: 54,
                 child: Align(
@@ -170,6 +208,7 @@ class WeekStrip extends StatelessWidget {
                       color: k == best ? C.ink : C.grey,
                       fontWeight: k == best ? FontWeight.w800 : FontWeight.w500)),
             ]),
+            ),
           ),
       ]),
     ]);

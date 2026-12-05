@@ -33,40 +33,40 @@ class Pal {
       sheenStrength: 0.42);
   static const purpleBand = Pal(Color(0xFF6A51A0), Color(0xFF4C3585),
       Color(0xFF3A2770), Color(0xFFB9A6F0), Color(0xFF9C86E8));
-  static const red = Pal(Color(0xFFAE4E50), Color(0xFF8F2927),
-      Color(0xFF560C10), Color(0xFFE79A97), Color(0xFFF2A9AE),
+  static const red = Pal(Color(0xFF8E3E7E), Color(0xFF6E2462),
+      Color(0xFF3E0F38), Color(0xFFE3A6D6), Color(0xFFD69BC9),
       sheenStrength: 0.35);
-  static const gold = Pal(Color(0xFFC79A45), Color(0xFFA47A3A),
-      Color(0xFF452D0E), Color(0xFFF2DDB1), Color(0xFFCBA05C));
-  static const goldBand = Pal(Color(0xFFE6B53A), Color(0xFFD4A12E),
-      Color(0xFFB0832A), Color(0xFFFFE9A8), Color(0xFFF4CE78),
-      sheenStrength: 0.2);
-  static const redBand = Pal(Color(0xFFDD5257), Color(0xFFC24448),
-      Color(0xFFA83A40), Color(0xFFF59AA0), Color(0xFFF3A0A6),
+  static const gold = Pal(Color(0xFFA483C9), Color(0xFF7F5CAE),
+      Color(0xFF3F2766), Color(0xFFE3D2F7), Color(0xFFB79BDD));
+  static const goldBand = Pal(Color(0xFFA88AE8), Color(0xFF8E6FD8),
+      Color(0xFF6C51B8), Color(0xFFE6DCFF), Color(0xFFC2AEF3),
       sheenStrength: 0.3);
-  static const greenBand = Pal(Color(0xFF3CC683), Color(0xFF33B879),
-      Color(0xFF289A62), Color(0xFF9CEBC3), Color(0xFF9DE6C1),
+  static const redBand = Pal(Color(0xFFB867B8), Color(0xFF9C4FA3),
+      Color(0xFF7A3584), Color(0xFFF0C2F0), Color(0xFFE0A9E6),
       sheenStrength: 0.3);
-  static const green = Pal(Color(0xFF3F8463), Color(0xFF2F6A4F),
-      Color(0xFF1E4535), Color(0xFFB4D6BF), Color(0xFF8FB89F));
-  static const blue = Pal(Color(0xFF7487B5), Color(0xFF5D6F9F),
-      Color(0xFF39466E), Color(0xFFB9C6E2), Color(0xFF9AA6C8));
-  static const navy = Pal(Color(0xFF34497A), Color(0xFF26365A),
-      Color(0xFF151F38), Color(0xFF7D90C0), Color(0xFF7D90C0));
-  static const deepGreen = Pal(Color(0xFF3B7A55), Color(0xFF295A3C),
-      Color(0xFF173826), Color(0xFF9BC9AB), Color(0xFF8FB89F));
-  static const pink = Pal(Color(0xFFE7AFC6), Color(0xFFD99AB5),
-      Color(0xFFB87896), Color(0xFFF7D9E6), Color(0xFFE8B6CB));
+  static const greenBand = Pal(Color(0xFF7E78E0), Color(0xFF6460C8),
+      Color(0xFF4A45A6), Color(0xFFD2D0FF), Color(0xFFADA9F0),
+      sheenStrength: 0.3);
+  static const green = Pal(Color(0xFF5F57B0), Color(0xFF463F93),
+      Color(0xFF27215E), Color(0xFFC9C4F2), Color(0xFF9C95DD));
+  static const blue = Pal(Color(0xFF8E8FD6), Color(0xFF7071BF),
+      Color(0xFF474890), Color(0xFFD8D9FA), Color(0xFFA9AAE6));
+  static const navy = Pal(Color(0xFF43397E), Color(0xFF2F2763),
+      Color(0xFF1A143D), Color(0xFF9C90D8), Color(0xFF8C80CC));
+  static const deepGreen = Pal(Color(0xFF6E4A9E), Color(0xFF553480),
+      Color(0xFF301B4E), Color(0xFFC7B1EA), Color(0xFFA68ED6));
+  static const pink = Pal(Color(0xFFD9B6E8), Color(0xFFC79BDD),
+      Color(0xFFA57CC0), Color(0xFFF3E3FB), Color(0xFFD8BCEB));
   static const lilac = Pal(Color(0xFF8E6BC9), Color(0xFF6C51B0),
       Color(0xFF4A378A), Color(0xFFCDBBF5), Color(0xFFB09CEB));
-  static const ochre = Pal(Color(0xFFC79A4E), Color(0xFFA9803E),
-      Color(0xFF805C26), Color(0xFFEBD3A0), Color(0xFFD4B07A));
-  static const rose = Pal(Color(0xFFCB76A0), Color(0xFFAD517A),
-      Color(0xFF6E2347), Color(0xFFEFB9D2), Color(0xFFF2B6D2));
-  static const amber = Pal(Color(0xFFC79A55), Color(0xFFA8782E),
-      Color(0xFF6A4410), Color(0xFFF0D8A5), Color(0xFFF2CE90));
-  static const plum = Pal(Color(0xFFB0587F), Color(0xFF8E3561),
-      Color(0xFF5E1B3F), Color(0xFFEBB2CC), Color(0xFFF5AFD0));
+  static const ochre = Pal(Color(0xFFA27BB8), Color(0xFF85609E),
+      Color(0xFF5E3F78), Color(0xFFE7D2F2), Color(0xFFC9AEDB));
+  static const rose = Pal(Color(0xFFB576C7), Color(0xFF9558AB),
+      Color(0xFF5A2C70), Color(0xFFEBC6F5), Color(0xFFD9A8E8));
+  static const amber = Pal(Color(0xFF9A8CC8), Color(0xFF7A6AAE),
+      Color(0xFF45397A), Color(0xFFDDD5F5), Color(0xFFB9AEE3));
+  static const plum = Pal(Color(0xFF9A5BA8), Color(0xFF7B3E8E),
+      Color(0xFF4A1F5B), Color(0xFFE5BDEB), Color(0xFFDDA8E6));
   static const charcoal = Pal(Color(0xFF26252B), Color(0xFF1D1C22),
       Color(0xFF141318), Color(0xFF3A3940), Color(0xFFB9B8BE),
       sheenStrength: 0.12);

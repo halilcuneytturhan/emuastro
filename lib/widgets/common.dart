@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n.dart';
 
@@ -359,6 +360,94 @@ void showInfo(BuildContext context, String title, String body) {
             const SizedBox(height: 10),
             Text(body, style: T.body.copyWith(fontSize: 14, color: C.ink)),
           ]),
+    ),
+  );
+}
+
+/// Basılınca hafifçe küçülen, dokunma titreşimi veren kart sarmalayıcı.
+class Pressable extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final double scale;
+  const Pressable({super.key, required this.child, this.onTap, this.scale = .97});
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool down = false;
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => down = true),
+        onTapCancel: () => setState(() => down = false),
+        onTapUp: (_) => setState(() => down = false),
+        onTap: widget.onTap == null
+            ? null
+            : () {
+                HapticFeedback.lightImpact();
+                widget.onTap!();
+              },
+        child: AnimatedScale(
+          scale: down ? widget.scale : 1,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          child: widget.child,
+        ),
+      );
+}
+
+/// Kart detayı: renkli sedef başlık + metin bölümleri.
+void showCardSheet(BuildContext context,
+    {required Pal pal,
+    required String kicker,
+    required String title,
+    Widget? hero,
+    required List<(String, String)> sections}) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: C.page,
+    shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    builder: (ctx) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: .72,
+      maxChildSize: .95,
+      builder: (ctx, sc) => ListView(
+        controller: sc,
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 40),
+        children: [
+          Center(
+              child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: C.greyLight,
+                      borderRadius: BorderRadius.circular(2)))),
+          const SizedBox(height: 16),
+          Pearl(
+            pal: pal,
+            radius: 24,
+            shadowAlpha: .4,
+            padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(kicker, style: T.bandKicker),
+              const SizedBox(height: 8),
+              Text(title, style: T.cardBody.copyWith(fontSize: 19)),
+              if (hero != null) ...[const SizedBox(height: 16), hero],
+            ]),
+          ),
+          const SizedBox(height: 20),
+          for (final (h, b) in sections) ...[
+            Text(h, style: T.heading),
+            const SizedBox(height: 6),
+            Text(b, style: T.body.copyWith(color: C.ink, fontSize: 14, height: 1.45)),
+            const SizedBox(height: 16),
+          ],
+        ],
+      ),
     ),
   );
 }

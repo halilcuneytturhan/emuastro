@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/pickers.dart';
+
 import '../l10n.dart';
 
 import '../astro/ephemeris.dart';
@@ -248,11 +250,7 @@ class _QuickMatchState extends State<QuickMatch> {
         title: Text(tr('Doğum tarihi'), style: TextStyle(fontFamily: 'Figtree')),
         trailing: Text(birth == null ? tr('Seç') : fmtDate(birth!), style: T.heading),
         onTap: () async {
-          final d = await showDatePicker(
-              context: context,
-              initialDate: DateTime(1998),
-              firstDate: DateTime(1920),
-              lastDate: DateTime.now());
+          final d = await pickDate(context, initial: DateTime(1998), first: DateTime(1920), last: DateTime.now());
           if (d != null) {
             birth = d;
             _calc();
