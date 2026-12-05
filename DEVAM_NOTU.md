@@ -113,6 +113,22 @@ Bu değişikliklerin hiçbiri commit/push edilmedi.
 - Sürüm `1.1.0` (build numarası Codemagic `$BUILD_NUMBER`). Kullanıcı verisi anahtarları değişmedi (güncellemede veri korunur).
 - Uzak daldaki 3. oturum işleriyle birleştirildi (kPaidFeatures=false, Gemini sohbet, App Review düzeltmeleri korundu).
 
+## 5 Aralık 2026 (devam) — Günün kartları (kutu açılışı)
+
+- Kullanıcı referans videosu gönderdi (kutu → kapalı kartlar → tek tek çevirme → desteye koyma). Aynısı değil, benzer ve daha zengin
+  sürüm yapıldı: `lib/screens/daily_cards.dart`.
+  - Profil'deki kutuya ya da Ana Sayfa'daki "Günün 5 kartı seni bekliyor" bandına dokununca açılır (Shell'in en üst katmanı,
+    `dailyCardsOpen` ValueNotifier; ayrı rota değil).
+  - Yıldızlı gece arka planı (parıldayan yıldızlar), kutu büyür ve kapak katlanır, 5 kart üst ağızdan çıkıp **yelpaze** şeklinde dizilir.
+  - Kart sırtı EmuAstro'ya özel (altın zodyak çarkı, yıldız, takımyıldız noktaları, noktalı numara).
+  - Karta dokun → 3B çevrilir ve büyür: kategori, skor, etiket, **yorum cümlesi** (`cardInsight`), 7 günlük eğilim. Tekrar dokun → yerine.
+  - 5/5 → "Destene ekle"; `app.openBox()` ile gün kaydedilir; o gün tekrar açılınca kartlar açık gelir.
+- Skor kategorileri 3'ten 5'e çıktı: Şans ve akış, Zihin ve odak, Enerji ve beden, **Duygusal denge**, **Aşk ve bağ**
+  (`_scoreCatsTr`, İngilizcesi de var). Ana Sayfa destesi 5 kartlı.
+- Web'de görülen "ekran kayboluyor" hatası: Stack'teki tüm çocuklar konumlu olunca Stack 0×0'a küçülüp her şeyi kırpıyordu →
+  `StackFit.expand`. Kutu kapağı artık negatif ölçeğe girmiyor.
+- Renkler eski hâlinde (kullanıcı tek renk ailesini istemedi).
+
 ## Yapılacaklar (sırayla)
 
 1. ~~GEMINI_API_KEY~~ ✅ tamam. Eski `ANTHROPIC_API_KEY` sırrı silinebilir.

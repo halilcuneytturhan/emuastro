@@ -11,6 +11,7 @@ import '../widgets/dots.dart';
 import '../widgets/sprites.dart';
 import '../widgets/surface.dart';
 import 'detail.dart';
+import 'daily_cards.dart';
 import 'premium.dart';
 import 'tools.dart' show QuickMatch, YearSummary;
 import '../widgets/share_card.dart';
@@ -107,6 +108,42 @@ class HomeScreen extends StatelessWidget {
         const SizedBox(height: 23),
         _pad(const _NeverCard()),
         const SizedBox(height: 24),
+        if (!app.boxOpenedToday)
+          _pad(Padding(
+            padding: const EdgeInsets.only(bottom: 18),
+            child: Pressable(
+              onTap: () => openDailyCards(context),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  gradient: const LinearGradient(
+                      colors: [Color(0xFF2E2358), Color(0xFF1A1438)]),
+                ),
+                child: Row(children: [
+                  const Text('✦', style: TextStyle(fontSize: 22, color: Color(0xFFE2C27F))),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(l('Günün 5 kartı seni bekliyor', 'Your 5 cards of the day are waiting'),
+                          style: const TextStyle(
+                              fontFamily: 'Figtree',
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                              color: Colors.white)),
+                      const SizedBox(height: 2),
+                      Text(l('Kutuyu aç, kartları tek tek çevir', 'Open the box and turn the cards'),
+                          style: TextStyle(
+                              fontFamily: 'Figtree',
+                              fontSize: 12,
+                              color: Colors.white.withValues(alpha: .7))),
+                    ]),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: Color(0xFFE2C27F)),
+                ]),
+              ),
+            ),
+          )),
         const _Performance(),
         const SizedBox(height: 40),
         _pad(const WeekStrip()),
@@ -468,9 +505,10 @@ mixin _SwipeDeck<W extends StatefulWidget> on State<W>, SingleTickerProviderStat
 class _PerformanceState extends State<_Performance>
     with SingleTickerProviderStateMixin, _SwipeDeck {
   int front = 0;
-  static const _pals = [Pal.gold, Pal.navy, Pal.deepGreen];
+  static const _pals = [Pal.gold, Pal.navy, Pal.deepGreen, Pal.rose, Pal.red];
+  int get n => scoreCats.length;
   List<(String, int, String, Pal)> get cards => [
-        for (var c = 0; c < 3; c++)
+        for (var c = 0; c < n; c++)
           (scoreCats[c].$1, app.day.scores[c], scoreLabel(app.day.scores[c]), _pals[c])
       ];
 
@@ -479,7 +517,7 @@ class _PerformanceState extends State<_Performance>
     final w = MediaQuery.of(context).size.width;
     final cw = w * .6935; // 298 / 430
     const ch = 359.0;
-    final order = [(front + 1) % 3, (front + 2) % 3, front];
+    final order = [(front + 1) % n, (front + n - 1) % n, front];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _pad(Text(tr('BUGÜNÜN ENERJİSİ'), style: T.sectionLabel)),
       const SizedBox(height: 13),
@@ -519,7 +557,7 @@ class _PerformanceState extends State<_Performance>
         child: GestureDetector(
           onHorizontalDragUpdate: deckUpdate,
           onHorizontalDragEnd: (d) => deckEnd(
-              d, w, (dir) => front = (front + (dir < 0 ? 1 : 2)) % 3),
+              d, w, (dir) => front = (front + (dir < 0 ? 1 : n - 1)) % n),
           child: Stack(alignment: Alignment.topCenter, children: [
             for (final i in order)
               AnimatedPositioned(
@@ -529,14 +567,14 @@ class _PerformanceState extends State<_Performance>
                 top: i == front ? 0 : 10,
                 left: w / 2 -
                     cw / 2 +
-                    (i == front ? 0 : (i == (front + 2) % 3 ? 37 : -29)),
+                    (i == front ? 0 : (i == (front + n - 1) % n ? 37 : -29)),
                 width: cw,
                 height: ch,
                 child: (i == front ? deckFront : (Widget c) => c)(AnimatedRotation(
                   duration: const Duration(milliseconds: 380),
                   turns: i == front
                       ? 0
-                      : (i == (front + 2) % 3 ? 4.5 / 360 : -4 / 360),
+                      : (i == (front + n - 1) % n ? 4.5 / 360 : -4 / 360),
                   child: Pressable(
                     onTap: () => i == front
                         ? _perfSheet(context, i)
@@ -555,7 +593,7 @@ class _PerformanceState extends State<_Performance>
 }
 
 void _perfSheet(BuildContext context, int c) {
-  final pals = [Pal.gold, Pal.navy, Pal.deepGreen];
+  final pals = [Pal.gold, Pal.navy, Pal.deepGreen, Pal.rose, Pal.red];
   final v = app.day.scores[c];
   final trend = app.day.trends[c];
   final days = [for (var k = 6; k >= 0; k--) app.today.subtract(Duration(days: k))];

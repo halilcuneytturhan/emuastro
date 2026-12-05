@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n.dart';
 
@@ -9,8 +10,10 @@ import '../widgets/common.dart';
 import '../widgets/dots.dart';
 import '../widgets/sprites.dart';
 import '../widgets/surface.dart';
+import '../widgets/gift_box.dart';
 import '../widgets/wheel.dart';
 import 'detail.dart';
+import 'daily_cards.dart';
 import 'friends.dart' show birthForm;
 import 'premium.dart';
 import 'settings.dart';
@@ -482,94 +485,21 @@ class _GiftBoxState extends State<_GiftBox> with SingleTickerProviderStateMixin 
       (d.year % 100).toString().padLeft(2, '0')
     ];
     return GestureDetector(
-      onTap: () {
-        setState(() => open = !open);
-        if (open) {
-          ac.forward();
-          app.openBox();
-        } else {
-          ac.reverse();
-        }
+      onTap: () async {
+        HapticFeedback.mediumImpact();
+        await openDailyCards(context);
+        if (mounted) setState(() {});
       },
       child: Column(children: [
-        AnimatedBuilder(
-          animation: ac,
-          builder: (_, child) => SizedBox(
-              height: 200 * Curves.easeOutCubic.transform(ac.value)),
-        ),
         SizedBox(
           width: 205,
           height: 278,
           child: AnimatedBuilder(
             animation: ac,
             builder: (_, __) => Stack(clipBehavior: Clip.none, children: [
-              // kutunun içinden yükselen öneri kartı (alt kısmı ön yüzün
-              // arkasında kalır, böylece gerçekten kutudan çıkıyor görünür)
-              Positioned(
-                left: 6,
-                width: 156,
-                top: 40 - 236 * Curves.easeOutCubic.transform(ac.value),
-                height: 222,
-                child: Opacity(
-                  opacity: (ac.value * 3).clamp(0, 1),
-                  child: GestureDetector(
-                    onTap: () => showInfo(context, tr('Bugünün önerileri'),
-                        app.boxTips.map((t) => '• $t').join('\n\n')),
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-                      decoration: BoxDecoration(
-                        color: C.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                              color: Colors.black.withValues(alpha: .14),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6))
-                        ],
-                      ),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(upper(tr('Bugünün önerisi')),
-                                style: T.sectionLabel.copyWith(fontSize: 8.6)),
-                            const SizedBox(height: 6),
-                            Expanded(
-                              child: Text(app.boxTips[0],
-                                  overflow: TextOverflow.fade,
-                                  style: T.body.copyWith(
-                                      color: C.ink, fontSize: 12, height: 1.38)),
-                            ),
-                            Text(l('Tümü (${app.boxTips.length}) ›', 'All (${app.boxTips.length}) ›'),
-                                style: T.body.copyWith(
-                                    color: C.accent,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 11)),
-                          ]),
-                    ),
-                  ),
-                ),
-              ),
-              // zemine dağılan pembe gölge
-              Positioned(
-                left: 10,
-                right: 30,
-                bottom: -6,
-                height: 40,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(100),
-                    boxShadow: [
-                      BoxShadow(
-                          color: const Color(0xFFFF8CC8).withValues(alpha: .55),
-                          blurRadius: 34,
-                          spreadRadius: 4),
-                    ],
-                  ),
-                ),
-              ),
               Positioned.fill(
                 child: CustomPaint(
-                  painter: _BoxPainter(ac.value),
+                  painter: GiftBoxPainter(ac.value),
                   child: Padding(
                     padding: const EdgeInsets.only(top: 60, right: 26),
                     child: Column(
@@ -603,108 +533,14 @@ class _GiftBoxState extends State<_GiftBox> with SingleTickerProviderStateMixin 
           ),
         ),
         const SizedBox(height: 14),
-        Text(open ? tr('Bugünün önerisi') : tr('Bugünün mesajı kutuda'),
+        Text(app.boxOpenedToday ? l('Bugünün kartları açıldı', 'Today’s cards are revealed') : l('Bugünün kartları kutuda', 'Today’s cards are in the box'),
             style: T.monoCard.copyWith(color: C.ink, fontSize: 14.4)),
         const SizedBox(height: 7),
-        Text(open ? tr('Kapatmak için dokun') : tr('Açmak için dokun'),
+        Text(app.boxOpenedToday ? l('Tekrar bakmak için dokun', 'Tap to look again') : tr('Açmak için dokun'),
             style: T.body.copyWith(fontSize: 12.4)),
       ]),
     );
   }
-}
-
-class _BoxPainter extends CustomPainter {
-  final double t;
-  _BoxPainter(this.t) : super(repaint: Grain.ready);
-  @override
-  void paint(Canvas canvas, Size s) {
-    // ön yüz: (0,6)-(164,6) ... (8,270)-(164,276)
-    const fl = 2.0, fr = 164.0, ft = 6.0, fb = 262.0;
-    final front = Path()
-      ..moveTo(fl, ft)
-      ..lineTo(fr, ft + 6)
-      ..lineTo(fr, fb + 4)
-      ..lineTo(fl + 6, fb - 4)
-      ..close();
-    // sağ yüz (parlak pembe)
-    final right = Path()
-      ..moveTo(fr, ft + 6)
-      ..lineTo(fr + 28, ft - 6)
-      ..lineTo(fr + 28, fb - 16)
-      ..lineTo(fr, fb + 4)
-      ..close();
-    // üst yüz (ince)
-    final top = Path()
-      ..moveTo(fl, ft)
-      ..lineTo(fl + 28, ft - 12)
-      ..lineTo(fr + 28, ft - 6)
-      ..lineTo(fr, ft + 6)
-      ..close();
-    canvas.drawPath(
-        right,
-        Paint()
-          ..shader = const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFFFF7BC4), Color(0xFFFD6CBB), Color(0xFFE85AA8)])
-              .createShader(right.getBounds()));
-    canvas.drawPath(top, Paint()..color = const Color(0xFFF07BB8));
-    final fr0 = front.getBounds();
-    canvas.save();
-    canvas.clipPath(front);
-    canvas.drawRect(
-        fr0,
-        Paint()
-          ..shader = const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF8E3561), Color(0xFFB97B94), Color(0xFF99687D), Color(0xFF6B2347)],
-                  stops: [0, .45, .62, 1])
-              .createShader(fr0));
-    // sedef ışığı
-    canvas.drawCircle(
-        Offset(fr0.width * .62, fr0.height * .48),
-        fr0.width * .7,
-        Paint()
-          ..shader = RadialGradient(colors: [
-            const Color(0xFFF2C6DA).withValues(alpha: .45),
-            const Color(0xFFF2C6DA).withValues(alpha: 0)
-          ]).createShader(Rect.fromCircle(
-              center: Offset(fr0.width * .62, fr0.height * .48),
-              radius: fr0.width * .7)));
-    paintGrain(canvas, fr0, opacity: .9);
-    canvas.restore();
-    // kapak (koyu vişne), açılırken yukarı kalkar
-    canvas.save();
-    canvas.translate(0, ft);
-    final lidScale = 1 - t * 1.6;
-    canvas.scale(1, lidScale.clamp(-1, 1));
-    final lid = Path()
-      ..moveTo(fl, 0)
-      ..lineTo(fr, 6)
-      ..lineTo(fr, 36)
-      ..quadraticBezierTo(fr, 46, fr - 12, 45)
-      ..lineTo(fl + 12, 41)
-      ..quadraticBezierTo(fl + 2, 41, fl + 2, 31)
-      ..close();
-    canvas.drawPath(
-        lid.shift(const Offset(0, 3)),
-        Paint()
-          ..color = Colors.black.withValues(alpha: .25)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3));
-    canvas.drawPath(
-        lid,
-        Paint()
-          ..shader = const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF7E1F50), Color(0xFF8A2A5C)])
-              .createShader(lid.getBounds()));
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _BoxPainter o) => o.t != t;
 }
 
 class _BirthCard extends StatelessWidget {

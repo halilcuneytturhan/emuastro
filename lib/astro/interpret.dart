@@ -152,7 +152,7 @@ List<String> get signLove => L.en ? _signLoveEn : _signLoveTr;
 List<String> get signWork => L.en ? _signWorkEn : _signWorkTr;
 List<String> get reportSections => L.en ? _reportSectionsEn : _reportSectionsTr;
 List<(String, List<String>, List<String>)> get scoreCats => L.en
-    ? [for (final (i, c) in _scoreCatsTr.indexed) ((['Luck & flow', 'Mind & focus', 'Energy & body'])[i], c.$2, c.$3)]
+    ? [for (final (i, c) in _scoreCatsTr.indexed) ((['Luck & flow', 'Mind & focus', 'Energy & body', 'Emotional balance', 'Love & bond'])[i], c.$2, c.$3)]
     : _scoreCatsTr;
 String aspName(String a) => L.en ? (_aspEn[a] ?? a) : a;
 
@@ -248,6 +248,8 @@ const _scoreCatsTr = [
   ('Şans ve akış', ['jupiter', 'venus', 'sun'], ['sun', 'jupiter', 'venus', 'asc']),
   ('Zihin ve odak', ['mercury', 'moon', 'saturn'], ['mercury', 'moon', 'saturn']),
   ('Enerji ve beden', ['mars', 'sun', 'moon'], ['mars', 'sun', 'asc']),
+  ('Duygusal denge', ['moon', 'venus', 'neptune'], ['moon', 'venus', 'neptune']),
+  ('Aşk ve bağ', ['venus', 'mars', 'moon'], ['venus', 'mars', 'sun']),
 ];
 
 int dailyScore(Chart natal, DateTime day, int cat) {
@@ -356,9 +358,9 @@ Daily daily(Chart natal, DateTime day) {
   ];
   final period =
       'Güneş ${signLoc[sun.sign]} ve haritanın $house. evinde: ${houseTopic[house]} konuları bu dönem öne çıkıyor.';
-  final scores = [for (var c = 0; c < 3; c++) dailyScore(natal, day, c)];
+  final scores = [for (var c = 0; c < _scoreCatsTr.length; c++) dailyScore(natal, day, c)];
   final trends = [
-    for (var c = 0; c < 3; c++)
+    for (var c = 0; c < _scoreCatsTr.length; c++)
       [
         for (var k = 6; k >= 0; k--)
           dailyScore(natal, day.subtract(Duration(days: k)), c) / 100.0
@@ -674,9 +676,9 @@ Daily _dailyEn(Chart natal, DateTime day) {
   final house = natal.house(sun.lon);
   final period =
       'The Sun is in ${_signsEn[sun.sign]} and your ${_ord(house)} house: ${_houseTopicEn[house]} themes are highlighted this period.';
-  final scores = [for (var c = 0; c < 3; c++) dailyScore(natal, day, c)];
+  final scores = [for (var c = 0; c < _scoreCatsTr.length; c++) dailyScore(natal, day, c)];
   final trends = [
-    for (var c = 0; c < 3; c++)
+    for (var c = 0; c < _scoreCatsTr.length; c++)
       [for (var k = 6; k >= 0; k--) dailyScore(natal, day.subtract(Duration(days: k)), c) / 100.0]
   ];
   final tips = <String>[
@@ -759,4 +761,45 @@ String _answerEn(Chart c, String q, DateTime now) {
     return 'Sun ${c.signName('sun')}, Moon ${c.signName('moon')}, Rising ${c.signName('asc')}. ${_reportTextEn(c, 0)}';
   }
   return '${top()} ${d.reminder} For a sharper answer, ask about love, career, money, health or “today”.';
+}
+
+
+/// Günün kartı yorumu: kategori + skor bandına göre kısa, somut cümle.
+String cardInsight(int cat, int v) {
+  final band = v >= 66 ? 2 : v >= 45 ? 1 : 0;
+  const tr = [
+    ['Fırsatlar bugün kapını yavaşça çalıyor; zorlamadan bekle, küçük bir adım yeter.',
+     'Akış dengede; önüne çıkan bir teklifi tartıp sakin karar ver.',
+     'Şans senden yana: ertelediğin başvuruyu ya da mesajı bugün gönder.'],
+    ['Zihnin dağınık olabilir; önemli kararları yarına bırak, listeye yaz.',
+     'Odak orta seviyede; zor işi sabaha, rutinleri öğleden sonraya koy.',
+     'Zihnin berrak: öğrenmek, yazmak ve planlamak için en iyi saatler bugün.'],
+    ['Enerjin düşük; bedenini dinle, hafif bir yürüyüş ve erken uyku iyi gelir.',
+     'Enerjin dengeli; kısa ama düzenli bir antrenman seni canlandırır.',
+     'Enerjin yüksek: ertelediğin zor antrenmanı ya da işi bugün bitir.'],
+    ['Duyguların hassas; kendine alan aç, tepki vermeden önce bir nefes al.',
+     'Duygusal denge yerinde; içini döktüğün biriyle kısa bir sohbet iyi gelir.',
+     'İçin rahat: sevdiklerine sıcaklık göstermek için çok uygun bir gün.'],
+    ['İlişkilerde yanlış anlaşılmalara açık bir gün; sözlerini yumuşak seç.',
+     'Bağların sakin; küçük bir jest ilişkine renk katar.',
+     'Çekim ve yakınlık yüksek: bir buluşma ya da içten bir itiraf için ideal.'],
+  ];
+  const en = [
+    ['Opportunities knock softly today; don’t force it, one small step is enough.',
+     'The flow is balanced; weigh any offer and decide calmly.',
+     'Luck is on your side: send the application or message you’ve been delaying.'],
+    ['Your mind may be scattered; postpone big decisions and write a list.',
+     'Focus is moderate; tough work in the morning, routines in the afternoon.',
+     'Your mind is clear: today is ideal for learning, writing and planning.'],
+    ['Low energy; listen to your body, a light walk and early sleep help.',
+     'Balanced energy; a short but steady workout will refresh you.',
+     'High energy: finish the hard workout or task you’ve been putting off.'],
+    ['Feelings are sensitive; give yourself space and breathe before reacting.',
+     'Emotional balance is good; a short talk with someone close helps.',
+     'You feel at ease: a great day to show warmth to loved ones.'],
+    ['Misunderstandings are likely; choose your words gently.',
+     'Your bonds are calm; a small gesture adds colour.',
+     'Attraction and closeness are high: ideal for a date or a heartfelt word.'],
+  ];
+  return (L.en ? en : tr)[cat.clamp(0, 4)][band];
 }

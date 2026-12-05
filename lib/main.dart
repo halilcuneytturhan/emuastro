@@ -9,6 +9,7 @@ import 'screens/chat.dart';
 import 'screens/home.dart';
 import 'screens/onboarding.dart';
 import 'screens/intro.dart';
+import 'screens/daily_cards.dart';
 import 'services/notifications.dart';
 import 'screens/premium.dart';
 import 'services/backend.dart';
@@ -21,6 +22,10 @@ import 'widgets/surface.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (d) {
+    // ignore: avoid_print
+    print('FLUTTERERR ${d.exceptionAsString()}\n${d.stack.toString().split('\n').take(25).join('\n')}');
+  };
   await Grain.init();
   DateTime? fixedDay;
   if (kIsWeb) {
@@ -241,6 +246,21 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             right: 0,
             bottom: 0,
             child: EmuNavBar(selectedIndex: tab, onSelected: _select),
+          ),
+          // Günün kartları: kabuğun en üst katmanı
+          Positioned.fill(
+            child: ValueListenableBuilder<bool>(
+              valueListenable: dailyCardsOpen,
+              builder: (_, open, __) => IgnorePointer(
+                ignoring: !open,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 320),
+                  child: open
+                      ? const DailyCardsScreen(key: ValueKey('dc'))
+                      : const SizedBox.expand(key: ValueKey('none')),
+                ),
+              ),
+            ),
           ),
         ]),
       ),
