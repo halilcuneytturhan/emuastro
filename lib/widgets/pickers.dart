@@ -1,357 +1,314 @@
-import 'package:flutter/cupertino.dart';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n.dart';
-import '../theme.dart';
-import 'dots.dart';
 
-Widget _sheetHeader(BuildContext context, String title, VoidCallback onSave) =>
-    Padding(
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-      child: Row(children: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(tr('Vazgeç'),
-              style: TextStyle(
-                  fontFamily: 'Figtree', fontSize: 16, color: C.accent)),
-        ),
-        Expanded(
-            child: Text(title,
-                textAlign: TextAlign.center,
-                style: T.heading.copyWith(fontSize: 16))),
-        TextButton(
-          onPressed: onSave,
-          child: Text(tr('Kaydet'),
-              style: TextStyle(
-                  fontFamily: 'Figtree',
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: C.accent)),
-        ),
-      ]),
-    );
+// ====================================================================
+// EMU ortak tekerlekli seçiciler (EmuFit `EmufitWheelTimePicker` ile aynı
+// dil): koyu buzlu cam panel, solda kapat (✕), sağda onay (✓), ortada
+// başlık; iOS Alarm'daki gibi dikey tekerlekler, seçili satırın arkasında
+// yatay bant. Vurgu rengi EmuAstro moru.
+// ====================================================================
 
-Future<T?> _sheet<T>(BuildContext context, Widget child) =>
-    showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: C.page,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-      builder: (_) => child,
-    );
+const _accent = Color(0xFF9C7BFF);
+const _text = Color(0xFFF2F4F4);
+const _muted = Color(0xFFA9ADAD);
+const _extent = 46.0;
 
-/// iOS Alarm uygulamasındaki gibi: büyük rakamlı, sonsuz dönen saat ve
-/// dakika tekerlekleri, ortada yuvarlak seçim bandı.
-Future<TimeOfDay?> pickTime(BuildContext context,
-    {required TimeOfDay initial, String? title}) {
-  var h = initial.hour, m = initial.minute;
-  return _sheet<TimeOfDay>(
-    context,
-    StatefulBuilder(
-      builder: (ctx, setS) {
-        Widget wheel(int count, int value, ValueChanged<int> onChanged) =>
-            SizedBox(
-              width: 96,
-              child: CupertinoPicker(
-                looping: true,
-                itemExtent: 52,
-                magnification: 1.12,
-                squeeze: 1.05,
-                useMagnifier: true,
-                diameterRatio: 1.3,
-                selectionOverlay: const SizedBox.shrink(),
-                scrollController:
-                    FixedExtentScrollController(initialItem: value),
-                onSelectedItemChanged: (i) {
-                  HapticFeedback.selectionClick();
-                  onChanged(i % count);
-                },
-                children: [
-                  for (var i = 0; i < count; i++)
-                    Center(
-                      child: Text(i.toString().padLeft(2, '0'),
-                          style: TextStyle(
-                              fontFamily: 'InterTight',
-                              fontWeight: FontWeight.w300,
-                              fontSize: 38,
-                              fontFeatures: const [FontFeature.tabularFigures()],
-                              color: C.ink)),
-                    ),
-                ],
+Future<T?> _glassSheet<T>(BuildContext context, Widget child) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    barrierColor: const Color(0x59000000),
+    builder: (_) => ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: [0, .45],
+              colors: [Color(0xA6161616), Color(0xDB070707)],
+            ),
+            border: Border(top: BorderSide(color: Color(0x24FFFFFF), width: .8)),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 12, bottom: 6),
+                child: Container(
+                  width: 52,
+                  height: 3.5,
+                  decoration: BoxDecoration(
+                      color: const Color(0xE6FFFFFF), borderRadius: BorderRadius.circular(2)),
+                ),
               ),
-            );
-        return Column(mainAxisSize: MainAxisSize.min, children: [
-          const SizedBox(height: 10),
-          Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                  color: C.greyLight, borderRadius: BorderRadius.circular(2))),
-          _sheetHeader(ctx, title ?? tr('Doğum saati'),
-              () => Navigator.pop(ctx, TimeOfDay(hour: h, minute: m))),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 260,
-            child: Stack(alignment: Alignment.center, children: [
-              // seçim bandı
-              Container(
-                height: 56,
-                margin: const EdgeInsets.symmetric(horizontal: 40),
-                decoration: BoxDecoration(
-                    color: C.panel, borderRadius: BorderRadius.circular(16)),
-              ),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                wheel(24, h, (v) => h = v),
-                Text(':',
-                    style: TextStyle(
-                        fontFamily: 'InterTight',
-                        fontWeight: FontWeight.w300,
-                        fontSize: 38,
-                        color: C.ink)),
-                wheel(60, m, (v) => m = v),
-              ]),
+              Flexible(child: child),
             ]),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
-            child: Text(
-                tr('Doğum saatini bilmiyorsan 12:00 bırak; Ay ve Yükselen yaklaşık olur.'),
-                textAlign: TextAlign.center,
-                style: T.body.copyWith(fontSize: 12)),
-          ),
-        ]);
-      },
+        ),
+      ),
     ),
   );
 }
 
-/// Premium takvim: noktalı büyük tarih, ay/yıl gezintisi, yıl ızgarası,
-/// Türkçe/İngilizce gün ve ay adları.
-Future<DateTime?> pickDate(BuildContext context,
-    {required DateTime initial,
-    DateTime? first,
-    DateTime? last,
-    String? title}) {
-  return _sheet<DateTime>(
-      context,
-      _Calendar(
-          initial: initial,
-          first: first ?? DateTime(1900),
-          last: last ?? DateTime.now(),
-          title: title ?? tr('Doğum tarihi')));
-}
-
-class _Calendar extends StatefulWidget {
-  final DateTime initial, first, last;
-  final String title;
-  const _Calendar(
-      {required this.initial,
-      required this.first,
-      required this.last,
-      required this.title});
+/// EmuFit'teki yuvarlak gezinme düğmesi (✕ / ✓).
+class _NavButton extends StatelessWidget {
+  final bool confirm;
+  final VoidCallback onTap;
+  const _NavButton({required this.confirm, required this.onTap});
   @override
-  State<_Calendar> createState() => _CalendarState();
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: confirm ? tr('Kaydet') : tr('Vazgeç'),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: const Color(0xE6D9D9DC),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withValues(alpha: .38)),
+                ),
+                child: Icon(confirm ? Icons.check_rounded : Icons.close_rounded,
+                    color: const Color(0xFF1C1C1E), size: 22),
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
-class _CalendarState extends State<_Calendar> {
-  late DateTime sel = widget.initial;
-  late DateTime month = DateTime(sel.year, sel.month);
-  bool years = false;
+Widget _header(BuildContext context, String title, VoidCallback onConfirm) => Row(children: [
+      _NavButton(confirm: false, onTap: () => Navigator.of(context).pop()),
+      Expanded(
+        child: Text(title,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+                fontFamily: 'Figtree', color: _text, fontSize: 17, fontWeight: FontWeight.w700)),
+      ),
+      _NavButton(confirm: true, onTap: onConfirm),
+    ]);
 
-  bool _ok(DateTime d) =>
-      !d.isBefore(DateTime(widget.first.year, widget.first.month, widget.first.day)) &&
-      !d.isAfter(widget.last);
+/// Tek tekerlek. [labels] doluysa metin, değilse iki haneli sayı gösterir.
+/// [loop] ise sonsuz döner (saat/dakika).
+class _Wheel extends StatefulWidget {
+  final int count, value;
+  final double width;
+  final bool loop;
+  final String Function(int i) label;
+  final ValueChanged<int> onChanged;
+  const _Wheel(
+      {super.key,
+      required this.count,
+      required this.value,
+      required this.width,
+      required this.label,
+      required this.onChanged,
+      this.loop = false});
+  @override
+  State<_Wheel> createState() => _WheelState();
+}
 
-  void _shift(int k) {
-    final m = DateTime(month.year, month.month + k);
-    if (m.isBefore(DateTime(widget.first.year, widget.first.month)) ||
-        m.isAfter(DateTime(widget.last.year, widget.last.month))) {
-      return;
+class _WheelState extends State<_Wheel> {
+  // Sonsuz tekerlekte ortadan başlanır ki iki yöne de dönebilsin.
+  late final int _base = widget.loop ? widget.count * 500 : 0;
+  late final FixedExtentScrollController _c =
+      FixedExtentScrollController(initialItem: _base + widget.value);
+  late int _index = _base + widget.value;
+
+  @override
+  void didUpdateWidget(_Wheel old) {
+    super.didUpdateWidget(old);
+    // gün sayısı değişince (ör. 31 → 28) taşan seçimi geri çek
+    if (!widget.loop && widget.value != _index && widget.value < widget.count && _c.hasClients) {
+      _c.jumpToItem(widget.value);
+      _index = widget.value;
     }
-    HapticFeedback.selectionClick();
-    setState(() => month = m);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final dd = sel.day.toString().padLeft(2, '0');
-    final mm = sel.month.toString().padLeft(2, '0');
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      const SizedBox(height: 10),
-      Container(
-          width: 36,
-          height: 4,
-          decoration: BoxDecoration(
-              color: C.greyLight, borderRadius: BorderRadius.circular(2))),
-      _sheetHeader(context, widget.title, () => Navigator.pop(context, sel)),
-      // seçili tarih kartı
-      Container(
-        width: double.infinity,
-        margin: const EdgeInsets.fromLTRB(20, 10, 20, 14),
-        padding: const EdgeInsets.symmetric(vertical: 18),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF6C51A8), Color(0xFF3A2770)]),
-          boxShadow: [
-            BoxShadow(
-                color: const Color(0xFF6C51A8).withValues(alpha: .35),
-                blurRadius: 18,
-                offset: const Offset(0, 8))
-          ],
+    return SizedBox(
+      width: widget.width,
+      child: ListWheelScrollView.useDelegate(
+        controller: _c,
+        itemExtent: _extent,
+        physics: const FixedExtentScrollPhysics(),
+        diameterRatio: 2.2,
+        perspective: .002,
+        onSelectedItemChanged: (i) {
+          HapticFeedback.selectionClick();
+          setState(() => _index = i);
+          widget.onChanged(widget.loop ? i % widget.count : i);
+        },
+        childDelegate: ListWheelChildBuilderDelegate(
+          childCount: widget.loop ? widget.count * 1000 : widget.count,
+          builder: (context, i) {
+            final distance = (i - _index).abs();
+            final selected = distance == 0;
+            return Center(
+              child: AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 120),
+                style: TextStyle(
+                  fontFamily: 'Figtree',
+                  color: selected
+                      ? _text
+                      : _muted.withValues(alpha: switch (distance) { 1 => .75, 2 => .4, _ => .2 }),
+                  fontSize: selected ? 26 : 21,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+                child: Text(widget.label(widget.loop ? i % widget.count : i), maxLines: 1),
+              ),
+            );
+          },
         ),
-        child: Column(children: [
-          FittedBox(
-              fit: BoxFit.scaleDown,
-              child: DotText('$dd.$mm.${sel.year}', pitch: 5.2, glow: .4)),
-          const SizedBox(height: 8),
-          Text(dayName(sel.weekday),
-              style: const TextStyle(
-                  fontFamily: 'Figtree', color: Colors.white70, fontSize: 13)),
-        ]),
       ),
-      // ay / yıl başlığı
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Row(children: [
-          TextButton.icon(
-            onPressed: () => setState(() => years = !years),
-            icon: Icon(years ? Icons.expand_less_rounded : Icons.expand_more_rounded,
-                color: C.accent),
-            label: Text('${monthName(month.month)} ${month.year}',
-                style: T.heading.copyWith(fontSize: 16)),
-          ),
-          const Spacer(),
-          if (!years) ...[
-            IconButton(
-                onPressed: () => _shift(-1),
-                icon: Icon(Icons.chevron_left_rounded, color: C.accent)),
-            IconButton(
-                onPressed: () => _shift(1),
-                icon: Icon(Icons.chevron_right_rounded, color: C.accent)),
-          ],
-        ]),
-      ),
-      SizedBox(
-        height: 300,
-        child: years ? _yearGrid() : _monthGrid(),
-      ),
-      const SizedBox(height: 18),
-    ]);
+    );
   }
+}
 
-  Widget _yearGrid() {
-    final ys = [for (var y = widget.last.year; y >= widget.first.year; y--) y];
-    final ctl = ScrollController(
-        initialScrollOffset: ((ys.indexOf(month.year)) ~/ 4) * 52.0 - 104);
-    return GridView.builder(
-      controller: ctl,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 4, mainAxisExtent: 52),
-      itemCount: ys.length,
-      itemBuilder: (_, i) {
-        final y = ys[i];
-        final on = y == month.year;
-        return GestureDetector(
-          onTap: () => setState(() {
-            month = DateTime(y, month.month);
-            years = false;
-          }),
-          child: Container(
-            margin: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-                color: on ? C.accent : C.panel,
-                borderRadius: BorderRadius.circular(14)),
-            child: Center(
-                child: Text('$y',
-                    style: T.heading.copyWith(
-                        fontSize: 15, color: on ? Colors.white : C.ink))),
+Widget _wheels(BuildContext context, List<Widget> wheels) {
+  return MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.5,
+    child: SizedBox(
+      height: _extent * 5,
+      child: Stack(alignment: Alignment.center, children: [
+        Container(
+          height: _extent,
+          margin: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+              color: _accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(14)),
+        ),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: wheels),
+        ),
+      ]),
+    ),
+  );
+}
+
+String _two(int v) => '$v'.padLeft(2, '0');
+
+/// Saat seçici (EmuFit ile aynı): saat 00–23 | dakika 00–59.
+Future<TimeOfDay?> pickTime(BuildContext context,
+    {required TimeOfDay initial, String? title}) {
+  var h = initial.hour, m = initial.minute;
+  return _glassSheet<TimeOfDay>(
+    context,
+    Builder(
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            _header(ctx, title ?? tr('Doğum saati'),
+                () => Navigator.of(ctx).pop(TimeOfDay(hour: h, minute: m))),
+            const SizedBox(height: 8),
+            _wheels(ctx, [
+              _Wheel(count: 24, value: h, width: 96, loop: true, label: _two, onChanged: (v) => h = v),
+              const SizedBox(width: 20),
+              _Wheel(count: 60, value: m, width: 96, loop: true, label: _two, onChanged: (v) => m = v),
+            ]),
+            if (title == null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: Text(
+                  l('Doğum saatini bilmiyorsan 12:00 bırak; Ay ve Yükselen yaklaşık olur.', 'If you don\'t know your birth time, leave 12:00; Moon and Rising will be approximate.'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontFamily: 'Figtree', color: _muted, fontSize: 12)),
+            ),
+          ]),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Tarih seçici: aynı tekerlek dilinde gün | ay | yıl.
+Future<DateTime?> pickDate(BuildContext context,
+    {required DateTime initial, DateTime? first, DateTime? last, String? title}) {
+  final lo = first ?? DateTime(1900);
+  final hi = last ?? DateTime.now();
+  var d = initial.isBefore(lo) ? lo : (initial.isAfter(hi) ? hi : initial);
+  return _glassSheet<DateTime>(
+    context,
+    StatefulBuilder(
+      builder: (ctx, setS) {
+        final years = hi.year - lo.year + 1;
+        final days = DateTime(d.year, d.month + 1, 0).day;
+        DateTime clampD(int y, int mo, int day) {
+          final max = DateTime(y, mo + 1, 0).day;
+          var r = DateTime(y, mo, math.min(day, max));
+          if (r.isBefore(lo)) r = lo;
+          if (r.isAfter(hi)) r = hi;
+          return r;
+        }
+
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              _header(ctx, title ?? tr('Doğum tarihi'),
+                  () => Navigator.of(ctx).pop(DateTime(d.year, d.month, d.day))),
+              const SizedBox(height: 4),
+              Text(dayName(d.weekday),
+                  style: const TextStyle(fontFamily: 'Figtree', color: _muted, fontSize: 13)),
+              const SizedBox(height: 4),
+              _wheels(ctx, [
+                _Wheel(
+                    key: ValueKey('d$days'),
+                    count: days,
+                    value: d.day - 1,
+                    width: 64,
+                    label: (i) => _two(i + 1),
+                    onChanged: (v) => setS(() => d = clampD(d.year, d.month, v + 1))),
+                const SizedBox(width: 6),
+                _Wheel(
+                    count: 12,
+                    value: d.month - 1,
+                    width: 136,
+                    label: (i) => monthName(i + 1),
+                    onChanged: (v) => setS(() => d = clampD(d.year, v + 1, d.day))),
+                const SizedBox(width: 6),
+                _Wheel(
+                    count: years,
+                    value: d.year - lo.year,
+                    width: 88,
+                    label: (i) => '${lo.year + i}',
+                    onChanged: (v) => setS(() => d = clampD(lo.year + v, d.month, d.day))),
+              ]),
+            ]),
           ),
         );
       },
-    );
-  }
-
-  Widget _monthGrid() {
-    final firstDay = DateTime(month.year, month.month, 1);
-    final days = DateTime(month.year, month.month + 1, 0).day;
-    final lead = firstDay.weekday - 1;
-    final today = DateTime.now();
-    return GestureDetector(
-      onHorizontalDragEnd: (d) {
-        final v = d.primaryVelocity ?? 0;
-        if (v.abs() > 80) _shift(v < 0 ? 1 : -1);
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Column(children: [
-          Row(children: [
-            for (var i = 1; i <= 7; i++)
-              Expanded(
-                child: Center(
-                  child: Text(dayShort(i).substring(0, L.en ? 2 : 3),
-                      style: T.body.copyWith(
-                          fontSize: 12, fontWeight: FontWeight.w700)),
-                ),
-              ),
-          ]),
-          const SizedBox(height: 6),
-          Expanded(
-            child: GridView.builder(
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 7, mainAxisExtent: 44),
-              itemCount: lead + days,
-              itemBuilder: (_, i) {
-                if (i < lead) return const SizedBox.shrink();
-                final d = DateTime(month.year, month.month, i - lead + 1);
-                final ok = _ok(d);
-                final on = d.year == sel.year && d.month == sel.month && d.day == sel.day;
-                final isToday = d.year == today.year && d.month == today.month && d.day == today.day;
-                return GestureDetector(
-                  onTap: ok
-                      ? () {
-                          HapticFeedback.selectionClick();
-                          setState(() => sel = d);
-                        }
-                      : null,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    margin: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: on
-                          ? const LinearGradient(
-                              colors: [Color(0xFF9C7BFF), Color(0xFF5B3BD6)])
-                          : null,
-                      border: isToday && !on
-                          ? Border.all(color: C.accent, width: 1.2)
-                          : null,
-                    ),
-                    child: Center(
-                      child: Text('${d.day}',
-                          style: T.heading.copyWith(
-                              fontSize: 15,
-                              fontWeight: on ? FontWeight.w800 : FontWeight.w500,
-                              color: on
-                                  ? Colors.white
-                                  : ok
-                                      ? C.ink
-                                      : C.greyLight)),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ]),
-      ),
-    );
-  }
+    ),
+  );
 }

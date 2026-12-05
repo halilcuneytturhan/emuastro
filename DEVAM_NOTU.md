@@ -184,3 +184,7 @@ Kullanıcı kararı: tüm yeni özellikler şimdilik herkese açık; Premium bir
 
 - EmuAstro 1.0 App Store'da onaylandı ve yayına alındı (ikinci gönderimde, ekran kaydı + 6 maddelik not + Resolution Center cevabı ile).
 - Sıradaki (1.1): Premium (RevenueCat + sunucuda premium_until), hediye kodu kararı, Android imza + Play Store. Çin anakarası kapalı tutulmalı (AIGC/güvenlik belgesi gerekir).
+
+## Saat/tarih seçiciler EmuFit gibi (05.12.2026)
+- `lib/widgets/pickers.dart` yeniden yazıldı: EmuFit `EmufitWheelTimePicker` dili — koyu buzlu cam panel, ✕/✓ yuvarlak düğmeler, ortalanmış başlık, ListWheel tekerlekler + mor bant.
+- `pickTime`: saat|dakika sonsuz tekerlek. `pickDate`: gün|ay adı|yıl tekerlekleri (gün sayısı aya göre). İmzalar aynı, çağrı yerleri değişmedi.
