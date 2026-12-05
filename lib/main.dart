@@ -184,6 +184,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Günün kartları desteye eklenince Ana Sayfa'ya geç.
+    deckArrival.addListener(() {
+      if (mounted) setState(() => tab = 0);
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final m = app.rewardMessage;
       if (m != null && mounted) {

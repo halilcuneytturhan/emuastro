@@ -19,6 +19,10 @@ import '../widgets/surface.dart';
 /// gösterir; ayrı bir rota açılmaz.
 final dailyCardsOpen = ValueNotifier<bool>(false);
 
+/// "Destene ekle" basılınca artar; Ana Sayfa'ya geçilir ve deste
+/// kartların süzülerek gelişini oynatır.
+final deckArrival = ValueNotifier<int>(0);
+
 Future<void> openDailyCards(BuildContext context) async {
   dailyCardsOpen.value = true;
   while (dailyCardsOpen.value) {
@@ -94,7 +98,10 @@ class _DailyCardsScreenState extends State<DailyCardsScreen>
       gathering = true;
     });
     await Future.delayed(const Duration(milliseconds: 520));
-    if (mounted) dailyCardsOpen.value = false;
+    if (mounted) {
+      dailyCardsOpen.value = false;
+      deckArrival.value++;
+    }
   }
 
   void _skip() {

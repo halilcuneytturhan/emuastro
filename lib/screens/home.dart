@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n.dart';
 
@@ -460,7 +461,7 @@ class _Performance extends StatefulWidget {
 
 
 /// Kart destesi: ön kart parmağı izler, bırakınca yumuşakça uçar ya da geri döner.
-mixin _SwipeDeck<W extends StatefulWidget> on State<W>, SingleTickerProviderStateMixin<W> {
+mixin _SwipeDeck<W extends StatefulWidget> on State<W>, TickerProviderStateMixin<W> {
   double dx = 0;
   late final AnimationController _fly = AnimationController(vsync: this);
   void Function()? _flyListener;
@@ -503,9 +504,64 @@ mixin _SwipeDeck<W extends StatefulWidget> on State<W>, SingleTickerProviderStat
 }
 
 class _PerformanceState extends State<_Performance>
-    with SingleTickerProviderStateMixin, _SwipeDeck {
+    with TickerProviderStateMixin, _SwipeDeck {
   int front = 0;
   static const _pals = [Pal.gold, Pal.navy, Pal.deepGreen, Pal.onyx, Pal.red];
+
+  // Günün kartları desteye eklenince kartlar yukarıdan süzülerek gelir.
+  final _deckKey = GlobalKey();
+  late final AnimationController _arrive = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1500), value: 1);
+
+  @override
+  void initState() {
+    super.initState();
+    deckArrival.addListener(_onArrival);
+  }
+
+  Future<void> _onArrival() async {
+    // Ana sayfa sekmesine geçilmesini bekle, desteye kaydır, sonra oynat.
+    _arrive.value = 0;
+    setState(() => front = 0);
+    await Future.delayed(const Duration(milliseconds: 120));
+    final ctx = _deckKey.currentContext;
+    if (ctx != null && ctx.mounted) {
+      await Scrollable.ensureVisible(ctx,
+          alignment: .35,
+          duration: const Duration(milliseconds: 520),
+          curve: Curves.easeOutCubic);
+    }
+    if (!mounted) return;
+    HapticFeedback.mediumImpact();
+    await _arrive.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    deckArrival.removeListener(_onArrival);
+    _arrive.dispose();
+    super.dispose();
+  }
+
+  /// k: kartın destedeki görsel sırası (0 en arka, 2 en ön). Arkadakiler
+  /// önce gelir; her kart yukarıdan, hafif dönerek süzülüp yerine oturur.
+  Widget _arrival(int k, Widget child) => AnimatedBuilder(
+        animation: _arrive,
+        child: child,
+        builder: (_, c) {
+          final start = k * .2;
+          final t = ((_arrive.value - start) / .6).clamp(0.0, 1.0);
+          if (t >= 1) return c!;
+          final e = Curves.easeOutBack.transform(t);
+          return Opacity(
+            opacity: (t * 2.5).clamp(0.0, 1.0),
+            child: Transform.translate(
+              offset: Offset((1 - e) * (k.isEven ? 90 : -90), -(1 - e) * 520),
+              child: Transform.rotate(angle: (1 - e) * (k.isEven ? .35 : -.35), child: c),
+            ),
+          );
+        },
+      );
   int get n => scoreCats.length;
   List<(String, int, String, Pal)> get cards => [
         for (var c = 0; c < n; c++)
@@ -553,6 +609,7 @@ class _PerformanceState extends State<_Performance>
       ])),
       const SizedBox(height: 34),
       SizedBox(
+        key: _deckKey,
         height: ch + 14,
         child: GestureDetector(
           onHorizontalDragUpdate: deckUpdate,
@@ -570,7 +627,7 @@ class _PerformanceState extends State<_Performance>
                     (i == front ? 0 : (i == (front + n - 1) % n ? 37 : -29)),
                 width: cw,
                 height: ch,
-                child: (i == front ? deckFront : (Widget c) => c)(AnimatedRotation(
+                child: _arrival(order.indexOf(i), (i == front ? deckFront : (Widget c) => c)(AnimatedRotation(
                   duration: const Duration(milliseconds: 380),
                   turns: i == front
                       ? 0
@@ -583,7 +640,7 @@ class _PerformanceState extends State<_Performance>
                     text: '${cards[i].$1}: %${cards[i].$2} ${cards[i].$3}',
                     child: _PerfCard(
                       data: cards[i], isFront: i == front, cw: cw))),
-                )),
+                ))),
               ),
           ]),
         ),
@@ -764,7 +821,7 @@ class _MoveFolders extends StatefulWidget {
 }
 
 class _MoveFoldersState extends State<_MoveFolders>
-    with SingleTickerProviderStateMixin, _SwipeDeck {
+    with TickerProviderStateMixin, _SwipeDeck {
   int active = 0;
   static const pals = [Pal.green, Pal.ochre, Pal.red, Pal.onyx];
   static const _tabStarts = [0.0, 34.0, 92.0, 142.0];
