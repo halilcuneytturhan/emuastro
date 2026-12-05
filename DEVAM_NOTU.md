@@ -108,8 +108,8 @@ Bu değişikliklerin hiçbiri commit/push edilmedi.
 - **Kartlar basılabilir:** `Pressable` (basınca küçülme + titreşim) ve `showCardSheet` (`lib/widgets/common.dart`). Uzak dur kartı,
   ritim destesi (öndeki → detay, arkadaki → öne), pusula dosyaları, yıldız kardeşleri, Ay kartı, haftalık sütunlar, koleksiyon rozetleri,
   doğum kaydı.
-- **Renkler tek aile (mor tonları):** `lib/theme.dart` Pal değerleri lavanta/orkide/mürdüm/indigo/leylak; kutu da mor tonlarında.
-- **Kutu açılınca** öneri kartı artık kutunun üstünde ayrılmış alanda, metin tam görünüyor (başlığın üstüne taşmıyor), "Tüm öneriler".
+- Renkler önce tek aileye (mor) çevrildi, kullanıcı beğenmedi → **eski renklere geri dönüldü** (kırmızı, altın, yeşil, mavi kartlar; pembe kutu).
+- **Kutu açılınca** kapak açılır, öneri kartı kutunun İÇİNDEN yükselir (alt kısmı ön yüzün arkasında); üstte yer ayrılır, başlığa taşmaz; karta dokununca tüm öneriler.
 - Sürüm `1.1.0` (build numarası Codemagic `$BUILD_NUMBER`). Kullanıcı verisi anahtarları değişmedi (güncellemede veri korunur).
 - Uzak daldaki 3. oturum işleriyle birleştirildi (kPaidFeatures=false, Gemini sohbet, App Review düzeltmeleri korundu).
 

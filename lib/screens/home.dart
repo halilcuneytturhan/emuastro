@@ -489,9 +489,9 @@ class _PerformanceState extends State<_Performance>
           width: 51,
           height: 29,
           decoration: BoxDecoration(
-            color: const Color(0xFFF1EBFF),
+            color: const Color(0xFFFFF0E6),
             borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: const Color(0xFFD7C8F7), width: .8),
+            border: Border.all(color: const Color(0xFFF5C9A8), width: .8),
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Container(
@@ -501,7 +501,7 @@ class _PerformanceState extends State<_Performance>
                   gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0xFFB79CF0), Color(0xFF7B5AE6)])),
+                      colors: [Color(0xFFF7B07A), Color(0xFFF58C8C)])),
             ),
             const SizedBox(width: 8),
             Text('${app.streak}',

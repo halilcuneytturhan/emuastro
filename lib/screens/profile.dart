@@ -492,47 +492,10 @@ class _GiftBoxState extends State<_GiftBox> with SingleTickerProviderStateMixin 
         }
       },
       child: Column(children: [
-        // açılınca kutudan yükselen öneri kartı: başlığın üstüne taşmaz,
-        // metin tam görünür.
-        SizeTransition(
-          sizeFactor: CurvedAnimation(parent: ac, curve: Curves.easeOutCubic),
-          axisAlignment: 1,
-          child: FadeTransition(
-            opacity: ac,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(kSide + 12, 0, kSide + 12, 14),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-                decoration: BoxDecoration(
-                  color: C.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: C.line),
-                  boxShadow: [
-                    BoxShadow(
-                        color: const Color(0xFF7B5AE6).withValues(alpha: .18),
-                        blurRadius: 22,
-                        offset: const Offset(0, 8))
-                  ],
-                ),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(upper(tr('Bugünün önerisi')),
-                      style: T.sectionLabel),
-                  const SizedBox(height: 8),
-                  Text(app.boxTips[0],
-                      style: T.body.copyWith(color: C.ink, fontSize: 14, height: 1.45)),
-                  const SizedBox(height: 10),
-                  GestureDetector(
-                    onTap: () => showInfo(context, tr('Bugünün önerileri'),
-                        app.boxTips.map((t) => '• $t').join('\n\n')),
-                    child: Text(l('Tüm öneriler (${app.boxTips.length})', 'All tips (${app.boxTips.length})'),
-                        style: T.body.copyWith(
-                            color: C.accent, fontWeight: FontWeight.w800, fontSize: 13)),
-                  ),
-                ]),
-              ),
-            ),
-          ),
+        AnimatedBuilder(
+          animation: ac,
+          builder: (_, child) => SizedBox(
+              height: 200 * Curves.easeOutCubic.transform(ac.value)),
         ),
         SizedBox(
           width: 205,
@@ -540,6 +503,52 @@ class _GiftBoxState extends State<_GiftBox> with SingleTickerProviderStateMixin 
           child: AnimatedBuilder(
             animation: ac,
             builder: (_, __) => Stack(clipBehavior: Clip.none, children: [
+              // kutunun içinden yükselen öneri kartı (alt kısmı ön yüzün
+              // arkasında kalır, böylece gerçekten kutudan çıkıyor görünür)
+              Positioned(
+                left: 6,
+                width: 156,
+                top: 40 - 236 * Curves.easeOutCubic.transform(ac.value),
+                height: 222,
+                child: Opacity(
+                  opacity: (ac.value * 3).clamp(0, 1),
+                  child: GestureDetector(
+                    onTap: () => showInfo(context, tr('Bugünün önerileri'),
+                        app.boxTips.map((t) => '• $t').join('\n\n')),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                      decoration: BoxDecoration(
+                        color: C.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                              color: Colors.black.withValues(alpha: .14),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6))
+                        ],
+                      ),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(upper(tr('Bugünün önerisi')),
+                                style: T.sectionLabel.copyWith(fontSize: 8.6)),
+                            const SizedBox(height: 6),
+                            Expanded(
+                              child: Text(app.boxTips[0],
+                                  overflow: TextOverflow.fade,
+                                  style: T.body.copyWith(
+                                      color: C.ink, fontSize: 12, height: 1.38)),
+                            ),
+                            Text(l('Tümü (${app.boxTips.length}) ›', 'All (${app.boxTips.length}) ›'),
+                                style: T.body.copyWith(
+                                    color: C.accent,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 11)),
+                          ]),
+                    ),
+                  ),
+                ),
+              ),
               // zemine dağılan pembe gölge
               Positioned(
                 left: 10,
@@ -551,7 +560,7 @@ class _GiftBoxState extends State<_GiftBox> with SingleTickerProviderStateMixin 
                     borderRadius: BorderRadius.circular(100),
                     boxShadow: [
                       BoxShadow(
-                          color: const Color(0xFFB79CF0).withValues(alpha: .55),
+                          color: const Color(0xFFFF8CC8).withValues(alpha: .55),
                           blurRadius: 34,
                           spreadRadius: 4),
                     ],
@@ -637,9 +646,9 @@ class _BoxPainter extends CustomPainter {
           ..shader = const LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFFC39BF2), Color(0xFFB088EC), Color(0xFF9670DA)])
+                  colors: [Color(0xFFFF7BC4), Color(0xFFFD6CBB), Color(0xFFE85AA8)])
               .createShader(right.getBounds()));
-    canvas.drawPath(top, Paint()..color = const Color(0xFFCBA8F5));
+    canvas.drawPath(top, Paint()..color = const Color(0xFFF07BB8));
     final fr0 = front.getBounds();
     canvas.save();
     canvas.clipPath(front);
@@ -649,7 +658,7 @@ class _BoxPainter extends CustomPainter {
           ..shader = const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFF5B3A92), Color(0xFF9C86C8), Color(0xFF7E68AE), Color(0xFF3E2670)],
+                  colors: [Color(0xFF8E3561), Color(0xFFB97B94), Color(0xFF99687D), Color(0xFF6B2347)],
                   stops: [0, .45, .62, 1])
               .createShader(fr0));
     // sedef ışığı
@@ -658,8 +667,8 @@ class _BoxPainter extends CustomPainter {
         fr0.width * .7,
         Paint()
           ..shader = RadialGradient(colors: [
-            const Color(0xFFE2D4FA).withValues(alpha: .45),
-            const Color(0xFFE2D4FA).withValues(alpha: 0)
+            const Color(0xFFF2C6DA).withValues(alpha: .45),
+            const Color(0xFFF2C6DA).withValues(alpha: 0)
           ]).createShader(Rect.fromCircle(
               center: Offset(fr0.width * .62, fr0.height * .48),
               radius: fr0.width * .7)));
@@ -689,7 +698,7 @@ class _BoxPainter extends CustomPainter {
           ..shader = const LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF3F2470), Color(0xFF4B2C82)])
+                  colors: [Color(0xFF7E1F50), Color(0xFF8A2A5C)])
               .createShader(lid.getBounds()));
     canvas.restore();
   }
