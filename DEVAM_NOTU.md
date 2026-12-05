@@ -133,6 +133,27 @@ Bu değişikliklerin hiçbiri commit/push edilmedi.
 - Sonra kullanıcı isteğiyle taş renkleri: kırmızılar **bordo**, yeşiller **zümrüt**, yeni **oniks** (siyah inci) paleti; altın ve safir (navy) kaldı.
   Günün kartları/ritim destesi: altın, safir, zümrüt, oniks, bordo. Pusula: zümrüt, altın, bordo, oniks.
 
+## 5 Aralık 2026 (devam) — v1.1 özellik paketi (Premium kilidi KAPALI, yolu hazır)
+
+Kullanıcı kararı: tüm yeni özellikler şimdilik herkese açık; Premium bir sonraki güncellemede.
+- **Premium yolu:** `lib/data/sample.dart` → `enum PremiumFeature` + `app.can(feature)` (kPaidFeatures=false iken hep true).
+  Girişler zaten `app.can(...)` ile korunuyor; false dönerse `openPremium`. Önerilen Premium listesi: tam rapor, uygun gün, 12 ay,
+  ayrıntılı uyum, PDF, saatlik plan, ay ritüelleri, retro rehberi, partnerle günlük uyum, haftalık bülten, doğum saati, kart sırtı temaları.
+  Sohbet önerisi: ücretsiz 3 / Premium 20 (karar bekleniyor). Satın alma: RevenueCat + webhook → `premium_until`; hediye yerine Apple Offer Codes.
+- **Yeni motor** `lib/astro/extra.dart`: gezegen saatleri + gün doğumu/batımı (`hourlyPlan`), ay döngüleri (`lunations`, `lunationRitual`),
+  retro dönemleri (`retroPeriods`, `retroAdvice`, `ongoing`), partnerle günlük uyum (`partnerToday`), haftalık özet (`weekly`),
+  doğum saati düzeltici (`rectifyQuestions`, `rectify`), davet kodu (`inviteCode`/`decodeInvite`, "EA-…" base64url).
+- **Yeni ekranlar** `lib/screens/sky_tools.dart`: Saat saat günün, Ay takvimi ve ritüeller, Retro rehberi, Haftalık bülten, Doğum saatini bul.
+  Profil > Araçlar'da 9 bant; Ana Sayfa'da haftalık şeridin altında "Saat saat bugün" ve "Haftalık bülten" düğmeleri.
+- İlişki raporunda **"Bugün aranız"** kartı (her gün yenilenir).
+- **Bildirimler:** pazartesi 09:30 haftalık bülten, dolunay/yeniay akşamı 20:00 ritüel, retrodan 2 gün önce 10:00 (+ eskiler).
+- **Kart sırtı temaları:** Gece, Zümrüt, Oniks, Bordo (Ayarlar > Kart sırtı; `app.cardBack`).
+- **Seri ödülleri:** 7'nin katları + 30 ve 100 gün özel rozet.
+- **Davet kodu:** Hızlı uyum testi > "Kodumu paylaş / Kod gir" (doğum saati ve yeriyle tam uyum).
+- **Hikâyede paylaş:** Günün kartlarında açık kart yıldızlı arka planla dikey görsel olarak paylaşılır.
+- Testler: `test/extra_test.dart` (saatlik plan, 24 Kasım İkizler dolunayı, retro sırası, davet kodu, doğum saati) — toplam 13 test geçiyor.
+- Yapılmayan: ana ekran widget'ı (yerel iOS/Android kodu; cihazda test gerekir).
+
 ## Yapılacaklar (sırayla)
 
 1. ~~GEMINI_API_KEY~~ ✅ tamam. Eski `ANTHROPIC_API_KEY` sırrı silinebilir.

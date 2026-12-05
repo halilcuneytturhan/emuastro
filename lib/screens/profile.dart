@@ -18,6 +18,7 @@ import 'friends.dart' show birthForm;
 import 'premium.dart';
 import 'settings.dart';
 import 'tools.dart';
+import 'sky_tools.dart';
 
 class ProfileScreen extends StatefulWidget {
   final ScrollController controller;
@@ -281,11 +282,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 23),
           _p(Text(tr('Araçlar'), style: T.monoTitle)),
           const SizedBox(height: 16),
-          for (final (pal, sp, k, t, sub, page) in [
-            (Pal.purpleBand, 'star', kPaidFeatures ? 'PREMIUM' : tr('PLANLA'), tr('Uygun gün bulucu'), tr('İş, buluşma, taşınma için en iyi günler'), const GoodDayFinder() as Widget),
-            (Pal.amber, 'saturn', kPaidFeatures ? 'PREMIUM' : tr('ÖNGÖRÜ'), tr('Önümüzdeki 12 ay'), tr('Büyük gezegenlerin haritana etkisi'), const YearForecast() as Widget),
-            (Pal.rose, 'venus', kPaidFeatures ? tr('ÜCRETSİZ') : tr('UYUM'), tr('Hızlı uyum testi'), tr('Doğum tarihiyle uyumunu gör, paylaş'), const QuickMatch() as Widget),
-            (Pal.navy, 'moon', tr('PAYLAŞ'), tr('Yılın özeti'), tr('Senin yılın tek kartta'), const YearSummary() as Widget),
+          for (final (pal, sp, k, t, sub, page, feat) in [
+            (Pal.gold, 'gold', l('BUGÜN', 'TODAY'), l('Saat saat günün', 'Your day hour by hour'), l('Hangi saat ne için güçlü?', 'Which hour is strong for what?'), const HourlyPlanScreen() as Widget, PremiumFeature.hourlyPlan),
+            (Pal.purpleBand, 'star', kPaidFeatures ? 'PREMIUM' : tr('PLANLA'), tr('Uygun gün bulucu'), tr('İş, buluşma, taşınma için en iyi günler'), const GoodDayFinder() as Widget, PremiumFeature.bestDays),
+            (Pal.purple, 'moon', l('HAFTA', 'WEEK'), l('Haftalık bülten', 'Weekly bulletin'), l('Haftanın teması ve en iyi günleri', 'Theme and best days of the week'), const WeeklyScreen() as Widget, PremiumFeature.weeklyBulletin),
+            (Pal.navy, 'moonSmall', l('AY', 'MOON'), l('Ay takvimi ve ritüeller', 'Moon calendar & rituals'), l('Dolunay ve yeniayda sana özel niyetler', 'Personal intentions for Full & New Moons'), const MoonCalendarScreen() as Widget, PremiumFeature.moonRituals),
+            (Pal.red, 'mercury', l('RETRO', 'RETRO'), l('Retro rehberi', 'Retrograde guide'), l('12 ayın retroları ve haritana etkisi', 'Next 12 months of retrogrades for you'), const RetroGuideScreen() as Widget, PremiumFeature.retroGuide),
+            (Pal.amber, 'saturn', kPaidFeatures ? 'PREMIUM' : tr('ÖNGÖRÜ'), tr('Önümüzdeki 12 ay'), tr('Büyük gezegenlerin haritana etkisi'), const YearForecast() as Widget, PremiumFeature.yearAhead),
+            (Pal.rose, 'venus', kPaidFeatures ? tr('ÜCRETSİZ') : tr('UYUM'), tr('Hızlı uyum testi'), tr('Doğum tarihiyle uyumunu gör, paylaş'), const QuickMatch() as Widget, null),
+            (Pal.green, 'blue', l('SAAT', 'TIME'), l('Doğum saatini bul', 'Find your birth time'), l('Saatini bilmiyorsan yükselenini tahmin et', 'Estimate your Rising if you don’t know the time'), const RectifyScreen() as Widget, PremiumFeature.rectify),
+            (Pal.navy, 'moon', tr('PAYLAŞ'), tr('Yılın özeti'), tr('Senin yılın tek kartta'), const YearSummary() as Widget, null),
           ]) ...[
             _p(_NavBand(
                 pal: pal,
@@ -293,8 +299,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 kicker: k,
                 title: t,
                 sub: sub,
-                onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => page)))),
+                onTap: () => feat != null && !app.can(feat)
+                    ? openPremium(context)
+                    : Navigator.of(context)
+                        .push(MaterialPageRoute(builder: (_) => page)))),
             const SizedBox(height: 14),
           ],
           const SizedBox(height: 9),

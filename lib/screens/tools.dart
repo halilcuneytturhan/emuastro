@@ -14,6 +14,8 @@ import '../widgets/share_card.dart';
 import '../widgets/surface.dart';
 import 'friends.dart' show fmtDate;
 import 'premium.dart';
+import 'package:share_plus/share_plus.dart';
+import '../astro/extra.dart' show inviteCode, decodeInvite;
 
 List<String> get _days => [for (var i = 1; i <= 7; i++) dayName(i)];
 List<String> get _months => [for (var i = 1; i <= 12; i++) monthName(i)];
@@ -239,7 +241,7 @@ class _QuickMatchState extends State<QuickMatch> {
 
   @override
   Widget build(BuildContext context) {
-    return _scaffold(context, tr('ÜCRETSİZ'), tr('Hızlı uyum testi'), [
+    return _scaffold(context, kPaidFeatures ? tr('ÜCRETSİZ') : tr('UYUM'), tr('Hızlı uyum testi'), [
       Text(tr('Yalnızca doğum tarihiyle iki harita arasındaki uyumu gör, sonucu paylaş.'),
           style: T.body),
       const SizedBox(height: 16),
@@ -257,10 +259,67 @@ class _QuickMatchState extends State<QuickMatch> {
           }
         },
       ),
+      const SizedBox(height: 8),
+      // davet kodu: doğum bilgisini kodlar; arkadaş uygulamada girince
+      // ikinizin uyumu saatli ve yerli tam haritayla hesaplanır
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: C.panel, borderRadius: BorderRadius.circular(18)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(l('Davet kodu ile tam uyum', 'Full match with an invite code'), style: T.heading.copyWith(fontSize: 14)),
+          const SizedBox(height: 4),
+          Text(l('Kodunu arkadaşına gönder; o da uygulamada girince doğum saati ve yeriyle tam uyumunuzu görür.',
+                  'Send your code; when your friend enters it in the app you both see a full match with birth time and place.'),
+              style: T.body.copyWith(fontSize: 12.5)),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+              child: TextButton.icon(
+                onPressed: () => SharePlus.instance.share(ShareParams(
+                    text: l('EmuAstro’da uyumumuza bak! Uygulamada İlişkiler > Hızlı uyum testi > “Kod gir” bölümüne şu kodu yaz: ${inviteCode(BirthData(app.profile.name, app.profile.local, app.profile.place))}',
+                        'Check our match on EmuAstro! In the app go to Quick match test > “Enter code” and type: ${inviteCode(BirthData(app.profile.name, app.profile.local, app.profile.place))}'))),
+                icon: Icon(Icons.ios_share_rounded, color: C.accent, size: 18),
+                label: Text(l('Kodumu paylaş', 'Share my code'),
+                    style: TextStyle(fontFamily: 'Figtree', color: C.accent, fontWeight: FontWeight.w800)),
+              ),
+            ),
+            Expanded(
+              child: TextButton.icon(
+                onPressed: () async {
+                  final c = TextEditingController();
+                  final code = await showDialog<String>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                            title: Text(l('Davet kodu', 'Invite code')),
+                            content: TextField(controller: c, decoration: const InputDecoration(hintText: 'EA-…')),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Vazgeç'))),
+                              TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(tr('Kullan'))),
+                            ],
+                          ));
+                  if (code == null) return;
+                  final b = decodeInvite(code);
+                  if (b == null) {
+                    if (context.mounted) showInfo(context, l('Kod geçersiz', 'Invalid code'), l('Kodu eksiksiz yapıştırdığından emin ol.', 'Make sure you pasted the whole code.'));
+                    return;
+                  }
+                  other = Chart.of(b);
+                  name.text = b.name;
+                  setState(() => result = synastry(app.chart, other!));
+                },
+                icon: Icon(Icons.qr_code_rounded, color: C.accent, size: 18),
+                label: Text(l('Kod gir', 'Enter code'),
+                    style: TextStyle(fontFamily: 'Figtree', color: C.accent, fontWeight: FontWeight.w800)),
+              ),
+            ),
+          ]),
+        ]),
+      ),
       const SizedBox(height: 16),
       if (result != null)
         ShareCard(
-          text: '${app.profile.name} & ${other!.data.name}: uyumumuz %${result!.$1}! Seninkini EmuAstro’da test et.',
+          text: l('${app.profile.name} & ${other!.data.name}: uyumumuz %${result!.$1}! Seninkini EmuAstro’da test et.',
+              '${app.profile.name} & ${other!.data.name}: our match is ${result!.$1}%! Test yours on EmuAstro.'),
           child: Pearl(
             pal: Pal.rose,
             radius: 26,

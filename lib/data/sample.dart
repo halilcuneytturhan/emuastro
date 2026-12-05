@@ -21,6 +21,23 @@ export '../astro/interpret.dart'
 const kPaidFeatures = false;
 const kFreeDailyQuestions = 3;
 
+/// Bir sonraki güncellemede Premium'a alınacak özellikler. Şimdilik
+/// [kPaidFeatures] false olduğu için hepsi herkese açık; açıldığında
+/// [AppData.can] tek kontrol noktasıdır (satın alma ekranına yönlendirme
+/// çağıran tarafta yapılır).
+enum PremiumFeature {
+  fullReport, bestDays, yearAhead, deepSynastry, pdf, hourlyPlan,
+  moonRituals, retroGuide, partnerDaily, weeklyBulletin, rectify, cardThemes,
+}
+
+/// Kart sırtı temaları: (anahtar, ad, üst renk, alt renk, süs rengi)
+const cardBackThemes = [
+  ('classic', 'Gece', 0xFF2E2358, 0xFF120E28, 0xFFE2C27F),
+  ('emerald', 'Zümrüt', 0xFF0F5A40, 0xFF052A1E, 0xFFE2C27F),
+  ('onyx', 'Oniks', 0xFF2A262E, 0xFF09080B, 0xFFD9D2E6),
+  ('burgundy', 'Bordo', 0xFF5E1424, 0xFF24060D, 0xFFF0C9A0),
+];
+
 class Twin {
   final int pct;
   final String name, job, common, pal;
@@ -97,6 +114,15 @@ class AppData extends ChangeNotifier {
 
   bool onboarded = false;
   String themeMode = 'system';
+  String cardBack = 'classic';
+  void setCardBack(String k) {
+    cardBack = k;
+    _prefs?.setString('cardBack', k);
+    notifyListeners();
+  }
+
+  /// Premium kilidi: kapalıyken her şey açık.
+  bool can(PremiumFeature f) => !kPaidFeatures || premium;
   String lang = 'system';
   void setLang(String v) {
     lang = v;
@@ -186,6 +212,7 @@ class AppData extends ChangeNotifier {
     final p = _prefs!;
     onboarded = p.getBool('onboarded') ?? false;
     themeMode = p.getString('theme') ?? 'system';
+    cardBack = p.getString('cardBack') ?? 'classic';
     lang = p.getString('lang') ?? 'system';
     if (kIsWeb && Uri.base.queryParameters['lang'] != null) {
       lang = Uri.base.queryParameters['lang']!;
@@ -236,9 +263,13 @@ class AppData extends ChangeNotifier {
       await p.setString('lastOpen', tk);
       await p.setInt('streak', streak);
       // Seri ödülü: her 7 günde bir 1 günlük Premium + rozet
-      if (streak % 7 == 0 && !kPaidFeatures) {
+      if ([30, 100].contains(streak)) {
         badges.add('streak-$streak');
-        rewardMessage = '$streak gün üst üste geldin! Seri rozetini kazandın.';
+        rewardMessage = l('$streak gün üst üste! Özel seri rozetini kazandın; ${streak == 100 ? 'efsane' : 'altın'} rozet koleksiyonunda.',
+            '$streak days in a row! You earned a special streak badge.');
+      } else if (streak % 7 == 0 && !kPaidFeatures) {
+        badges.add('streak-$streak');
+        rewardMessage = l('$streak gün üst üste geldin! Seri rozetini kazandın.', '$streak days in a row! You earned a streak badge.');
       } else if (streak % 7 == 0) {
         final until = DateTime.now().add(const Duration(days: 1));
         if (trialUntil == null || trialUntil!.isBefore(until)) trialUntil = until;

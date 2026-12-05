@@ -13,6 +13,7 @@ import '../widgets/common.dart';
 import '../widgets/dots.dart';
 import '../widgets/surface.dart';
 import 'premium.dart';
+import '../astro/extra.dart' show partnerToday;
 import '../widgets/place_picker.dart';
 import 'tools.dart' show synastrySections;
 import '../services/backend.dart';
@@ -245,7 +246,7 @@ class FriendReport extends StatelessWidget {
                         fontFamily: 'Figtree', color: Colors.white, fontSize: 14)),
                 const SizedBox(height: 14),
                 Text(
-                    '${friend.data.name}: Güneş ${other.signName('sun')} · Ay ${other.signName('moon')} · Venüs ${other.signName('venus')}',
+                    '${friend.data.name}: ${tr('Güneş')} ${other.signName('sun')} · ${tr('Ay')} ${other.signName('moon')} · Venüs ${other.signName('venus')}',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                         fontFamily: 'Figtree',
@@ -253,6 +254,30 @@ class FriendReport extends StatelessWidget {
                         fontSize: 12)),
               ]),
             ),
+            const SizedBox(height: 14),
+            // bugünkü uyum (her gün yenilenir)
+            if (app.can(PremiumFeature.partnerDaily))
+              Builder(builder: (_) {
+                final (tv, tt) = partnerToday(app.chart, other, app.today);
+                return Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: C.panel, borderRadius: BorderRadius.circular(20)),
+                  child: Row(children: [
+                    Column(children: [
+                      Text(l('%$tv', '$tv%'), style: T.monoTitleBold.copyWith(fontSize: 22)),
+                      Text(l('bugün', 'today'), style: T.body.copyWith(fontSize: 11)),
+                    ]),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(l('Bugün aranız', 'You two today'), style: T.heading.copyWith(fontSize: 14)),
+                        const SizedBox(height: 4),
+                        Text(tt, style: T.body.copyWith(color: C.ink, fontSize: 13, height: 1.38)),
+                      ]),
+                    ),
+                  ]),
+                );
+              }),
             const SizedBox(height: 22),
             for (final (i, (h, b)) in synastrySections(app.chart, other).indexed) ...[
               if (i == 0 || !premiumNeeded) ...[

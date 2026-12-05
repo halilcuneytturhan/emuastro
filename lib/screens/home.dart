@@ -12,6 +12,7 @@ import '../widgets/dots.dart';
 import '../widgets/sprites.dart';
 import '../widgets/surface.dart';
 import 'detail.dart';
+import 'sky_tools.dart';
 import 'daily_cards.dart';
 import 'premium.dart';
 import 'tools.dart' show QuickMatch, YearSummary;
@@ -148,6 +149,29 @@ class HomeScreen extends StatelessWidget {
         const _Performance(),
         const SizedBox(height: 40),
         _pad(const WeekStrip()),
+        const SizedBox(height: 12),
+        _pad(Row(children: [
+          for (final (ic, t, page) in [
+            (Icons.schedule_rounded, l('Saat saat bugün', 'Today by the hour'), const HourlyPlanScreen() as Widget),
+            (Icons.view_week_rounded, l('Haftalık bülten', 'Weekly bulletin'), const WeeklyScreen() as Widget),
+          ]) ...[
+            Expanded(
+              child: Pressable(
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page)),
+                child: Container(
+                  height: 46,
+                  decoration: BoxDecoration(color: C.panel, borderRadius: BorderRadius.circular(16)),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(ic, size: 17, color: C.accent),
+                    const SizedBox(width: 8),
+                    Flexible(child: Text(t, overflow: TextOverflow.ellipsis, style: T.heading.copyWith(fontSize: 13))),
+                  ]),
+                ),
+              ),
+            ),
+            if (t == l('Saat saat bugün', 'Today by the hour')) const SizedBox(width: 10),
+          ],
+        ])),
         const SizedBox(height: 16),
         _pad(const MoonCard()),
         const SizedBox(height: 56),

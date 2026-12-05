@@ -78,6 +78,47 @@ class SettingsScreen extends StatelessWidget {
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
+                title: Text(l('Kart sırtı', 'Card back'), style: T.heading),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Row(children: [
+                    for (final (k, name, top, bottom, orn) in cardBackThemes)
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            if (!app.can(PremiumFeature.cardThemes) && k != 'classic') {
+                              openPremium(context);
+                              return;
+                            }
+                            app.setCardBack(k);
+                          },
+                          child: Column(children: [
+                            Container(
+                              height: 64,
+                              margin: const EdgeInsets.symmetric(horizontal: 5),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [Color(top), Color(bottom)]),
+                                border: Border.all(
+                                    color: app.cardBack == k ? C.accent : Colors.transparent, width: 2),
+                              ),
+                              child: Center(
+                                  child: Icon(Icons.auto_awesome, color: Color(orn), size: 20)),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(L.en ? const {'Gece': 'Night', 'Zümrüt': 'Emerald', 'Oniks': 'Onyx', 'Bordo': 'Burgundy'}[name]! : name,
+                                style: T.body.copyWith(fontSize: 11.5)),
+                          ]),
+                        ),
+                      ),
+                  ]),
+                ),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
                 title: Text(tr('Görünüm'), style: T.heading),
                 subtitle: Padding(
                   padding: const EdgeInsets.only(top: 8),

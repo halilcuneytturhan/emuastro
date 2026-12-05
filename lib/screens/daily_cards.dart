@@ -1,3 +1,6 @@
+import 'package:share_plus/share_plus.dart';
+import 'package:flutter/rendering.dart';
+import 'dart:ui' as ui;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -51,6 +54,24 @@ class _DailyCardsScreenState extends State<DailyCardsScreen>
   bool dealt = false, gathering = false;
   late final bool already = app.boxOpenedToday;
   int get n => app.day.scores.length;
+  final _shot = GlobalKey();
+  bool _capturing = false;
+
+  /// Odaktaki kartı yıldızlı arka planla dikey (Story) görsel olarak paylaşır.
+  Future<void> _shareStory() async {
+    setState(() => _capturing = true);
+    await Future.delayed(const Duration(milliseconds: 60));
+    try {
+      final b = _shot.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final img = await b.toImage(pixelRatio: 3);
+      final data = await img.toByteData(format: ui.ImageByteFormat.png);
+      await SharePlus.instance.share(ShareParams(
+        text: l('Günün kartım · EmuAstro', 'My card of the day · EmuAstro'),
+        files: [XFile.fromData(data!.buffer.asUint8List(), name: 'emuastro_story.png', mimeType: 'image/png')],
+      ));
+    } catch (_) {}
+    if (mounted) setState(() => _capturing = false);
+  }
 
   @override
   void initState() {
@@ -139,7 +160,9 @@ class _DailyCardsScreenState extends State<DailyCardsScreen>
     return Scaffold(
       backgroundColor: Colors.transparent,
       // Tam ekran: tüm çocuklar konumlu olduğunda Stack 0×0'a küçülmesin.
-      body: Stack(fit: StackFit.expand, children: [
+      body: RepaintBoundary(
+        key: _shot,
+        child: Stack(fit: StackFit.expand, children: [
         // gece gökyüzü
         Positioned.fill(
           child: AnimatedBuilder(
@@ -298,6 +321,26 @@ class _DailyCardsScreenState extends State<DailyCardsScreen>
             duration: const Duration(milliseconds: 300),
             opacity: dealt && !gathering ? 1 : 0,
             child: Column(children: [
+              if (focused >= 0 && !_capturing)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: GestureDetector(
+                    onTap: _shareStory,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                      decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .14),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: Colors.white.withValues(alpha: .22))),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.ios_share_rounded, color: Colors.white, size: 16),
+                        const SizedBox(width: 8),
+                        Text(l('Hikâyede paylaş', 'Share to story'),
+                            style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w700, color: Colors.white, fontSize: 13)),
+                      ]),
+                    ),
+                  ),
+                ),
               DotText('${revealed.length}/$n', pitch: 4.2, color: Colors.white, glow: .5),
               const SizedBox(height: 10),
               Text(
@@ -352,6 +395,7 @@ class _DailyCardsScreenState extends State<DailyCardsScreen>
           ),
         ),
       ]),
+      ),
     );
   }
 
@@ -366,17 +410,24 @@ class _CardBack extends StatelessWidget {
   const _CardBack({required this.index});
   @override
   Widget build(BuildContext context) => CustomPaint(
-        painter: _BackPainter(index),
+        painter: _BackPainter(index, app.cardBack),
         child: Align(
           alignment: const Alignment(0, .82),
-          child: DotText('${index + 1}', pitch: 6, color: const Color(0xFFF0D59A), glow: .6),
+          child: DotText('${index + 1}', pitch: 6, color: Color(cardBackThemes.firstWhere((t) => t.$1 == app.cardBack, orElse: () => cardBackThemes.first).$5), glow: .6),
         ),
       );
 }
 
 class _BackPainter extends CustomPainter {
   final int i;
-  _BackPainter(this.i) : super(repaint: Grain.ready);
+  final Color top, bottom, orn;
+  _BackPainter(this.i, String theme)
+      : top = Color(_theme(theme).$3),
+        bottom = Color(_theme(theme).$4),
+        orn = Color(_theme(theme).$5),
+        super(repaint: Grain.ready);
+  static (String, String, int, int, int) _theme(String k) =>
+      cardBackThemes.firstWhere((t) => t.$1 == k, orElse: () => cardBackThemes.first);
   @override
   void paint(Canvas canvas, Size s) {
     final r = RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(30));
@@ -390,14 +441,14 @@ class _BackPainter extends CustomPainter {
     canvas.drawRect(
         Offset.zero & s,
         Paint()
-          ..shader = const LinearGradient(
+          ..shader = LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFF2E2358), Color(0xFF1A1438), Color(0xFF120E28)])
+                  colors: [top, Color.lerp(top, bottom, .5)!, bottom])
               .createShader(Offset.zero & s));
     paintGrain(canvas, Offset.zero & s, opacity: .8);
     final gold = Paint()
-      ..color = const Color(0xFFE2C27F)
+      ..color = orn
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4;
     final c = Offset(s.width / 2, s.height * .43);
@@ -409,7 +460,7 @@ class _BackPainter extends CustomPainter {
       canvas.drawLine(c + Offset(math.cos(a), math.sin(a)) * 74,
           c + Offset(math.cos(a), math.sin(a)) * 92, gold);
       canvas.drawCircle(c + Offset(math.cos(a + math.pi / 12), math.sin(a + math.pi / 12)) * 83,
-          2.2, Paint()..color = const Color(0xFFE2C27F));
+          2.2, Paint()..color = orn);
     }
     // ortadaki yıldız
     final star = Path();
@@ -423,11 +474,11 @@ class _BackPainter extends CustomPainter {
     canvas.drawPath(
         star,
         Paint()
-          ..shader = const RadialGradient(colors: [Color(0xFFFFF1C8), Color(0xFFC79A45)])
+          ..shader = RadialGradient(colors: [Color.lerp(orn, Colors.white, .7)!, orn])
               .createShader(Rect.fromCircle(center: c, radius: 46)));
     // takımyıldız noktaları
     final rnd = math.Random(7 + i);
-    final dot = Paint()..color = const Color(0xFFE2C27F).withValues(alpha: .7);
+    final dot = Paint()..color = orn.withValues(alpha: .7);
     for (var k = 0; k < 40; k++) {
       final o = Offset(rnd.nextDouble() * s.width, rnd.nextDouble() * s.height);
       if ((o - c).distance < 100) continue;
@@ -440,15 +491,15 @@ class _BackPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1
-          ..color = const Color(0xFFE2C27F).withValues(alpha: .6));
+          ..color = orn.withValues(alpha: .6));
     final tp = TextPainter(
-        text: const TextSpan(
+        text: TextSpan(
             text: 'EMUASTRO',
             style: TextStyle(
                 fontFamily: 'PlexMono',
                 fontSize: 11,
                 letterSpacing: 3,
-                color: Color(0xFFE2C27F))),
+                color: orn)),
         textDirection: TextDirection.ltr)
       ..layout();
     tp.paint(canvas, Offset((s.width - tp.width) / 2, 22));
