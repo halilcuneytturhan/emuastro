@@ -188,3 +188,47 @@ Kullanıcı kararı: tüm yeni özellikler şimdilik herkese açık; Premium bir
 ## Saat/tarih seçiciler EmuFit gibi (05.12.2026)
 - `lib/widgets/pickers.dart` yeniden yazıldı: EmuFit `EmufitWheelTimePicker` dili — koyu buzlu cam panel, ✕/✓ yuvarlak düğmeler, ortalanmış başlık, ListWheel tekerlekler + mor bant.
 - `pickTime`: saat|dakika sonsuz tekerlek. `pickDate`: gün|ay adı|yıl tekerlekleri (gün sayısı aya göre). İmzalar aynı, çağrı yerleri değişmedi.
+
+## 1.1 yayında, 1.2 Premium yazıldı (7 Aralık 2026)
+
+### Yayın durumu
+- 1.1 (v1.1 özellik paketi, tekerlek seçiciler, PDF şablonu) onaylandı ve yayına alındı.
+- Sonraki gönderimlerde ASC'de "Version Release → Automatically release after approval" seçilsin.
+- Çin anakarası Pricing and Availability'den kapalı tutulmalı (AIGC/güvenlik belgesi istiyor).
+- `test/extra_test.dart` ay döngüsü testi Türkiye saatinde kırılır (dolunay 25'ine düşüyor), UTC'de (Codemagic) geçer. Kod hatası değil.
+
+### Premium (commit fc21fb1): kod hazır, kurulum yapılmadı
+Kullanıcı kararları: aylık + yıllık + 3 gün deneme; sohbet ücretsiz 3 / Premium 10; hediye kodu kaldırıldı.
+- `kPaidFeatures = true`, `kPremiumDailyQuestions = 10` (lib/data/sample.dart).
+- `lib/screens/premium.dart`: `Store` sınıfı (purchases_flutter 12). app_user_id = Supabase kullanıcı kimliği.
+  Entitlement kimliği `premium`. Offering `current` içinde `monthly` ve `annual` paketleri okunur.
+  Deneme metni ürünün introductoryPrice'ından gelir.
+- Sohbet hakkı yalnız gerçek abonelikle (`purchased`) artar; seri ödülü (24 saat) sohbet hakkını artırmaz.
+- Hediye kodu istemciden ve testten silindi; sunucuda `003_premium.sql` RPC'leri ve tabloyu düşürür.
+- Sunucu: `supabase/functions/revenuecat-webhook` (RevenueCat API'den aboneyi doğrular, `profiles.premium_until` yazar),
+  `astro-chat` sınırı 3/10, `supabase/migrations_manual/003_premium.sql`.
+- Gizlilik: docs/privacy.html ve uygulama içi metne "Satın almalar" + RevenueCat eklendi.
+- Web'de denendi: kilitli araç satın alma ekranını açıyor. Planlar yalnız iPhone'da görülebilir.
+
+### Yapılacaklar (sırayla)
+1. **App Store Connect → EmuAstro → Subscriptions:** abonelik grubu "EmuAstro Premium",
+   iki ürün: `emuastro_premium_monthly` (1 ay) ve `emuastro_premium_yearly` (1 yıl). Fiyat, TR/EN ad ve açıklama,
+   inceleme ekran görüntüsü. Yıllığa (istenirse aylığa da) Introductory Offer: Free, 3 days.
+   Paid Apps Agreement imzalı ve banka/vergi bilgisi tamam olmalı.
+2. **RevenueCat:** yeni proje "EmuAstro", iOS uygulaması `com.emuastro.app` + App Store Connect In-App Purchase anahtarı
+   (diğer Emu uygulamalarındakiyle aynı yöntem). Ürünleri içe aktar, entitlement `premium` oluştur ve iki ürünü bağla,
+   Offering `default` (current) içine Monthly ve Annual paketleri.
+3. **Codemagic:** EmuAstro uygulaması → Environment variables → grup `emuastro_yayin`,
+   `REVENUECAT_IOS_KEY` = RevenueCat public iOS anahtarı (`appl_…`, sk_ değil), Secure. Grup yoksa build "Yayın ayarları" adımında durur.
+4. **Supabase (proje kdetlfanhyoezdjpyfli):** CLI şu an başka hesaba (EmuYuva) bağlı; EmuAstro hesabıyla `npx supabase login`, sonra `npx supabase link --project-ref kdetlfanhyoezdjpyfli`.
+   - `npx supabase db query --linked -f supabase/migrations_manual/003_premium.sql`
+   - Sırlar (kullanıcı kendisi girer, Claude görmez): `REVENUECAT_WEBHOOK_AUTH` (rastgele uzun bir değer), `REVENUECAT_SECRET_API_KEY` (RevenueCat sk_ anahtarı).
+   - `npx supabase functions deploy revenuecat-webhook --use-api --no-verify-jwt` ve `npx supabase functions deploy astro-chat --use-api`
+5. **RevenueCat → Integrations → Webhooks:** URL `https://kdetlfanhyoezdjpyfli.supabase.co/functions/v1/revenuecat-webhook`,
+   Authorization başlığı = `REVENUECAT_WEBHOOK_AUTH` ile aynı değer. Test olayı gönder, 200 dönmeli
+   (app_user_id UUID değilse 200 + users:0 döner, normal).
+6. pubspec sürümünü 1.2.0 yap, push, Codemagic build.
+7. TestFlight'ta Sandbox hesabıyla: planlar ve fiyat görünüyor mu, deneme metni, satın alma, geri yükleme, iptal sonrası,
+   sohbet 10 soru (sunucu premium_until ile), hesap silip yeniden açınca geri yükleme.
+8. ASC 1.2: aboneliklerin ikisini de sürüme ekle ("In-App Purchases and Subscriptions" bölümü), Notes'a satın alma akışı ve
+   Sandbox ile test edilebildiği bilgisini ekle, ekran kaydına satın alma ekranını koy (2.1 dersleri için memory'ye bak).
