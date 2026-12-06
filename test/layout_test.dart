@@ -13,17 +13,6 @@ void main() {
     expect(c.signName('asc'), 'Başak');
   });
 
-  test('hediye kodu: sunucu yoksa yerel/sahte kod kabul edilmez', () async {
-    final a = AppData();
-    final (code, err) = await a.createGiftCodeAsync();
-    expect(code, isNull);
-    expect(err, isNotNull);
-    expect(a.giftsLeft, 3);
-    expect(await a.redeemCodeAsync('EMU-AAAAAA-A'), isNotNull);
-    expect(a.purchased, isFalse); // sahte kod satın alma açmaz
-    expect(a.trialUntil, isNull);
-  });
-
   test('günlük soru sınırı', () {
     final a = AppData();
     for (var i = 0; i < a.questionLimit; i++) {

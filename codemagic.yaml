@@ -12,7 +12,9 @@
 #
 # Notlar:
 #   * Flutter sürümü yerel makineyle aynı (3.47.8).
-#   * Ücretli özellikler bu sürümde KAPALI (lib/data/sample.dart → kPaidFeatures).
+#   * Premium (RevenueCat) açık. Uygulama > Environment variables'ta
+#     "emuastro_yayin" grubu: REVENUECAT_IOS_KEY = RevenueCat public iOS
+#     anahtarı (appl_…), gizli sk_ anahtarı DEĞİL. Secure işaretle.
 #   * Supabase adresi ve herkese açık anahtar supabase_config.json'dan gelir;
 #     gizli anahtarlar (Gemini vb.) yalnız Supabase'de durur.
 # ====================================================================
@@ -28,10 +30,18 @@ workflows:
       flutter: 3.47.8
       xcode: latest
       cocoapods: default
+      groups:
+        - emuastro_yayin
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.emuastro.app
     scripts:
+      - name: Yayın ayarları
+        script: |
+          case "$REVENUECAT_IOS_KEY" in
+            appl_*) ;;
+            *) echo "REVENUECAT_IOS_KEY eksik ya da hatalı (appl_ ile başlamalı, sk_ değil)"; exit 1 ;;
+          esac
       - name: Paketleri yükle
         script: flutter pub get --enforce-lockfile
       - name: Testler
@@ -44,7 +54,7 @@ workflows:
             --build-number=$BUILD_NUMBER \
             --obfuscate \
             --split-debug-info=build/symbols \
-            --dart-define-from-file=supabase_config.json \
+            --dart-define-from-file=supabase_config.json             --dart-define=REVENUECAT_IOS_KEY=$REVENUECAT_IOS_KEY \
             --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       - build/ios/ipa/*.ipa

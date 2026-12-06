@@ -18,8 +18,9 @@ export '../astro/interpret.dart'
 /// İlk sürümde ücretli özellikler (Premium satın alma, hediye kodu) kapalı:
 /// her şey herkese açık, sohbet günde [kFreeDailyQuestions] soru.
 /// Satın alma doğrulaması (RevenueCat vb.) hazır olunca true yapılır.
-const kPaidFeatures = false;
+const kPaidFeatures = true;
 const kFreeDailyQuestions = 3;
+const kPremiumDailyQuestions = 10;
 
 /// Bir sonraki güncellemede Premium'a alınacak özellikler. Şimdilik
 /// [kPaidFeatures] false olduğu için hepsi herkese açık; açıldığında
@@ -89,18 +90,15 @@ class AppData extends ChangeNotifier {
   final totalSections = 15;
 
   // kalıcı alanlar
-  int giftsLeft = 3;
   int streak = 1;
   String? username;
   String? phone;
   DateTime? lastBirthEdit;
   DateTime? trialUntil;
   bool purchased = false;
-  bool trialUsed = false;
   final badges = <String>{};
   final friends = <Friend>[];
   final chat = <ChatMsg>[];
-  final sentCodes = <String>[];
   int questionsToday = 0;
   String? boxOpenedDay;
   bool transit = false;
@@ -167,7 +165,8 @@ class AppData extends ChangeNotifier {
       !kPaidFeatures ||
       purchased || (trialUntil != null && trialUntil!.isAfter(DateTime.now()));
   int get unlocked => premium ? totalSections : 1;
-  int get questionLimit => !kPaidFeatures ? kFreeDailyQuestions : (premium ? 5 : 1);
+  // Sohbet hakkı yalnız gerçek abonelikle artar (sunucu da premium_until'e bakar).
+  int get questionLimit => kPaidFeatures && purchased ? kPremiumDailyQuestions : kFreeDailyQuestions;
   String get sun => chart.signName('sun');
   String get moon => chart.signName('moon');
   String get asc => chart.signName('asc');
@@ -232,17 +231,14 @@ class AppData extends ChangeNotifier {
         ..time = j['time'] as String
         ..place = j['place'] as String;
     }
-    giftsLeft = p.getInt('giftsLeft') ?? 3;
     username = p.getString('username');
     phone = p.getString('phone');
     purchased = p.getBool('purchased') ?? false;
-    trialUsed = p.getBool('trialUsed') ?? false;
     final tu = p.getString('trialUntil');
     trialUntil = tu == null ? null : DateTime.parse(tu);
     final lb = p.getString('lastBirthEdit');
     lastBirthEdit = lb == null ? null : DateTime.parse(lb);
     badges.addAll(p.getStringList('badges') ?? const []);
-    sentCodes.addAll(p.getStringList('sentCodes') ?? const []);
     for (final f in p.getStringList('friends') ?? const <String>[]) {
       friends.add(Friend.fromJson(jsonDecode(f) as Map<String, dynamic>));
     }
@@ -308,11 +304,9 @@ class AppData extends ChangeNotifier {
           'time': profile.time,
           'place': profile.place,
         }));
-    await p.setInt('giftsLeft', giftsLeft);
     if (username != null) await p.setString('username', username!);
     if (phone != null) await p.setString('phone', phone!);
     await p.setBool('purchased', purchased);
-    await p.setBool('trialUsed', trialUsed);
     if (trialUntil != null) {
       await p.setString('trialUntil', trialUntil!.toIso8601String());
     }
@@ -320,7 +314,6 @@ class AppData extends ChangeNotifier {
       await p.setString('lastBirthEdit', lastBirthEdit!.toIso8601String());
     }
     await p.setStringList('badges', badges.toList());
-    await p.setStringList('sentCodes', sentCodes);
     await p.setStringList(
         'friends', [for (final f in friends) jsonEncode(f.toJson())]);
     await p.setStringList(
@@ -436,28 +429,21 @@ class AppData extends ChangeNotifier {
     _commit();
   }
 
-  bool startFreeTrial() {
-    if (trialUsed) return false;
-    trialUsed = true;
-    startTrial(3);
-    return true;
-  }
-
   void setPurchased(bool v) {
     purchased = v;
     _commit();
   }
 
-  String get _limitMsg => l('Bugünkü $kFreeDailyQuestions soru hakkını kullandın. Yarın yeniden sorabilirsin.',
-      'You’ve used today’s $kFreeDailyQuestions questions. You can ask again tomorrow.');
+  String get _limitMsg => kPaidFeatures && !purchased
+      ? l('Bugünkü $questionLimit soru hakkını kullandın. Premium ile günde $kPremiumDailyQuestions soru sorabilirsin.',
+          'You’ve used today’s $questionLimit questions. With Premium you can ask $kPremiumDailyQuestions a day.')
+      : l('Bugünkü $questionLimit soru hakkını kullandın. Yarın yeniden sorabilirsin.',
+          'You’ve used today’s $questionLimit questions. You can ask again tomorrow.');
 
   /// Sohbet: yerel yorum motoru, günlük soru sınırı.
   String? ask(String q) {
     if (questionsToday >= questionLimit) {
-      if (!kPaidFeatures) return _limitMsg;
-      return premium
-          ? 'Bugünkü 5 soru hakkını kullandın. Yarın yeniden sorabilirsin.'
-          : 'Ücretsiz planda günde 1 soru hakkın var. Premium ile günde 5 soru sorabilirsin.';
+      return _limitMsg;
     }
     questionsToday++;
     chat.add(ChatMsg(true, q));
@@ -480,47 +466,9 @@ class AppData extends ChangeNotifier {
     } catch (e) {
       final m = '$e';
       if (m.contains('limit')) {
-        if (!kPaidFeatures) return _limitMsg;
-        return premium
-            ? 'Bugünkü 5 soru hakkını kullandın.'
-            : 'Ücretsiz planda günde 1 soru hakkın var. Premium ile günde 5 soru sorabilirsin.';
+        return _limitMsg;
       }
       return ask(q); // bağlantı yoksa yerel motor
-    }
-  }
-
-  /// Sunucuda hediye kodu üretir. (kod, hata) döner; kod yalnız başarıda dolu.
-  Future<(String?, String?)> createGiftCodeAsync() async {
-    if (giftsLeft <= 0) return (null, tr('En fazla 3 arkadaşına hediye gönderebilirsin.'));
-    if (!Backend.enabled) return (null, tr('Şu an bağlanılamadı. İnternet bağlantını kontrol et.'));
-    try {
-      final c = await Backend.createGiftCode();
-      giftsLeft = (giftsLeft - 1).clamp(0, 3);
-      sentCodes.add(c);
-      _commit();
-      return (c, null);
-    } catch (e) {
-      if ('$e'.contains('Hediye hakkın kalmadı')) {
-        giftsLeft = 0;
-        _commit();
-        return (null, tr('En fazla 3 arkadaşına hediye gönderebilirsin.'));
-      }
-      return (null, tr('Şu an bağlanılamadı. İnternet bağlantını kontrol et.'));
-    }
-  }
-
-  Future<String?> redeemCodeAsync(String code) async {
-    if (premium) return tr('Premium zaten açık.');
-    if (!Backend.enabled) return tr('Şu an bağlanılamadı. İnternet bağlantını kontrol et.');
-    try {
-      await Backend.redeemGiftCode(code);
-      return null;
-    } on Exception catch (e) {
-      final m = '$e';
-      for (final k in ['Kod geçersiz', 'Kendi kodunu kullanamazsın', 'Bu kod kullanılmış']) {
-        if (m.contains(k)) return tr('$k.');
-      }
-      return tr('Kod şu an doğrulanamadı.');
     }
   }
 
@@ -541,12 +489,9 @@ class AppData extends ChangeNotifier {
     friends.clear();
     chat.clear();
     badges.clear();
-    sentCodes.clear();
-    giftsLeft = 3;
     username = null;
     phone = null;
     purchased = false;
-    trialUsed = false;
     trialUntil = null;
     lastBirthEdit = null;
     questionsToday = 0;

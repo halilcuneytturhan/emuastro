@@ -8,7 +8,6 @@ import '../data/sample.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/sprites.dart';
-import 'package:share_plus/share_plus.dart';
 import '../astro/interpret.dart' show synastry;
 import 'friends.dart';
 import 'settings.dart' show createUsername;
@@ -26,45 +25,6 @@ class _RelationsScreenState extends State<RelationsScreen> {
 
   void _openFriend(Friend f) => Navigator.of(context)
       .push(MaterialPageRoute(builder: (_) => FriendReport(friend: f)));
-
-  Future<void> _sendGift() async {
-    final (code, err) = await app.createGiftCodeAsync();
-    if (!mounted) return;
-    if (code == null) {
-      showInfo(context, tr('Hediye kodu oluşturulamadı'), err ?? '');
-      return;
-    }
-    try {
-      await SharePlus.instance.share(ShareParams(
-          text: l('Sana 3 günlük EmuAstro Premium hediye ediyorum! Uygulamada İlişkiler > “Hediye kodun mu var? Gir” bölümüne şu kodu yaz: $code', 'I’m gifting you 3 days of EmuAstro Premium! In the app go to Relationships > “Have a gift code? Enter it” and type: $code')));
-    } catch (_) {
-      if (mounted) showInfo(context, tr('Hediye kodun'), l('$code\nKodu arkadaşınla paylaş; 3 gün Premium açılır.', '$code\nShare the code with your friend; it unlocks 3 days of Premium.'));
-    }
-  }
-
-  Future<void> _redeem() async {
-    final c = TextEditingController();
-    final code = await showDialog<String>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-              backgroundColor: C.page,
-              title: Text(tr('Hediye kodu'), style: T.monoTitleBold),
-              content: TextField(
-                  controller: c,
-                  autofocus: true,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(hintText: 'EMU-XXXXXX-X')),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Vazgeç'))),
-                TextButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(tr('Kullan'))),
-              ],
-            ));
-    if (code == null || !mounted) return;
-    final err = await app.redeemCodeAsync(code);
-    if (!mounted) return;
-    showInfo(context, err == null ? tr('Premium açıldı') : tr('Kod kullanılamadı'),
-        err ?? tr('3 gün boyunca tüm Premium özellikler açık. İyi keşifler!'));
-  }
 
   Future<void> _addPhone() async {
     final c = TextEditingController(text: app.phone ?? '');
@@ -222,7 +182,7 @@ class _RelationsScreenState extends State<RelationsScreen> {
                       Text(app.phone == null ? tr('Numaranı ekle') : app.phone!,
                           style: T.heading.copyWith(fontSize: 13.6, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 2),
-                      Text(app.phone == null ? (kPaidFeatures ? tr('Hediye ve davetlerde seni tanısınlar.') : tr('Arkadaşların seni rehberden bulabilsin.')) : tr('Numaran cihazında kayıtlı · değiştirmek için dokun'),
+                      Text(app.phone == null ? tr('Arkadaşların seni rehberden bulabilsin.') : tr('Numaran cihazında kayıtlı · değiştirmek için dokun'),
                           style: T.body.copyWith(fontSize: 9.2, height: 1.2)),
                     ]),
               ),
@@ -294,51 +254,6 @@ class _RelationsScreenState extends State<RelationsScreen> {
         const SizedBox(height: 74),
         const Center(child: _Doodles(width: 262)),
         const SizedBox(height: 30),
-        if (kPaidFeatures) ...[
-        Center(
-            child: Text(tr('Bir arkadaşına Premium hediye et'),
-                style: T.heading.copyWith(fontSize: 16.2, fontWeight: FontWeight.w800))),
-        const SizedBox(height: 7),
-        _p(Text(
-            tr('Arkadaşın 3 gün boyunca EmuAstro Premium\'u ücretsiz denesin.\nEn fazla 3 arkadaşına hediye gönderebilirsin.'),
-            textAlign: TextAlign.center,
-            style: T.body.copyWith(fontSize: 12.4, height: 1.3))),
-        const SizedBox(height: 14),
-        Center(
-          child: GestureDetector(
-            onTap: _sendGift,
-            child: Container(
-              width: 151,
-              height: 50,
-              decoration: BoxDecoration(
-                  color: C.button, borderRadius: BorderRadius.circular(25)),
-              child: Center(
-                  child: Text(tr('Hediyeyi paylaş'),
-                      style: TextStyle(
-                          fontFamily: 'Figtree',
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13.8,
-                          color: Colors.white))),
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
-        Center(
-            child: Text(l('${app.giftsLeft} hediye hakkın kaldı', '${app.giftsLeft} gifts left'),
-                style: T.body.copyWith(
-                    fontSize: 9.2, fontWeight: FontWeight.w600, color: C.grey))),
-        const SizedBox(height: 15),
-        Center(
-          child: GestureDetector(
-            onTap: _redeem,
-            child: Text(tr('Hediye kodun mu var? Gir'),
-                style: T.body.copyWith(
-                    fontSize: 10.4,
-                    fontWeight: FontWeight.w700,
-                    color: C.accent)),
-          ),
-        ),
-        ],
       ];
 
   List<Widget> _soulmate(BuildContext context) => [

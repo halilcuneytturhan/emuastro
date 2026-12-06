@@ -4,7 +4,7 @@
 // SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY Supabase tarafından otomatik sağlanır.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-const FREE_LIMIT = 3, PREMIUM_LIMIT = 5;
+const FREE_LIMIT = 3, PREMIUM_LIMIT = 10;
 // İlk model kota/erişim hatası verirse sıradakine geçilir.
 const MODELS = [Deno.env.get("GEMINI_MODEL"), "gemini-3.6-flash", "gemini-3.5-flash-lite"]
   .filter((m): m is string => !!m);

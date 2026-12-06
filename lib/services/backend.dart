@@ -58,6 +58,9 @@ class Backend {
 
   static String _uid() => _c.auth.currentUser!.id;
 
+  /// RevenueCat app_user_id: Supabase kullanıcı kimliği (webhook bununla eşleşir).
+  static String? get userId => enabled ? _c.auth.currentUser?.id : null;
+
   static String phoneHash(String raw) {
     var d = raw.replaceAll(RegExp(r'[^0-9]'), '');
     if (d.startsWith('0')) d = '90${d.substring(1)}';
@@ -95,19 +98,6 @@ class Backend {
       debugPrint('BACKEND PROFILE SYNC ERROR: $e');
       rethrow;
     }
-  }
-
-  static Future<String> createGiftCode() async {
-    await _ensureSession();
-    await syncProfile();
-    return await _c.rpc('create_gift_code') as String;
-  }
-
-  static Future<void> redeemGiftCode(String code) async {
-    await _ensureSession();
-    await syncProfile(); // premium_until profil satırına yazılır; satır önce olmalı
-    await _c.rpc('redeem_gift_code', params: {'c': code});
-    await syncProfile();
   }
 
   /// Rehberdeki numaraların yalnız hash'ini gönderir; eşleşenleri döner.
