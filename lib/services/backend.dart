@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -32,7 +33,7 @@ class Backend {
       return;
     }
     // Profil eşitlemesi başarısız olsa da (ör. çevrimdışı) sunucu açık kalır.
-    if (app.onboarded) await syncProfile().catchError((_) {});
+    if (app.onboarded) unawaited(syncProfile().catchError((_) {}));
   }
 
   /// Oturum yoksa (ör. hesap silindikten sonra) yeni anonim oturum açar.
@@ -84,9 +85,11 @@ class Backend {
       });
       final row = await _c
           .from('profiles')
-          .select('premium_until')
+          .select('premium_until, bonus_until')
           .eq('id', _uid())
           .single();
+      final bu = row['bonus_until'] as String?;
+      app.setBonus(bu == null ? null : DateTime.parse(bu).toLocal());
       final pu = row['premium_until'] as String?;
       if (pu != null) {
         final t = DateTime.parse(pu);
@@ -98,6 +101,20 @@ class Backend {
       debugPrint('BACKEND PROFILE SYNC ERROR: $e');
       rethrow;
     }
+  }
+
+  /// Kullanıcının davet kodu (sunucu üretir, kalıcıdır).
+  static Future<String> myRefCode() async {
+    await _ensureSession();
+    await syncProfile();
+    return await _c.rpc('my_ref_code') as String;
+  }
+
+  /// Davet kodunu kullanır: ok | invalid | self | used | old | auth
+  static Future<String> redeemRefCode(String code) async {
+    await _ensureSession();
+    await syncProfile();
+    return await _c.rpc('redeem_ref_code', params: {'code': code}) as String;
   }
 
   /// Rehberdeki numaraların yalnız hash'ini gönderir; eşleşenleri döner.

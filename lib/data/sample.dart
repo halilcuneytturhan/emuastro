@@ -68,10 +68,12 @@ class Profile {
 class Friend {
   final BirthData data;
   final bool partner;
-  Friend(this.data, {this.partner = false});
-  Map<String, dynamic> toJson() => {...data.toJson(), 'partner': partner};
-  factory Friend.fromJson(Map<String, dynamic> j) =>
-      Friend(BirthData.fromJson(j), partner: j['partner'] as bool? ?? false);
+  final bool child;
+  Friend(this.data, {this.partner = false, this.child = false});
+  Map<String, dynamic> toJson() =>
+      {...data.toJson(), 'partner': partner, if (child) 'child': true};
+  factory Friend.fromJson(Map<String, dynamic> j) => Friend(BirthData.fromJson(j),
+      partner: j['partner'] as bool? ?? false, child: j['child'] as bool? ?? false);
 }
 
 class ChatMsg {
@@ -95,6 +97,9 @@ class AppData extends ChangeNotifier {
   String? phone;
   DateTime? lastBirthEdit;
   DateTime? trialUntil;
+  /// Davet ödülü (sunucudaki bonus_until); sohbet hakkını da artırır.
+  DateTime? bonusUntil;
+  bool get bonusActive => bonusUntil != null && bonusUntil!.isAfter(DateTime.now());
   bool purchased = false;
   final badges = <String>{};
   final friends = <Friend>[];
@@ -163,10 +168,10 @@ class AppData extends ChangeNotifier {
 
   bool get premium =>
       !kPaidFeatures ||
-      purchased || (trialUntil != null && trialUntil!.isAfter(DateTime.now()));
+      purchased || bonusActive || (trialUntil != null && trialUntil!.isAfter(DateTime.now()));
   int get unlocked => premium ? totalSections : 1;
   // Sohbet hakkı yalnız gerçek abonelikle artar (sunucu da premium_until'e bakar).
-  int get questionLimit => kPaidFeatures && purchased ? kPremiumDailyQuestions : kFreeDailyQuestions;
+  int get questionLimit => kPaidFeatures && (purchased || bonusActive) ? kPremiumDailyQuestions : kFreeDailyQuestions;
   String get sun => chart.signName('sun');
   String get moon => chart.signName('moon');
   String get asc => chart.signName('asc');
@@ -234,6 +239,8 @@ class AppData extends ChangeNotifier {
     username = p.getString('username');
     phone = p.getString('phone');
     purchased = p.getBool('purchased') ?? false;
+    final bu = p.getString('bonusUntil');
+    bonusUntil = bu == null ? null : DateTime.tryParse(bu);
     final tu = p.getString('trialUntil');
     trialUntil = tu == null ? null : DateTime.parse(tu);
     final lb = p.getString('lastBirthEdit');
@@ -424,6 +431,17 @@ class AppData extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setBonus(DateTime? t) {
+    if (t == bonusUntil) return;
+    bonusUntil = t;
+    if (t == null) {
+      _prefs?.remove('bonusUntil');
+    } else {
+      _prefs?.setString('bonusUntil', t.toIso8601String());
+    }
+    notifyListeners();
+  }
+
   void startTrial(int days) {
     trialUntil = DateTime.now().add(Duration(days: days));
     _commit();
@@ -493,6 +511,8 @@ class AppData extends ChangeNotifier {
     phone = null;
     purchased = false;
     trialUntil = null;
+    bonusUntil = null;
+    _prefs?.remove('bonusUntil');
     lastBirthEdit = null;
     questionsToday = 0;
     boxOpenedDay = null;

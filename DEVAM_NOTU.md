@@ -232,3 +232,12 @@ Kullanıcı kararları: aylık + yıllık + 3 gün deneme; sohbet ücretsiz 3 / 
    sohbet 10 soru (sunucu premium_until ile), hesap silip yeniden açınca geri yükleme.
 8. ASC 1.2: aboneliklerin ikisini de sürüme ekle ("In-App Purchases and Subscriptions" bölümü), Notes'a satın alma akışı ve
    Sandbox ile test edilebildiği bilgisini ekle, ekran kaydına satın alma ekranını koy (2.1 dersleri için memory'ye bak).
+
+## 7 Aralık 2026 — Çocuk, davet ödülü, hızlı açılış
+- İlişkiler: 3 sekme (Arkadaşlar · Ruh Eşi · Çocuk), segment taşması düzeldi. `Friend.child`; çocuk raporu `childSections` (tools.dart).
+- Arkadaşına öner: `lib/screens/referral.dart`, sunucu `004_referral.sql` (uygulandı): `profiles.ref_code`, `bonus_until`,
+  `referrals`, RPC `my_ref_code` / `redeem_ref_code` (bir kez, kendi kodu olmaz, hesap ≤7 gün). Davet eden +24 saat (`bonus_until`,
+  webhook'un `premium_until`'ini ezmez). `astro-chat` bonus_until'i de Premium sayar (deploy v13). Web'de uçtan uca test edildi.
+- Eski doğum bilgisi kodu "Uyum kodu" oldu (karışmasın).
+- Açılış: Backend/Notifications/profil eşitleme artık runApp'i beklemiyor; splash 2,6 sn → 1,5 sn. Uygulamaya dönünce profil eşitlenir.
+- Bekleyen: "hediye coin" ve "raporları geliştirme" için kullanıcıdan ayrıntı.

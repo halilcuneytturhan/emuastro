@@ -266,7 +266,7 @@ class _QuickMatchState extends State<QuickMatch> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: C.panel, borderRadius: BorderRadius.circular(18)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l('Davet kodu ile tam uyum', 'Full match with an invite code'), style: T.heading.copyWith(fontSize: 14)),
+          Text(l('Uyum kodu ile tam uyum', 'Full match with a match code'), style: T.heading.copyWith(fontSize: 14)),
           const SizedBox(height: 4),
           Text(l('Kodunu arkadaşına gönder; o da uygulamada girince doğum saati ve yeriyle tam uyumunuzu görür.',
                   'Send your code; when your friend enters it in the app you both see a full match with birth time and place.'),
@@ -290,7 +290,7 @@ class _QuickMatchState extends State<QuickMatch> {
                   final code = await showDialog<String>(
                       context: context,
                       builder: (ctx) => AlertDialog(
-                            title: Text(l('Davet kodu', 'Invite code')),
+                            title: Text(l('Uyum kodu', 'Match code')),
                             content: TextField(controller: c, decoration: const InputDecoration(hintText: 'EA-…')),
                             actions: [
                               TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Vazgeç'))),
@@ -415,5 +415,68 @@ List<(String, String)> synastrySections(Chart a, Chart b) {
     (tr('İletişim'), rel('mercury', 'mercury', tr('Zihinleriniz aynı dili konuşuyor; uzun sohbetler kolay.'), tr('Düşünme tarzlarınız farklı; dinlemeye zaman ayırmak önemli.'), tr('İletişim tarzlarınız birbirini tamamlıyor.'))),
     (tr('Duygusal bağ'), rel('moon', 'moon', tr('Duygusal ihtiyaçlarınız benzer; birbirinizi rahatlatıyorsunuz.'), tr('Duygusal ritimleriniz farklı; ihtiyaçlarınızı açıkça söyleyin.'), tr('Duygusal bağ güvenle derinleşiyor.'))),
     (tr('Uzun vade'), rel('saturn', 'sun', tr('Satürn bağı: ilişki ciddiyet ve kalıcılık taşıyor.'), tr('Satürn baskısı: sorumluluklar ilişkiyi zaman zaman ağırlaştırabilir.'), tr('Uzun vadeli yapı ortak hedeflerle kurulur.'))),
+  ];
+}
+
+/// Ebeveyn (a) – çocuk (b) raporu: çocuğun mizacı, duygusal ihtiyacı,
+/// öğrenme biçimi ve ebeveynle bağ.
+List<(String, String)> childSections(Chart a, Chart b) {
+  String rel(String x, String y, String good, String hard, String none) {
+    final asp = aspectBetween(a.p(x).lon, b.p(y).lon);
+    if (asp == null) return none;
+    return (asp.$1 == 'kare' || asp.$1 == 'karşıtlık') ? hard : good;
+  }
+
+  // 0 ateş, 1 toprak, 2 hava, 3 su
+  int el(String id) => b.sign(id) % 4;
+  const temper = [
+    ('Enerjik, cesur ve meraklı. Hareket ve yeni deneyim ister; sıkılınca huzursuzlanır. Ona sorumluluk ve küçük liderlik alanları ver.',
+        'Energetic, brave and curious. Needs movement and new experiences; gets restless when bored. Give them small areas of responsibility and leadership.'),
+    ('Sakin, sabırlı ve düzen seven. Rutin ona güven verir; ani değişikliklere alışması zaman alır. Önceden haber vermek işini kolaylaştırır.',
+        'Calm, patient and fond of order. Routine makes them feel safe; sudden changes take time. Telling them ahead makes it easier.'),
+    ('Konuşkan, sosyal ve zihni hızlı. Soru sormayı sever; arkadaşlık ve fikir alışverişiyle büyür. Merakını cevapsız bırakma.',
+        'Chatty, social and quick-minded. Loves asking questions; grows through friendship and exchange of ideas. Don’t leave their curiosity unanswered.'),
+    ('Hassas, sezgili ve duygusal. Ortamdaki havayı hemen hisseder; yargılanmadan dinlenmek ona iyi gelir. Sarılmak sözden çok şey anlatır.',
+        'Sensitive, intuitive and emotional. Instantly senses the mood at home; being heard without judgement helps. A hug says more than words.'),
+  ];
+  const moonNeed = [
+    ('Duygularını hemen dışa vurur ve çabuk geçer. Öfkesini bastırmak yerine harekete dökmesine izin ver.',
+        'Shows feelings at once and moves on quickly. Let anger turn into movement instead of suppressing it.'),
+    ('Güvende hissetmek için somut şeylere ihtiyaç duyar: düzenli uyku, sofra, dokunma. Tutarlılık en büyük hediyen.',
+        'Needs tangible things to feel safe: regular sleep, meals, touch. Consistency is your biggest gift.'),
+    ('Duygularını konuşarak çözer. Ne hissettiğini adlandırmasına yardım et; birlikte konuşmak onu sakinleştirir.',
+        'Processes feelings by talking. Help them name what they feel; talking together calms them.'),
+    ('Duyguları derin ve uzun sürer. Sabırlı ol, kırgınlığı küçümseme; kendi köşesi ve şefkat ona iyi gelir.',
+        'Feelings run deep and last long. Be patient, don’t brush off hurt; a corner of their own and tenderness help.'),
+  ];
+  const learn = [
+    ('Yaparak ve deneyerek öğrenir. Kısa, hareketli ve yarış içeren çalışmalar ilgisini tutar.',
+        'Learns by doing. Short, active, game-like sessions hold their attention.'),
+    ('Adım adım, tekrar ederek öğrenir. Elle tutulur örnekler ve sakin bir ortam verimini artırır.',
+        'Learns step by step through repetition. Hands-on examples and a calm space help.'),
+    ('Okuyarak, anlatarak ve tartışarak öğrenir. Öğrendiğini sana anlatmasını iste.',
+        'Learns by reading, explaining and discussing. Ask them to teach you what they learned.'),
+    ('Hikâye, resim ve duyguyla öğrenir. Konu bir anlama bağlandığında akılda kalır.',
+        'Learns through stories, pictures and feeling. Topics stick when they carry meaning.'),
+  ];
+  (String, String) pick(List<(String, String)> list, int i) => list[i];
+  String t((String, String) x) => l(x.$1, x.$2);
+
+  return [
+    (l('Mizacı (Güneş ${b.signName('sun')})', 'Temperament (Sun ${b.signName('sun')})'), t(pick(temper, el('sun')))),
+    (l('Duygusal ihtiyacı (Ay ${b.signName('moon')})', 'Emotional needs (Moon ${b.signName('moon')})'), t(pick(moonNeed, el('moon')))),
+    (l('Öğrenme biçimi (Merkür ${b.signName('mercury')})', 'Learning style (Mercury ${b.signName('mercury')})'), t(pick(learn, el('mercury')))),
+    (l('Aranızdaki bağ', 'Your bond'), rel('moon', 'moon',
+        l('Ay’larınız uyumlu: onun ne hissettiğini çoğu zaman sözsüz anlıyorsun.', 'Your Moons harmonise: you often sense their feelings without words.'),
+        l('Duygusal ritimleriniz farklı: sana küçük görünen bir şey onun için büyük olabilir; sormayı alışkanlık edin.', 'Your emotional rhythms differ: what seems small to you may be big for them; make asking a habit.'),
+        l('Bağınız birlikte geçirilen kaliteli zamanla derinleşiyor.', 'Your bond deepens with quality time together.'))),
+    (l('Disiplin ve sınırlar', 'Discipline and limits'), rel('saturn', 'sun',
+        l('Koyduğun sınırları kolay benimser; kurallarını kısa ve net tut, nedenini açıkla.', 'Accepts your limits easily; keep rules short and clear, explain why.'),
+        l('Sınırlara karşı çıkabilir; yasak yerine seçenek sunmak çatışmayı azaltır.', 'May push against limits; offering choices instead of bans reduces conflict.'),
+        l('Sınırlar ortak kararlarla en iyi işler; onu sürece dahil et.', 'Limits work best when decided together; involve them.'))),
+    (l('Onu cesaretlendiren', 'What encourages them'), rel('sun', 'sun',
+        l('Güneşleriniz uyumlu: övgün ona doğrudan ulaşır; çabasını takdir et.', 'Your Suns harmonise: your praise reaches them directly; appreciate effort.'),
+        l('Hedefleriniz farklı olabilir; kendi yolunu bulmasına alan tanımak özgüvenini büyütür.', 'Your goals may differ; giving them room to find their way builds confidence.'),
+        l('Küçük başarılarını birlikte kutlamak ona büyük güç verir.', 'Celebrating small wins together gives them great strength.'))),
   ];
 }

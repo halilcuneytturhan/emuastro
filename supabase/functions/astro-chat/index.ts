@@ -23,8 +23,9 @@ async function handle(req: Request) {
   const { question, chartSummary, lang } = await req.json();
   if (typeof question !== "string" || !question.trim() || question.length > 500) return json({ error: "Soru geçersiz" }, 400);
 
-  const { data: prof } = await admin.from("profiles").select("premium_until").eq("id", user.id).single();
-  const premium = prof?.premium_until && new Date(prof.premium_until) > new Date();
+  const { data: prof } = await admin.from("profiles").select("premium_until, bonus_until").eq("id", user.id).single();
+  const now = new Date();
+  const premium = [prof?.premium_until, prof?.bonus_until].some((t) => t && new Date(t) > now);
   const limit = premium ? PREMIUM_LIMIT : FREE_LIMIT;
   const today = new Date().toISOString().slice(0, 10);
   const { data: use } = await admin.from("chat_usage").select("count").eq("user_id", user.id).eq("day", today).maybeSingle();

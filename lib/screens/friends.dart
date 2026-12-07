@@ -15,7 +15,7 @@ import '../widgets/surface.dart';
 import 'premium.dart';
 import '../astro/extra.dart' show partnerToday;
 import '../widgets/place_picker.dart';
-import 'tools.dart' show synastrySections;
+import 'tools.dart' show synastrySections, childSections;
 import '../services/backend.dart';
 
 String fmtDate(DateTime d) =>
@@ -130,18 +130,20 @@ Widget _pickRow(String label, String value, VoidCallback onTap) => InkWell(
     );
 
 Future<void> addFriendFlow(BuildContext context,
-    {String name = '', bool partner = false}) async {
+    {String name = '', bool partner = false, bool child = false}) async {
   final r = await birthForm(context,
-      title: partner ? tr('Partner ekle') : tr('Arkadaş ekle'),
+      title: child ? l('Çocuğunu ekle', 'Add your child') : partner ? tr('Partner ekle') : tr('Arkadaş ekle'),
       name: name,
-      showPartner: !partner,
+      birth: child ? DateTime(DateTime.now().year - 5, 1, 1) : null,
+      showPartner: !partner && !child,
       note: tr('Doğum saatini bilmiyorsan 12:00 bırak; Ay ve Yükselen yaklaşık olur.'));
   if (r == null) return;
   final (n, b, t, pl, isPartner) = r;
   final hm = t.split(':');
   app.addFriend(Friend(
       BirthData(n, DateTime(b.year, b.month, b.day, int.parse(hm[0]), int.parse(hm[1])), pl),
-      partner: partner || isPartner));
+      partner: !child && (partner || isPartner),
+      child: child));
 }
 
 /// Rehberden kişi seçip arkadaş olarak ekler. Rehber yalnızca cihazda okunur.
@@ -229,13 +231,13 @@ class FriendReport extends StatelessWidget {
               ),
             ]),
             const SizedBox(height: 10),
-            Text(friend.partner ? tr('RUH EŞİ RAPORU') : tr('İLİŞKİ RAPORU'),
+            Text(friend.child ? l('EBEVEYN · ÇOCUK RAPORU', 'PARENT · CHILD REPORT') : friend.partner ? tr('RUH EŞİ RAPORU') : tr('İLİŞKİ RAPORU'),
                 style: T.sectionLabel),
             const SizedBox(height: 6),
             Text('${app.profile.name} & ${friend.data.name}', style: T.monoTitleBold),
             const SizedBox(height: 18),
             Pearl(
-              pal: friend.partner ? Pal.rose : Pal.purple,
+              pal: friend.child ? Pal.gold : friend.partner ? Pal.rose : Pal.purple,
               radius: 26,
               padding: const EdgeInsets.all(24),
               child: Column(children: [
@@ -256,7 +258,7 @@ class FriendReport extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             // bugünkü uyum (her gün yenilenir)
-            if (app.can(PremiumFeature.partnerDaily))
+            if (!friend.child && app.can(PremiumFeature.partnerDaily))
               Builder(builder: (_) {
                 final (tv, tt) = partnerToday(app.chart, other, app.today);
                 return Container(
@@ -279,7 +281,7 @@ class FriendReport extends StatelessWidget {
                 );
               }),
             const SizedBox(height: 22),
-            for (final (i, (h, b)) in synastrySections(app.chart, other).indexed) ...[
+            for (final (i, (h, b)) in (friend.child ? childSections(app.chart, other) : synastrySections(app.chart, other)).indexed) ...[
               if (i == 0 || !premiumNeeded) ...[
                 Text(h, style: T.heading),
                 const SizedBox(height: 4),
@@ -290,7 +292,7 @@ class FriendReport extends StatelessWidget {
             if (premiumNeeded)
               Padding(
                 padding: const EdgeInsets.only(bottom: 14),
-                child: Text(tr('İletişim, duygusal bağ ve uzun vade bölümleri Premium’da.'),
+                child: Text(friend.child ? l('Duygusal ihtiyaç, öğrenme biçimi, bağ ve sınırlar bölümleri Premium’da.', 'Emotional needs, learning style, bond and limits sections are in Premium.') : tr('İletişim, duygusal bağ ve uzun vade bölümleri Premium’da.'),
                     style: T.body.copyWith(color: C.accent, fontWeight: FontWeight.w700)),
               ),
             Text(tr('Haritalarınız arası açılar'), style: T.heading),

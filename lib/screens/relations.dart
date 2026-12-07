@@ -10,6 +10,7 @@ import '../widgets/common.dart';
 import '../widgets/sprites.dart';
 import '../astro/interpret.dart' show synastry;
 import 'friends.dart';
+import 'referral.dart';
 import 'settings.dart' show createUsername;
 
 class RelationsScreen extends StatefulWidget {
@@ -21,7 +22,7 @@ class RelationsScreen extends StatefulWidget {
 
 class _RelationsScreenState extends State<RelationsScreen> {
   int seg = 0;
-  void _addFriend() => addFriendFlow(context, partner: seg == 1);
+  void _addFriend() => addFriendFlow(context, partner: seg == 1, child: seg == 2);
 
   void _openFriend(Friend f) => Navigator.of(context)
       .push(MaterialPageRoute(builder: (_) => FriendReport(friend: f)));
@@ -61,7 +62,7 @@ class _RelationsScreenState extends State<RelationsScreen> {
       ListView(
         controller: widget.controller,
         padding: EdgeInsets.only(top: top + 91, bottom: 150),
-        children: seg == 0 ? _friends(context) : _soulmate(context),
+        children: seg == 0 ? _friends(context) : seg == 1 ? _soulmate(context) : _children(context),
       ),
       // kaydırırken üstte kalan segment kontrolü
       Positioned(
@@ -210,7 +211,7 @@ class _RelationsScreenState extends State<RelationsScreen> {
                         color: C.ink)),
               ]),
             ),
-            for (final f in app.friends.where((f) => !f.partner))
+            for (final f in app.friends.where((f) => !f.partner && !f.child))
               GestureDetector(
                onTap: () => _openFriend(f),
                child: Padding(
@@ -251,15 +252,70 @@ class _RelationsScreenState extends State<RelationsScreen> {
                 style: T.body.copyWith(fontSize: 12.8, height: 1.27)),
           ),
         ])),
-        const SizedBox(height: 74),
+        const SizedBox(height: 22),
+        _p(GestureDetector(
+          onTap: () => openReferral(context),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: const LinearGradient(colors: [Color(0xFF7146F4), Color(0xFF4C3585)]),
+            ),
+            child: Row(children: [
+              const Icon(Icons.card_giftcard_rounded, color: Colors.white, size: 28),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(l('Arkadaşına öner', 'Invite a friend'),
+                      style: T.heading.copyWith(color: Colors.white, fontSize: 14.5)),
+                  const SizedBox(height: 3),
+                  Text(l('Her katılan arkadaşın için 24 saat Premium kazan.', 'Earn 24 hours of Premium for every friend who joins.'),
+                      style: T.body.copyWith(color: Colors.white.withValues(alpha: .8), fontSize: 12)),
+                ]),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white),
+            ]),
+          ),
+        )),
+        const SizedBox(height: 52),
         const Center(child: _Doodles(width: 262)),
         const SizedBox(height: 30),
       ];
 
-  List<Widget> _soulmate(BuildContext context) => [
-        ..._header(tr('RUH EŞİ · İLİŞKİLER')),
+  List<Widget> _soulmate(BuildContext context) => _group(
+        label: tr('RUH EŞİ · İLİŞKİLER'),
+        items: app.friends.where((f) => f.partner),
+        sprite: 'venus',
+        title: tr('Ruh eşi raporu'),
+        text: tr('Partnerinin doğum bilgilerini ekle; Venüs, Mars ve Ay açılarına göre uyum haritanı çıkaralım.'),
+        button: tr('Partner ekle'),
+        onAdd: () => addFriendFlow(context, partner: true),
+      );
+
+  List<Widget> _children(BuildContext context) => _group(
+        label: l('ÇOCUK · İLİŞKİLER', 'CHILD · RELATIONS'),
+        items: app.friends.where((f) => f.child),
+        sprite: 'sun',
+        title: l('Ebeveyn · çocuk raporu', 'Parent · child report'),
+        text: l('Çocuğunun doğum bilgilerini ekle; mizacını, duygusal ihtiyaçlarını, öğrenme biçimini ve aranızdaki bağı çıkaralım.',
+            'Add your child’s birth details; we’ll map their temperament, emotional needs, learning style and your bond.'),
+        button: l('Çocuğunu ekle', 'Add your child'),
+        onAdd: () => addFriendFlow(context, child: true),
+      );
+
+  List<Widget> _group({
+    required String label,
+    required Iterable<Friend> items,
+    required String sprite,
+    required String title,
+    required String text,
+    required String button,
+    required VoidCallback onAdd,
+  }) =>
+      [
+        ..._header(label),
         const SizedBox(height: 24),
-        for (final f in app.friends.where((f) => f.partner))
+        for (final f in items)
           _p(GestureDetector(
             onTap: () => _openFriend(f),
             child: Container(
@@ -267,7 +323,7 @@ class _RelationsScreenState extends State<RelationsScreen> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(color: C.panel, borderRadius: BorderRadius.circular(18)),
               child: Row(children: [
-                const Sprite('venus', size: 26, cells: 16),
+                Sprite(sprite, size: 26, cells: 16),
                 const SizedBox(width: 14),
                 Expanded(child: Text(f.data.name, style: T.heading)),
                 Text('%${synastry(app.chart, Chart.of(f.data)).$1}', style: T.monoTitleBold.copyWith(fontSize: 16)),
@@ -278,26 +334,21 @@ class _RelationsScreenState extends State<RelationsScreen> {
         const SizedBox(height: 16),
         const Center(child: _Doodles(width: 220)),
         const SizedBox(height: 26),
-        _p(Text(tr('Ruh eşi raporu'),
-            textAlign: TextAlign.center,
-            style: T.monoTitleBold)),
+        _p(Text(title, textAlign: TextAlign.center, style: T.monoTitleBold)),
         const SizedBox(height: 10),
-        _p(Text(
-            tr('Partnerinin doğum bilgilerini ekle; Venüs, Mars ve Ay açılarına göre uyum haritanı çıkaralım.'),
-            textAlign: TextAlign.center,
-            style: T.body.copyWith(fontSize: 12.8))),
+        _p(Text(text, textAlign: TextAlign.center, style: T.body.copyWith(fontSize: 12.8))),
         const SizedBox(height: 20),
         Center(
           child: GestureDetector(
-            onTap: () => addFriendFlow(context, partner: true),
+            onTap: onAdd,
             child: Container(
-              width: 170,
+              width: 190,
               height: 50,
               decoration: BoxDecoration(
                   color: C.button, borderRadius: BorderRadius.circular(25)),
               child: Center(
-                  child: Text(tr('Partner ekle'),
-                      style: TextStyle(
+                  child: Text(button,
+                      style: const TextStyle(
                           fontFamily: 'Figtree',
                           fontWeight: FontWeight.w800,
                           fontSize: 13.8,
@@ -314,9 +365,9 @@ class _Segment extends StatelessWidget {
   const _Segment(this.index, this.onTap);
   @override
   Widget build(BuildContext context) {
-    final labels = [tr('Arkadaşlar'), tr('Ruh Eşi')];
+    final labels = [tr('Arkadaşlar'), tr('Ruh Eşi'), l('Çocuk', 'Child')];
     return Container(
-      width: 192.5,
+      width: 300,
       height: 50.5,
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
@@ -337,28 +388,36 @@ class _Segment extends StatelessWidget {
         AnimatedAlign(
           duration: const Duration(milliseconds: 240),
           curve: Curves.easeOutCubic,
-          alignment: index == 0 ? Alignment.centerLeft : Alignment.centerRight,
-          child: Container(
-            width: 102,
+          alignment: Alignment(index - 1.0, 0),
+          child: FractionallySizedBox(
+           widthFactor: 1 / 3,
+           child: Container(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
               color: Colors.white.withValues(alpha: .16),
               border: Border.all(color: Colors.white.withValues(alpha: .55)),
             ),
           ),
+          ),
         ),
         Row(children: [
-          for (var i = 0; i < 2; i++)
+          for (var i = 0; i < 3; i++)
             Expanded(
-              flex: i == 0 ? 102 : 80,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => onTap(i),
                 child: Center(
-                    child: Text(labels[i],
-                        style: T.nav.copyWith(
-                            fontWeight:
-                                i == index ? FontWeight.w700 : FontWeight.w500))),
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Text(labels[i],
+                              maxLines: 1,
+                              style: T.nav.copyWith(
+                                  fontWeight: i == index
+                                      ? FontWeight.w700
+                                      : FontWeight.w500)),
+                        ))),
               ),
             ),
         ]),

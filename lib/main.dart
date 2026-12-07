@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -33,10 +34,13 @@ Future<void> main() async {
     fixedDay = DateTime.tryParse(Uri.base.queryParameters['date'] ?? '');
   }
   await app.load(overrideToday: fixedDay);
-  await Backend.init();
-  await Notifications.init();
-  if (app.onboarded) Notifications.reschedule();
-  if (kPaidFeatures) Store.init();
+  // Ağ ve bildirim kurulumu ilk kareyi bekletmesin: arka planda sürer.
+  unawaited(Backend.init().then((_) {
+    if (kPaidFeatures) Store.init();
+  }));
+  unawaited(Notifications.init().then((_) {
+    if (app.onboarded) Notifications.reschedule();
+  }));
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(const EmuAstroApp());
@@ -212,7 +216,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed) app.refreshDay();
+    if (s == AppLifecycleState.resumed) {
+      app.refreshDay();
+      // davet ödülü / abonelik süresi değişmiş olabilir
+      unawaited(Backend.syncProfile().catchError((_) {}));
+    }
   }
 
   @override

@@ -21,7 +21,7 @@ class IntroScreen extends StatefulWidget {
 class _IntroScreenState extends State<IntroScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 2600));
+      vsync: this, duration: const Duration(milliseconds: 1500));
   bool _done = false;
   Timer? _safety;
 
@@ -31,7 +31,7 @@ class _IntroScreenState extends State<IntroScreen>
     _c.addStatusListener((s) {
       if (s == AnimationStatus.completed) _finish();
     });
-    _safety = Timer(const Duration(seconds: 5), _finish);
+    _safety = Timer(const Duration(seconds: 3), _finish);
   }
 
   @override
