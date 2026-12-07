@@ -26,6 +26,41 @@ class _ChatScreenState extends State<ChatScreen> {
   ];
 
   String? _pending;
+  // Ekranda yalnız bu oturumun soruları görünür; öncekiler "Önceki sorular"da.
+  late int _start = app.chat.length;
+  List<ChatMsg> get _now => app.chat.length >= _start ? app.chat.sublist(_start) : app.chat;
+
+  void _history() {
+    final old = app.chat.sublist(0, _start.clamp(0, app.chat.length));
+    final pairs = <(String, String)>[];
+    for (var i = 0; i + 1 < old.length; i++) {
+      if (old[i].me && !old[i + 1].me) pairs.add((old[i].text, old[i + 1].text));
+    }
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => EmuSheet(
+        kicker: tr('GEÇMİŞ'),
+        title: tr('Önceki sorular'),
+        subtitle: l('${pairs.length} soru ve cevabı', '${pairs.length} questions and answers'),
+        icon: const Sprite('star', size: 26, cells: 20),
+        children: [
+          for (final p in pairs.reversed)
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: C.panel, borderRadius: BorderRadius.circular(16)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(p.$1, style: T.body.copyWith(color: C.ink, fontWeight: FontWeight.w700, fontSize: 13.5)),
+                const SizedBox(height: 6),
+                Text(p.$2, style: T.body.copyWith(fontSize: 13)),
+              ]),
+            ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _send(String q) async {
     if (q.trim().isEmpty || _pending != null) return;
@@ -80,8 +115,25 @@ class _ChatScreenState extends State<ChatScreen> {
                         (kPaidFeatures ? ' · ${app.premium ? 'Premium' : tr('Ücretsiz plan')}' : '');
                   }(),
                   style: T.body),
+              if (_start > 1) ...[
+                const SizedBox(height: 12),
+                Pressable(
+                  onTap: _history,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(color: C.panel, borderRadius: BorderRadius.circular(16)),
+                    child: Row(children: [
+                      Icon(Icons.history_rounded, size: 18, color: C.ink),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(l('Önceki sorular ve cevapları (${_start ~/ 2})', 'Previous questions and answers (${_start ~/ 2})'),
+                          style: T.body.copyWith(color: C.ink, fontSize: 13.2, fontWeight: FontWeight.w600))),
+                      Icon(Icons.chevron_right_rounded, size: 20, color: C.grey),
+                    ]),
+                  ),
+                ),
+              ],
               const SizedBox(height: 22),
-              if (app.chat.isEmpty && _pending == null) ...[
+              if (_now.isEmpty && _pending == null) ...[
                 Row(children: [
                   const Sprite('star', size: 34, cells: 20),
                   const SizedBox(width: 14),
@@ -107,12 +159,12 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                 ]),
               ],
-              for (final m in app.chat) _bubble(context, m.me, m.text),
+              for (final m in _now) _bubble(context, m.me, m.text),
               if (_pending != null) ...[
                 _bubble(context, true, _pending!),
                 _bubble(context, false, tr('Yıldızlara bakıyorum…'), italic: true),
               ],
-              if (app.chat.isNotEmpty)
+              if (_now.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(

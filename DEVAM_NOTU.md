@@ -285,3 +285,14 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
 4. ASC 1.2 gönderimi: abonelikleri sürüme ekle, Notes (satın alma akışı + Sandbox), satın alma ekranlı ekran kaydı, otomatik yayın.
 5. YAPILDI: Profil üstündeki Premium kartı Premium aktifken "PREMIUM AKTİF · Tüm raporun açık" yazıyor. pubspec 1.2.0+4.
 6. Sonra: 1.3'te ödüllü reklam; Android/Play Store.
+## 8 Aralık 2026 (devam) — Supabase deploy + sohbet hızlandı
+- Supabase CLI artık EmuAstro hesabında, proje bağlı. 003_premium.sql, revenuecat-webhook ve sırlar (REVENUECAT_*) zaten kuruluymuş.
+- **astro-chat deploy edildi.** Ölçüm: süre neredeyse tamamen Gemini'den geliyordu (gemini-3.6-flash 5–14 sn).
+  Model sırası `gemini-3.5-flash-lite` → `gemini-3.6-flash` yapıldı: **~1,5 sn**, cevap kalitesi iyi. Yanıtta `meta` (model + ms) alanı ve loglarda süre var.
+- Sohbet: "Önceki sorular ve cevapları" paneli (chat.dart) — ekranda yalnız bu oturumun soruları. COMMIT EDİLMEDİ.
+- Soru hakkı istemcide sunucuyla aynı: `purchased || bonusActive` → 10, değilse 3 (seri ödülü 24 saat hakkı artırmaz).
+- Sıradaki: commit + push (kullanıcı isterse), Codemagic build 1.2.0+4, TestFlight Sandbox kontrolleri, ASC 1.2 gönderimi.
+- **Sohbet doğruluğu:** `chatSummary` (lib/services/backend.dart) artık 3 bölüm gönderiyor: DOĞUM HARİTASI, BUGÜNÜN GÖKYÜZÜ
+  (günün gerçek gezegen konumları + kişinin hangi evinden geçtiği, Ay evresi), BUGÜN HARİTAYA ETKİLER (transitHits ilk 6) + 5 skor.
+  astro-chat talimatına "transiti yalnız BUGÜNÜN GÖKYÜZÜ'nden söyle, uydurma" kuralı eklendi, deploy edildi. Test: Güneş Yay/4. ev,
+  Satürn Koç retro/7. ev doğru söyleniyor. (Eskiden transit gönderilmiyordu, model doğum Güneşi'ni transit sanıyordu.) COMMIT EDİLMEDİ.

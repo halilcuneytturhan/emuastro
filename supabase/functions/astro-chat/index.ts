@@ -6,7 +6,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const FREE_LIMIT = 3, PREMIUM_LIMIT = 10;
 // İlk model kota/erişim hatası verirse sıradakine geçilir.
-const MODELS = [Deno.env.get("GEMINI_MODEL"), "gemini-3.6-flash", "gemini-3.5-flash-lite"]
+const MODELS = [Deno.env.get("GEMINI_MODEL"), "gemini-3.5-flash-lite", "gemini-3.6-flash"]
   .filter((m): m is string => !!m);
 
 Deno.serve(async (req) => {
@@ -43,6 +43,10 @@ async function handle(req: Request) {
     "Kısa yaz (en fazla 150 kelime). Sağlık, ilaç, yatırım veya hukuk sorularında genel bilgi verebilirsin ama kesin tavsiye verme, " +
     "uzmana yönlendir. Kendine veya başkasına zarar verme düşüncesi sezersen şefkatle destek ol ve Türkiye'de 112'yi aramasını öner. " +
     "Kesin gelecek iddiasında bulunma. Markdown başlık veya liste kullanma, düz metin yaz. " +
+    "ASTROLOJİK DOĞRULUK: Aşağıdaki veride DOĞUM HARİTASI kişinin değişmez haritasıdır; BUGÜNÜN GÖKYÜZÜ gerçek transitlerdir. " +
+    "Bir gezegenin şu an hangi burçta olduğunu söylerken yalnız BUGÜNÜN GÖKYÜZÜ listesini kullan; doğum konumunu asla transit gibi anlatma. " +
+    "Listede olmayan bir konum, açı, retro veya tarih uydurma; emin değilsen genel konuş. " +
+    "Gelecek günler/haftalar sorulursa bugünün verisinden yola çıktığını belirt, belirli tarihli olay icat etme. " +
     `Yanıt dili: ${language}.\nKullanıcının haritası ve günün transitleri:\n` +
     String(chartSummary ?? "").slice(0, 3000);
 
@@ -50,9 +54,10 @@ async function handle(req: Request) {
   if (!answer) return json({ error: "Yanıt alınamadı" }, 502);
 
   await admin.from("chat_usage").upsert({ user_id: user.id, day: today, count: (use?.count ?? 0) + 1 });
-  return json({ answer, remaining: limit - (use?.count ?? 0) - 1 });
+  return json({ answer, remaining: limit - (use?.count ?? 0) - 1, meta: lastMeta });
 }
 
+let lastMeta = "";
 async function askGemini(system: string, question: string): Promise<string | null> {
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) { console.error("GEMINI_API_KEY tanımlı değil"); return null; }
@@ -72,13 +77,15 @@ async function askGemini(system: string, question: string): Promise<string | nul
           },
         }),
       });
+    const t0 = Date.now();
     let r = await call(true);
+    console.log(model, "ilk yanıt", r.status, Date.now() - t0, "ms");
     if (r.status === 400) { console.error(model, "thinkingLevel desteklenmiyor", await r.text()); r = await call(false); }
     if (!r.ok) { console.error(model, r.status, await r.text()); continue; }
     const out = await r.json();
     const parts: { text?: string; thought?: boolean }[] = out.candidates?.[0]?.content?.parts ?? [];
     const text = parts.filter((p) => !p.thought && p.text).map((p) => p.text).join("").trim();
-    if (text) return text;
+    if (text) { console.log(model, "toplam", Date.now() - t0, "ms"); lastMeta = `${model} ${Date.now() - t0}ms`; return text; }
     console.error(model, "boş yanıt", JSON.stringify(out).slice(0, 500));
   }
   return null;

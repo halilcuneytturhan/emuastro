@@ -171,6 +171,7 @@ class AppData extends ChangeNotifier {
       purchased || bonusActive || (trialUntil != null && trialUntil!.isAfter(DateTime.now()));
   int get unlocked => premium ? totalSections : 1;
   // Sohbet hakkı yalnız gerçek abonelikle artar (sunucu da premium_until'e bakar).
+  // Mağaza denemesi de "purchased" sayılır; seri ödülü (24 saat) hakkı artırmaz — sunucu da böyle.
   int get questionLimit => kPaidFeatures && (purchased || bonusActive) ? kPremiumDailyQuestions : kFreeDailyQuestions;
   String get sun => chart.signName('sun');
   String get moon => chart.signName('moon');

@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../astro/ephemeris.dart' show positions;
 import '../astro/interpret.dart';
 import '../data/sample.dart';
 import '../l10n.dart';
@@ -130,14 +131,7 @@ class Backend {
   static Future<String> ask(String q) async {
     final c = app.chart;
     final d = app.day;
-    final summary = [
-      'Güneş ${c.signName('sun')}, Ay ${c.signName('moon')}, Yükselen ${c.signName('asc')}',
-      for (final p in c.planets)
-        '${planetName[p.id]} ${signs[p.sign]} ${p.degInSign.toStringAsFixed(0)}° ev ${c.house(p.lon)}${p.retro ? ' R' : ''}',
-      'Bugün: fırsat %${d.scores[0]}, zihin %${d.scores[1]}, enerji %${d.scores[2]}',
-      'Kaçın: ${d.never}',
-      'Yap: ${d.todo}',
-    ].join('\n');
+    final summary = chatSummary(c, d, DateTime.now());
     await _ensureSession();
     final r = await _c.functions
         .invoke('astro-chat', body: {
@@ -149,4 +143,50 @@ class Backend {
     if (data['error'] != null) throw Exception(data['error']);
     return data['answer'] as String;
   }
+}
+
+/// Sohbet için harita özeti. Doğum haritası ile BUGÜNÜN gökyüzü ayrı bölümlerde
+/// gönderilir; böylece model transitleri uydurmaz (ör. doğum Güneşi'ni transit sanmaz).
+String chatSummary(Chart c, Daily d, DateTime now) {
+  String pos(String id, int sign, double deg, bool retro) =>
+      '${planetName[id] ?? id} ${signs[sign]} ${deg.floor()}°${retro ? ' (retro)' : ''}';
+  final noon = DateTime(now.year, now.month, now.day, 12);
+  final sky = positions(noon.toUtc());
+  final sun = sky.firstWhere((p) => p.id == 'sun'), moon = sky.firstWhere((p) => p.id == 'moon');
+  final elong = (moon.lon - sun.lon) % 360;
+  final phase = elong < 22.5 || elong >= 337.5
+      ? 'Yeniay'
+      : elong < 67.5
+          ? 'Büyüyen hilal'
+          : elong < 112.5
+              ? 'İlk dördün'
+              : elong < 157.5
+                  ? 'Büyüyen Ay'
+                  : elong < 202.5
+                      ? 'Dolunay'
+                      : elong < 247.5
+                          ? 'Küçülen Ay'
+                          : elong < 292.5
+                              ? 'Son dördün'
+                              : 'Küçülen hilal';
+  final hits = transitHits(c, noon).take(6);
+  final cats = scoreCats;
+  return [
+    'DOĞUM HARİTASI (kişiye ait, değişmez; bunları "transit" diye anma):',
+    'Güneş ${c.signName('sun')}, Ay ${c.signName('moon')}, Yükselen ${c.signName('asc')}',
+    for (final p in c.planets) '${pos(p.id, p.sign, p.degInSign, p.retro)}, ${c.house(p.lon)}. ev',
+    '',
+    'BUGÜNÜN GÖKYÜZÜ (${now.day}.${now.month}.${now.year}; gerçek transitler, transit söylerken YALNIZ bunları kullan):',
+    for (final p in sky)
+      if (p.id != 'lilith') '${pos(p.id, p.sign, p.degInSign, p.retro)}, kişinin ${c.house(p.lon)}. evinden geçiyor',
+    'Ay evresi: $phase',
+    '',
+    'BUGÜN HARİTAYA ETKİLER (transit gezegen ile doğum gezegeni arasındaki açılar):',
+    if (hits.isEmpty) 'Güçlü bir etki yok; sakin bir gün.',
+    for (final h in hits) '${aspectPhrase(h.transit, h.natal, h.asp)} (orb ${h.orb.toStringAsFixed(1)}°)',
+    '',
+    'GÜNÜN SKORLARI: ${[for (var i = 0; i < d.scores.length && i < cats.length; i++) '${cats[i].$1} %${d.scores[i]}'].join(', ')}',
+    'Kaçın: ${d.never}',
+    'Yap: ${d.todo}',
+  ].join('\n');
 }
