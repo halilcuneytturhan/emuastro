@@ -27,6 +27,8 @@ Deno.serve(async (req) => {
   if (!safeEqual(req.headers.get("Authorization") ?? "", expected)) return json({ error: "unauthorized" }, 401);
 
   const ev = (await req.json()).event ?? {};
+  // Paneldeki "Send test event": kimlik doğrulaması geçtiyse yeterli.
+  if (ev.type === "TEST") return json({ ok: true, test: true });
   const eventId = String(ev.id ?? "");
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -42,6 +44,7 @@ Deno.serve(async (req) => {
     const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
       headers: { Authorization: `Bearer ${secret}` },
     });
+    if (res.status === 404) continue; // RevenueCat bu kullanıcıyı tanımıyor
     if (!res.ok) return json({ error: `rc_${res.status}` }, 500); // RevenueCat yeniden dener
     const ent = (await res.json()).subscriber?.entitlements?.[ENTITLEMENT];
     // Ödeme sorunu ek süresi varsa onu da hak say.
