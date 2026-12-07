@@ -283,5 +283,5 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
 3. TestFlight'ta 1.2 kontrolleri: Sandbox satın alma, deneme metni, geri yükleme, sohbet 10 soru, yeni ekranlar telefonda
    (özellikle harita çarkındaki burç simgeleri — web'de kutu görünüyor, yazı tipi kaynaklı olabilir).
 4. ASC 1.2 gönderimi: abonelikleri sürüme ekle, Notes (satın alma akışı + Sandbox), satın alma ekranlı ekran kaydı, otomatik yayın.
-5. Fark edilen, dokunulmayan: Profil üstündeki "Haritanın tamamını aç" Premium kartı Premium aktifken de görünüyor.
+5. YAPILDI: Profil üstündeki Premium kartı Premium aktifken "PREMIUM AKTİF · Tüm raporun açık" yazıyor. pubspec 1.2.0+4.
 6. Sonra: 1.3'te ödüllü reklam; Android/Play Store.

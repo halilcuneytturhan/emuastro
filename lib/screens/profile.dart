@@ -100,14 +100,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(kPaidFeatures ? 'EMUASTRO PREMIUM' : tr('KİŞİSEL RAPOR'), style: T.bandKicker),
+                          Text(kPaidFeatures ? (app.premium ? l('PREMIUM AKTİF', 'PREMIUM ACTIVE') : 'EMUASTRO PREMIUM') : tr('KİŞİSEL RAPOR'), style: T.bandKicker),
                           const SizedBox(height: 4),
-                          Text(kPaidFeatures ? tr('Haritanın tamamını aç') : tr('Haritanın tam raporu'),
+                          Text(kPaidFeatures ? (app.premium ? l('Tüm raporun açık', 'Your full report is open') : tr('Haritanın tamamını aç')) : tr('Haritanın tam raporu'),
                               style: T.monoCard.copyWith(fontSize: 15.2)),
                           const SizedBox(height: 3),
                           Text(
                               kPaidFeatures
-                                  ? tr('Tüm rapor bölümleri, günde 10 soru,\nilişki raporları')
+                                  ? (app.premium ? l('Raporunu oku · günde 10 soru,\nilişki raporları açık', 'Read your report · 10 questions a day,\nrelationship reports unlocked') : tr('Tüm rapor bölümleri, günde 10 soru,\nilişki raporları'))
                                   : tr('15 bölümde mizacın, aşk ve\nkariyer kodların'),
                               style: TextStyle(
                                   fontFamily: 'Figtree',
