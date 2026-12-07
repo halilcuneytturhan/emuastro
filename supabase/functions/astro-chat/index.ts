@@ -23,12 +23,15 @@ async function handle(req: Request) {
   const { question, chartSummary, lang } = await req.json();
   if (typeof question !== "string" || !question.trim() || question.length > 500) return json({ error: "Soru geçersiz" }, 400);
 
-  const { data: prof } = await admin.from("profiles").select("premium_until, bonus_until").eq("id", user.id).single();
+  const today = new Date().toISOString().slice(0, 10);
+  // profil ve günlük sayaç aynı anda okunur
+  const [{ data: prof }, { data: use }] = await Promise.all([
+    admin.from("profiles").select("premium_until, bonus_until").eq("id", user.id).single(),
+    admin.from("chat_usage").select("count").eq("user_id", user.id).eq("day", today).maybeSingle(),
+  ]);
   const now = new Date();
   const premium = [prof?.premium_until, prof?.bonus_until].some((t) => t && new Date(t) > now);
   const limit = premium ? PREMIUM_LIMIT : FREE_LIMIT;
-  const today = new Date().toISOString().slice(0, 10);
-  const { data: use } = await admin.from("chat_usage").select("count").eq("user_id", user.id).eq("day", today).maybeSingle();
   if ((use?.count ?? 0) >= limit) return json({ error: "limit", limit }, 429);
 
   const language = lang === "en" ? "English" : "Turkish (Türkçe)";
@@ -54,15 +57,23 @@ async function askGemini(system: string, question: string): Promise<string | nul
   const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) { console.error("GEMINI_API_KEY tanımlı değil"); return null; }
   for (const model of MODELS) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "x-goog-api-key": key, "content-type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: "user", parts: [{ text: question }] }],
-        generationConfig: { maxOutputTokens: 2048, temperature: 0.8 },
-      }),
-    });
+    // Düşünme (thinking) kapalı: yanıt süresinin çoğu buradan gelir.
+    const call = (fast: boolean) =>
+      fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "x-goog-api-key": key, "content-type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: "user", parts: [{ text: question }] }],
+          generationConfig: {
+            maxOutputTokens: 700,
+            temperature: 0.8,
+            ...(fast ? { thinkingConfig: { thinkingLevel: "minimal" } } : {}),
+          },
+        }),
+      });
+    let r = await call(true);
+    if (r.status === 400) { console.error(model, "thinkingLevel desteklenmiyor", await r.text()); r = await call(false); }
     if (!r.ok) { console.error(model, r.status, await r.text()); continue; }
     const out = await r.json();
     const parts: { text?: string; thought?: boolean }[] = out.candidates?.[0]?.content?.parts ?? [];

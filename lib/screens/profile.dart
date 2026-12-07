@@ -16,6 +16,7 @@ import 'detail.dart';
 import 'daily_cards.dart';
 import 'friends.dart' show birthForm;
 import 'premium.dart';
+import 'star_map.dart';
 import 'settings.dart';
 import 'tools.dart';
 import 'sky_tools.dart';
@@ -106,7 +107,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           const SizedBox(height: 3),
                           Text(
                               kPaidFeatures
-                                  ? tr('Tüm rapor bölümleri, günde 5 soru,\nilişki raporları')
+                                  ? tr('Tüm rapor bölümleri, günde 10 soru,\nilişki raporları')
                                   : tr('15 bölümde mizacın, aşk ve\nkariyer kodların'),
                               style: TextStyle(
                                   fontFamily: 'Figtree',
@@ -319,53 +320,86 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onTap: widget.openRelations,
           )),
           const SizedBox(height: 23),
-          _p(_NavBand(
-            pal: Pal.charcoal,
-            sprite: 'gear',
-            kicker: 'AYARLAR',
-            title: tr('Hesap ve gizlilik'),
-            sub: kPaidFeatures ? tr('Premium, kullanıcı adı, verilerini yönet') : tr('Kullanıcı adı, verilerini yönet'),
-            onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SettingsScreen())),
-          )),
+          _p(Builder(builder: (context) {
+            void open() => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+            final langName = switch (app.lang) {
+              'tr' => 'Türkçe',
+              'en' => 'English',
+              _ => l('Sistem', 'System'),
+            };
+            final themeName = switch (app.themeMode) {
+              'light' => l('Açık', 'Light'),
+              'dark' => l('Karanlık', 'Dark'),
+              _ => l('Sistem', 'System'),
+            };
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Sprite('gear', size: 22, cells: 16),
+                const SizedBox(width: 10),
+                Expanded(child: Text(l('Ayarlar', 'Settings'), style: T.monoTitle)),
+                GestureDetector(
+                  onTap: open,
+                  child: Text(l('Tümü', 'All'),
+                      style: T.heading.copyWith(color: C.accent, fontSize: 13.4)),
+                ),
+              ]),
+              const SizedBox(height: 12),
+              SheetGroup(rows: [
+                if (kPaidFeatures)
+                  SheetRow(
+                      icon: Icons.workspace_premium_outlined,
+                      label: 'Premium',
+                      value: app.premium ? l('Aktif', 'Active') : l('Ücretsiz plan', 'Free plan'),
+                      onTap: open),
+                SheetRow(
+                    icon: Icons.notifications_none_rounded,
+                    label: tr('Bildirimler'),
+                    value: app.notificationsOn ? l('Açık', 'On') : l('Kapalı', 'Off'),
+                    onTap: open),
+                SheetRow(icon: Icons.language_rounded, label: l('Dil', 'Language'), value: langName, onTap: open),
+                SheetRow(
+                    icon: Icons.dark_mode_outlined,
+                    label: l('Görünüm', 'Appearance'),
+                    value: themeName,
+                    onTap: open),
+                SheetRow(
+                    icon: Icons.shield_outlined,
+                    label: tr('Hesap ve gizlilik'),
+                    value: app.username == null ? null : '@${app.username}',
+                    onTap: open),
+              ]),
+            ]);
+          })),
         ],
       ),
     );
   }
 
-  void _fullChart(BuildContext context) {
-    showDialog(
-        context: context,
-        builder: (ctx) => Dialog(
-              backgroundColor: C.page,
-              insetPadding: const EdgeInsets.all(12),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(28)),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(tr('Doğum haritan'), style: T.monoTitleBold),
-                  const SizedBox(height: 16),
-                  ChartWheel(
-                      size: MediaQuery.of(ctx).size.width - 64, data: app),
-                  const SizedBox(height: 10),
-                ]),
-              ),
-            ));
-  }
+  void _fullChart(BuildContext context) => Navigator.of(context)
+      .push(MaterialPageRoute(builder: (_) => const StarMapScreen()));
 }
 
 Future<void> editProfile(BuildContext context) async {
   final pr = app.profile;
   final r = await birthForm(context,
       title: tr('Profili düzenle'),
+      kicker: l('PROFİL', 'PROFILE'),
+      subtitle: l('Haritan bu bilgilerden hesaplanır.', 'Your chart is calculated from these details.'),
+      sprite: 'pencil',
       name: pr.name,
       birth: pr.birth,
       time: pr.time,
       place: pr.place,
-      note: app.canEditBirth
-          ? tr('Yükselen ve evler bu bilgilerden hesaplanır. Doğum bilgisini ayda bir kez düzeltebilirsin.')
-          : tr('Doğum bilgisini bu ay düzelttin; şimdilik yalnızca ismini değiştirebilirsin.'));
+      birthLocked: !app.canEditBirth,
+      warning: app.canEditBirth
+          ? l('Doğum tarihi, saati ve yeri ayda yalnızca bir kez değiştirilebilir. Yükselen ve evler bu bilgilerden hesaplanır; emin olmadan değiştirme.',
+              'Birth date, time and place can be changed only once a month. Rising and houses are calculated from them, so only change them if you’re sure.')
+          : () {
+              final n = app.lastBirthEdit!.add(const Duration(days: 30));
+              return l('Doğum bilgilerini bu ay değiştirdin. Bir sonraki değişiklik: ${n.day}.${n.month}.${n.year}. Şimdilik yalnızca ismini değiştirebilirsin.',
+                  'You changed your birth details this month. Next change: ${n.day}/${n.month}/${n.year}. For now you can only change your name.');
+            }());
   if (r == null) return;
   final (n, b, t, pl, _) = r;
   final err = app.updateProfile(n, b, t, pl);
@@ -583,18 +617,38 @@ class _BirthCard extends StatelessWidget {
         Center(child: DotText(_fmt(pr.birth), pitch: 6.0, dot: .7, glow: .55)),
         const SizedBox(height: 22),
         Row(children: [
-          Expanded(child: _cell('SAAT', pr.time)),
+          Expanded(child: _cell(l('DOĞUM SAATİ', 'BIRTH TIME'), pr.time)),
           const SizedBox(width: 13),
-          Expanded(child: _cell('YER', pr.place)),
+          Expanded(child: _cell(l('DOĞUM YERİ', 'BIRTHPLACE'), pr.place)),
         ]),
-        const SizedBox(height: 22),
-        Text(
-            tr('Yükselen ve evler bu bilgilerden hesaplanır. Yanlışsa ayda bir kez düzeltebilirsin.'),
-            style: TextStyle(
-                fontFamily: 'Figtree',
-                fontSize: 9.4,
-                height: 1.3,
-                color: Colors.white.withValues(alpha: .55))),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .08),
+              borderRadius: BorderRadius.circular(14)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(app.canEditBirth ? Icons.event_repeat_rounded : Icons.lock_clock_outlined,
+                size: 16, color: Colors.white.withValues(alpha: .8)),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                  app.canEditBirth
+                      ? l('Doğum tarihi, saati ve yeri ayda yalnızca bir kez değiştirilebilir.',
+                          'Birth date, time and place can be changed only once a month.')
+                      : () {
+                          final n = app.lastBirthEdit!.add(const Duration(days: 30));
+                          return l('Bu ay değiştirdin. Sonraki değişiklik: ${n.day}.${n.month}.${n.year}',
+                              'Changed this month. Next change: ${n.day}/${n.month}/${n.year}');
+                        }(),
+                  style: TextStyle(
+                      fontFamily: 'Figtree',
+                      fontSize: 11.8,
+                      height: 1.35,
+                      color: Colors.white.withValues(alpha: .85))),
+            ),
+          ]),
+        ),
       ]),
     );
   }

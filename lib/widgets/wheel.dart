@@ -30,7 +30,7 @@ const planetGlyph = {
   'jupiter': '♃', 'saturn': '♄', 'uranus': '♅', 'neptune': '♆', 'pluto': '♇',
   'node': '☊', 'lilith': '⚸', 'chiron': '⚷'
 };
-const _sprite = {
+const planetSprite = {
   'sun': 'gold', 'moon': 'moonSmall', 'mercury': 'mercury', 'venus': 'venus',
   'mars': 'mars', 'jupiter': 'jupiter', 'saturn': 'saturn', 'uranus': 'blue',
   'neptune': 'neptune', 'pluto': 'pluto', 'node': 'star', 'lilith': 'star',
@@ -102,7 +102,7 @@ class ChartWheel extends StatelessWidget {
             builder: (ctx) => GestureDetector(
               onTap: () => showInfo(ctx, planetName[p.id] ?? p.id,
                   '${signs[(p.lon ~/ 30) % 12]} ${(p.lon % 30).toStringAsFixed(0)}°${p.retro ? ' · retro' : ''} · ${l('${data.chart.house(p.lon)}. ev', 'house ${data.chart.house(p.lon)}')}\n\n${planetMeaning[p.id] ?? ''}'),
-              child: Sprite(_sprite[p.id]!, size: s, cells: small ? 10 : 15, shadow: false),
+              child: Sprite(planetSprite[p.id]!, size: s, cells: small ? 10 : 15, shadow: false),
             ),
           )));
       final g = _pos(lon + 4, R * .5);

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../astro/extra.dart';
-import '../astro/interpret.dart' show planetName, signs, scoreLabel;
+import '../astro/interpret.dart' show planetName, signs, scoreLabel, dailyScore;
 import '../data/sample.dart' hide scoreLabel;
 import '../l10n.dart';
 import '../theme.dart';
@@ -235,33 +235,159 @@ class WeeklyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final w = weekly(app.chart, app.today);
     final end = w.start.add(const Duration(days: 6));
+    final days = [for (var k = 0; k < 7; k++) w.start.add(Duration(days: k))];
+    // her günün genel skoru: tüm alanların ortalaması
+    final avg = [
+      for (final d in days)
+        (List.generate(scoreCats.length, (c) => dailyScore(app.chart, d, c)).reduce((a, b) => a + b) /
+                scoreCats.length)
+            .round()
+    ];
+    final peak = avg.indexOf(avg.reduce((a, b) => a > b ? a : b));
+    final lo = avg.reduce((a, b) => a < b ? a : b);
+    final t0 = app.today;
+    bool isToday(DateTime d) => d.year == t0.year && d.month == t0.month && d.day == t0.day;
+    Widget label(String s) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(upper(s), style: T.sectionLabel.copyWith(color: C.grey)));
     return _page(context, upper(l('Haftalık bülten', 'Weekly bulletin')), '${_d(w.start)} – ${_d(end)}', [
       Pearl(
         pal: Pal.purple,
-        radius: 22,
-        padding: const EdgeInsets.all(18),
-        child: Text(w.theme,
-            style: const TextStyle(fontFamily: 'Figtree', fontSize: 14, height: 1.42, color: Colors.white)),
-      ),
-      const SizedBox(height: 18),
-      Text(l('Haftanın en iyi günleri', 'Best days of the week'), style: T.heading),
-      const SizedBox(height: 10),
-      for (final (cat, d, s) in w.best)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Row(children: [
-            Expanded(child: Text(cat, style: T.body.copyWith(color: C.ink, fontSize: 14))),
-            Text('${dayName(d.weekday)} · ${l('%$s', '$s%')}', style: T.heading.copyWith(fontSize: 14)),
+        radius: 24,
+        shadowAlpha: .4,
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(l('HAFTANIN TEMASI', 'THEME OF THE WEEK'), style: T.bandKicker)),
+            const Sprite('gold', size: 22, cells: 14, shadow: false),
           ]),
-        ),
-      const SizedBox(height: 14),
-      Text(l('Bu haftanın gökyüzü', 'This week’s sky'), style: T.heading),
-      const SizedBox(height: 8),
+          const SizedBox(height: 10),
+          Text(w.theme,
+              style: const TextStyle(
+                  fontFamily: 'Figtree', fontSize: 15, height: 1.45, color: Colors.white)),
+          const SizedBox(height: 18),
+          // 7 günün genel enerjisi
+          SizedBox(
+            height: 92,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              for (var k = 0; k < 7; k++)
+                Expanded(
+                  child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                    Text('${avg[k]}',
+                        style: TextStyle(
+                            fontFamily: 'Figtree',
+                            fontWeight: FontWeight.w700,
+                            fontSize: 10,
+                            color: Colors.white.withValues(alpha: k == peak ? 1 : .6))),
+                    const SizedBox(height: 4),
+                    Container(
+                      width: k == peak || isToday(days[k]) ? 12 : 8,
+                      // haftanın en düşük/en yüksek gününe göre ölçekli
+                      height: 12 +
+                          40 *
+                              ((avg[k] - lo) / ((avg[peak] - lo) == 0 ? 1 : (avg[peak] - lo))),
+                      decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: k == peak ? 1 : .42),
+                          borderRadius: BorderRadius.circular(6)),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(dayShort(days[k].weekday),
+                        style: TextStyle(
+                            fontFamily: 'Figtree',
+                            fontWeight: isToday(days[k]) ? FontWeight.w800 : FontWeight.w500,
+                            fontSize: 10.5,
+                            color: Colors.white.withValues(alpha: isToday(days[k]) ? 1 : .7))),
+                  ]),
+                ),
+            ]),
+          ),
+          const SizedBox(height: 10),
+          Text(
+              l('Haftanın en güçlü günü: ${dayName(days[peak].weekday)}',
+                  'Strongest day of the week: ${dayName(days[peak].weekday)}'),
+              style: TextStyle(
+                  fontFamily: 'Figtree', fontSize: 12, color: Colors.white.withValues(alpha: .8))),
+        ]),
+      ),
+      const SizedBox(height: 24),
+      label(l('Haftanın en iyi günleri', 'Best days of the week')),
+      SheetGroup(rows: [
+        for (final (cat, d, s) in w.best)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                    color: C.accent.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(12)),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Text(dayShort(d.weekday),
+                      style: TextStyle(
+                          fontFamily: 'Figtree',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 9.5,
+                          color: C.accent)),
+                  Text('${d.day}',
+                      style: TextStyle(
+                          fontFamily: 'Figtree',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          height: 1.1,
+                          color: C.accent)),
+                ]),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(cat, style: T.heading.copyWith(fontSize: 14)),
+                  const SizedBox(height: 2),
+                  Text(dayName(d.weekday), style: T.body.copyWith(fontSize: 12)),
+                ]),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(color: C.surface, borderRadius: BorderRadius.circular(12)),
+                child: Text(l('%$s', '$s%'), style: T.heading.copyWith(fontSize: 13)),
+              ),
+            ]),
+          ),
+      ]),
+      const SizedBox(height: 24),
+      label(l('Bu haftanın gökyüzü', 'This week’s sky')),
       if (w.events.isEmpty)
-        Text(l('Bu hafta büyük bir ay döngüsü ya da retro başlangıcı yok; ritmini koru.',
-            'No major lunation or retrograde start this week; keep your rhythm.'), style: T.body),
-      for (final e in w.events)
-        Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('• $e', style: T.body.copyWith(color: C.ink))),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: C.panel, borderRadius: BorderRadius.circular(20)),
+          child: Row(children: [
+            const Sprite('moonSmall', size: 26, cells: 16),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                  l('Bu hafta büyük bir ay döngüsü ya da retro başlangıcı yok; ritmini koru.',
+                      'No major lunation or retrograde start this week; keep your rhythm.'),
+                  style: T.body.copyWith(color: C.ink, fontSize: 13.2, height: 1.4)),
+            ),
+          ]),
+        )
+      else
+        SheetGroup(rows: [
+          for (final e in w.events)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              child: Row(children: [
+                Sprite(e.contains('retro') ? 'mercury' : 'moonSmall', size: 24, cells: 16),
+                const SizedBox(width: 14),
+                Expanded(child: Text(e, style: T.body.copyWith(color: C.ink, fontSize: 13.4, height: 1.35))),
+              ]),
+            ),
+        ]),
+      const SizedBox(height: 16),
+      Text(
+          l('Skorlar, haftanın her günü için transitlerin doğum haritana etkisinden hesaplanır.',
+              'Scores are calculated from how each day’s transits touch your birth chart.'),
+          style: T.body.copyWith(fontSize: 10.5, color: C.greyLight)),
     ]);
   }
 }

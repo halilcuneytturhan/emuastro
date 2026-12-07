@@ -74,7 +74,11 @@ class _ChatScreenState extends State<ChatScreen> {
               Text(tr('Sor'), style: T.display),
               const SizedBox(height: 6),
               Text(
-                  l('Bugün ${(app.questionLimit - app.questionsToday).clamp(0, 9)} soru hakkın kaldı', '${(app.questionLimit - app.questionsToday).clamp(0, 9)} question${(app.questionLimit - app.questionsToday) == 1 ? '' : 's'} left today') + (kPaidFeatures ? ' · ${app.premium ? 'Premium' : tr('Ücretsiz plan')}' : ''),
+                  () {
+                    final left = (app.questionLimit - app.questionsToday).clamp(0, app.questionLimit);
+                    return l('Bugün için $left soru hakkın var.', 'You have $left question${left == 1 ? '' : 's'} left today.') +
+                        (kPaidFeatures ? ' · ${app.premium ? 'Premium' : tr('Ücretsiz plan')}' : '');
+                  }(),
                   style: T.body),
               const SizedBox(height: 22),
               if (app.chat.isEmpty && _pending == null) ...[

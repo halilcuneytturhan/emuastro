@@ -71,6 +71,15 @@ class _EmuAstroAppState extends State<EmuAstroApp> with WidgetsBindingObserver {
       _lastMode = app.themeMode;
       _lastLang = app.lang;
       setState(() {});
+      // Uygulamayı baştan kurmadan tüm ekranları (açık sayfalar dahil) yeni
+      // renk/dil ile yeniden çiz; gezinme yığını ve sekme yerinde kalır.
+      void mark(Element e) {
+        e.markNeedsBuild();
+        // shouldRepaint=false olan ressamlar da yeni renkle çizilsin
+        if (e is RenderObjectElement) e.renderObject.markNeedsPaint();
+        e.visitChildren(mark);
+      }
+      (context as Element).visitChildren(mark);
       if (langChanged) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           app.relocalize();
@@ -81,7 +90,12 @@ class _EmuAstroAppState extends State<EmuAstroApp> with WidgetsBindingObserver {
   }
 
   @override
-  void didChangePlatformBrightness() => setState(() {});
+  void didChangePlatformBrightness() {
+    if (app.themeMode == 'system') {
+      _lastMode = '';
+      _onApp();
+    }
+  }
 
   @override
   void dispose() {
@@ -101,7 +115,6 @@ class _EmuAstroAppState extends State<EmuAstroApp> with WidgetsBindingObserver {
     SystemChrome.setSystemUIOverlayStyle(
         dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark);
     return MaterialApp(
-      key: ValueKey('$dark-${L.en}'),
       title: 'EmuAstro',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(

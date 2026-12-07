@@ -364,6 +364,215 @@ void showInfo(BuildContext context, String title, String body) {
   );
 }
 
+/// Uygulamadaki alt sayfaların ortak çerçevesi: tutamak, ikonlu başlık,
+/// açıklama ve içerik. Klavye açılınca yukarı kayar, uzun içerikte kaydırılır.
+class EmuSheet extends StatelessWidget {
+  final String? kicker;
+  final String title;
+  final String? subtitle;
+  final Widget? icon;
+  final List<Widget> children;
+  const EmuSheet(
+      {super.key,
+      this.kicker,
+      required this.title,
+      this.subtitle,
+      this.icon,
+      required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    return Padding(
+      padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
+      child: Container(
+        margin: EdgeInsets.fromLTRB(10, mq.padding.top + 10, 10, 10 + mq.padding.bottom * .5),
+        decoration: BoxDecoration(
+          color: C.page,
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: C.line, width: .8),
+          boxShadow: [
+            BoxShadow(
+                color: Colors.black.withValues(alpha: .18),
+                blurRadius: 30,
+                offset: const Offset(0, 10))
+          ],
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 10, 22, 22),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                  child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                          color: C.greyLight,
+                          borderRadius: BorderRadius.circular(2)))),
+              const SizedBox(height: 18),
+              Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                if (icon != null) ...[
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                        color: C.accent.withValues(alpha: .12),
+                        borderRadius: BorderRadius.circular(16)),
+                    child: Center(child: icon),
+                  ),
+                  const SizedBox(width: 14),
+                ],
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    if (kicker != null) ...[
+                      Text(kicker!, style: T.sectionLabel),
+                      const SizedBox(height: 4),
+                    ],
+                    Text(title, style: T.monoTitleBold),
+                  ]),
+                ),
+                GestureDetector(
+                  onTap: () => Navigator.of(context).maybePop(),
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(color: C.panel, shape: BoxShape.circle),
+                    child: Icon(Icons.close_rounded, size: 18, color: C.grey),
+                  ),
+                ),
+              ]),
+              if (subtitle != null) ...[
+                const SizedBox(height: 12),
+                Text(subtitle!, style: T.body.copyWith(fontSize: 12.8, height: 1.4)),
+              ],
+              const SizedBox(height: 18),
+              ...children,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Alt sayfalardaki gruplanmış satırların paneli (aralarında ince çizgi).
+class SheetGroup extends StatelessWidget {
+  final List<Widget> rows;
+  const SheetGroup({super.key, required this.rows});
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(color: C.panel, borderRadius: BorderRadius.circular(20)),
+        child: Column(children: [
+          for (final (i, r) in rows.indexed) ...[
+            if (i > 0) Divider(height: 1, thickness: .8, indent: 52, color: C.line),
+            r,
+          ]
+        ]),
+      );
+}
+
+/// Panel içindeki ikonlu satır: etiket solda, değer sağda.
+class SheetRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String? value;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  const SheetRow(
+      {super.key, required this.icon, required this.label, this.value, this.trailing, this.onTap});
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                  color: C.accent.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(9)),
+              child: Icon(icon, size: 16, color: C.accent),
+            ),
+            const SizedBox(width: 12),
+            if (value == null)
+              Expanded(child: Text(label, style: T.body.copyWith(color: C.ink, fontSize: 13.6)))
+            else ...[
+              Text(label, style: T.body.copyWith(color: C.ink, fontSize: 13.6)),
+              const SizedBox(width: 12),
+            ],
+            if (value != null)
+              Expanded(
+                child: Text(value!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: T.heading.copyWith(fontSize: 13.6)),
+              ),
+            if (trailing != null) trailing!,
+            if (onTap != null && trailing == null) ...[
+              const SizedBox(width: 4),
+              Icon(Icons.chevron_right_rounded, size: 20, color: C.greyLight),
+            ],
+          ]),
+        ),
+      );
+}
+
+/// Alt sayfaların ana butonu.
+class SheetButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final bool busy;
+  const SheetButton({super.key, required this.label, this.onTap, this.icon, this.busy = false});
+  @override
+  Widget build(BuildContext context) {
+    final on = onTap != null && !busy;
+    return Pressable(
+      onTap: on ? onTap : null,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        height: 52,
+        decoration: BoxDecoration(
+          color: on ? C.accent : C.accent.withValues(alpha: .4),
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: on
+              ? [
+                  BoxShadow(
+                      color: C.accent.withValues(alpha: .35),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6))
+                ]
+              : null,
+        ),
+        child: Center(
+          child: busy
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.2))
+              : Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (icon != null) ...[
+                    Icon(icon, color: Colors.white, size: 18),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(label,
+                      style: const TextStyle(
+                          fontFamily: 'Figtree',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                          color: Colors.white)),
+                ]),
+        ),
+      ),
+    );
+  }
+}
+
 /// Basılınca hafifçe küçülen, dokunma titreşimi veren kart sarmalayıcı.
 class Pressable extends StatefulWidget {
   final Widget child;
@@ -429,22 +638,53 @@ void showCardSheet(BuildContext context,
           const SizedBox(height: 16),
           Pearl(
             pal: pal,
-            radius: 24,
+            radius: 26,
             shadowAlpha: .4,
             padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(kicker, style: T.bandKicker),
-              const SizedBox(height: 8),
-              Text(title, style: T.cardBody.copyWith(fontSize: 19)),
+              Row(children: [
+                Expanded(child: Text(kicker, style: T.bandKicker)),
+                GestureDetector(
+                  onTap: () => Navigator.of(ctx).maybePop(),
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .18), shape: BoxShape.circle),
+                    child: const Icon(Icons.close_rounded, size: 16, color: Colors.white),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 10),
+              Text(title, style: T.cardBody.copyWith(fontSize: 19, height: 1.35)),
               if (hero != null) ...[const SizedBox(height: 16), hero],
+              const SizedBox(height: 16),
+              Text(l('${app.today.day} ${monthName(app.today.month)} · emuastro',
+                      '${monthName(app.today.month)} ${app.today.day} · emuastro'),
+                  style: T.small.copyWith(color: Colors.white60)),
             ]),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           for (final (h, b) in sections) ...[
-            Text(h, style: T.heading),
-            const SizedBox(height: 6),
-            Text(b, style: T.body.copyWith(color: C.ink, fontSize: 14, height: 1.45)),
-            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
+              decoration: BoxDecoration(
+                  color: C.panel, borderRadius: BorderRadius.circular(20)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(color: pal.base, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(upper(h), style: T.sectionLabel.copyWith(color: C.grey))),
+                ]),
+                const SizedBox(height: 8),
+                Text(b, style: T.body.copyWith(color: C.ink, fontSize: 14, height: 1.48)),
+              ]),
+            ),
+            const SizedBox(height: 10),
           ],
         ],
       ),

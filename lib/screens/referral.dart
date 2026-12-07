@@ -6,6 +6,7 @@ import '../data/sample.dart';
 import '../l10n.dart';
 import '../services/backend.dart';
 import '../theme.dart';
+import '../widgets/common.dart';
 import '../widgets/surface.dart';
 
 /// "Arkadaşına öner": kullanıcının davet kodu + kod girme.
@@ -30,6 +31,8 @@ class _ReferralSheetState extends State<_ReferralSheet> {
   final input = TextEditingController();
   bool busy = false;
   String? result;
+  bool ok = false;
+  bool copied = false;
 
   @override
   void initState() {
@@ -80,7 +83,8 @@ class _ReferralSheetState extends State<_ReferralSheet> {
             'Invite codes are only for new users.'),
         _ => l('Bağlantı hatası, tekrar dene.', 'Connection error, try again.'),
       };
-      if (r == 'ok') input.clear();
+      ok = r == 'ok';
+      if (ok) input.clear();
     });
   }
 
@@ -93,117 +97,210 @@ class _ReferralSheetState extends State<_ReferralSheet> {
   @override
   Widget build(BuildContext context) {
     final bonus = app.bonusActive ? app.bonusUntil! : null;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: Container(
-        margin: const EdgeInsets.all(12),
-        padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
-        decoration: BoxDecoration(color: C.page, borderRadius: BorderRadius.circular(28)),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l('Arkadaşına öner', 'Invite a friend'), style: T.monoTitleBold),
-            const SizedBox(height: 6),
-            Text(
-                l('Kodunu paylaş. Arkadaşın uygulamayı indirip kodunu girince sen 24 saat Premium kazanırsın. Her yeni arkadaş +24 saat.',
-                    'Share your code. When a friend installs the app and enters it, you get 24 hours of Premium. Every new friend adds 24 hours.'),
-                style: T.body.copyWith(fontSize: 12.5)),
+    return EmuSheet(
+      kicker: l('DAVET', 'INVITE'),
+      title: l('Arkadaşına öner', 'Invite a friend'),
+      icon: Icon(Icons.card_giftcard_rounded, color: C.accent, size: 24),
+      children: [
+        // kod kartı
+        Pearl(
+          pal: Pal.purple,
+          radius: 24,
+          shadowAlpha: .4,
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(l('DAVET KODUN', 'YOUR INVITE CODE'), style: T.bandKicker)),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .16),
+                    borderRadius: BorderRadius.circular(12)),
+                child: Text(l('+24 saat Premium', '+24h Premium'),
+                    style: const TextStyle(
+                        fontFamily: 'Figtree',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                        color: Colors.white)),
+              ),
+            ]),
             const SizedBox(height: 16),
-            Pearl(
-              pal: Pal.purple,
-              radius: 22,
-              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
-              child: Center(
+            Center(
+              child: SizedBox(
+                height: 40,
                 child: code != null
-                    ? SelectableText(code!,
-                        style: const TextStyle(
-                            fontFamily: 'IBMPlexMono',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 26,
-                            letterSpacing: 4,
-                            color: Colors.white))
+                    ? FittedBox(
+                        child: SelectableText(code!,
+                            style: const TextStyle(
+                                fontFamily: 'PlexMono',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 30,
+                                letterSpacing: 6,
+                                color: Colors.white)),
+                      )
                     : error != null
-                        ? Text(error!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontFamily: 'Figtree', color: Colors.white))
-                        : const SizedBox(
-                            height: 30,
-                            width: 30,
-                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.4)),
+                        ? Center(
+                            child: Text(error!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                    fontFamily: 'Figtree', fontSize: 13, color: Colors.white)))
+                        : const Center(
+                            child: SizedBox(
+                                height: 24,
+                                width: 24,
+                                child: CircularProgressIndicator(
+                                    color: Colors.white, strokeWidth: 2.2))),
               ),
             ),
-            if (bonus != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                  l('Davet ödülün aktif · ${_fmt(bonus)} saatine kadar Premium',
-                      'Invite reward active · Premium until ${_fmt(bonus)}'),
-                  style: T.body.copyWith(color: C.accent, fontWeight: FontWeight.w700, fontSize: 12.5)),
-            ],
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(
-                child: SizedBox(
-                  height: 48,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                        backgroundColor: C.accent,
-                        foregroundColor: Colors.white,
-                        shape: const StadiumBorder()),
-                    onPressed: code == null
-                        ? null
-                        : () => SharePlus.instance.share(ShareParams(text: _shareText)),
-                    icon: const Icon(Icons.ios_share_rounded, size: 18),
-                    label: Text(l('Paylaş', 'Share'),
-                        style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800)),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              SizedBox(
-                height: 48,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
-                  onPressed: code == null
-                      ? null
-                      : () {
-                          Clipboard.setData(ClipboardData(text: code!));
-                          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                              SnackBar(content: Text(l('Kod kopyalandı', 'Code copied'))));
-                        },
-                  child: Text(l('Kopyala', 'Copy'),
-                      style: TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, color: C.ink)),
-                ),
-              ),
-            ]),
-            const SizedBox(height: 20),
-            Text(l('Davet kodun mu var?', 'Got an invite code?'), style: T.heading.copyWith(fontSize: 14)),
-            const SizedBox(height: 6),
-            Row(children: [
-              Expanded(
-                child: TextField(
-                  controller: input,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(hintText: 'EA…'),
-                  onSubmitted: (_) => _redeem(),
-                ),
-              ),
-              const SizedBox(width: 10),
-              TextButton(
-                onPressed: busy ? null : _redeem,
-                child: busy
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text(tr('Kullan'),
-                        style: TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, color: C.accent)),
-              ),
-            ]),
-            if (result != null) ...[
-              const SizedBox(height: 8),
-              Text(result!, style: T.body.copyWith(color: C.ink, fontSize: 12.5)),
-            ],
-          ],
+          ]),
         ),
-      ),
+        if (bonus != null) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+                color: C.accent.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(14)),
+            child: Row(children: [
+              Icon(Icons.bolt_rounded, size: 16, color: C.accent),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                    l('Davet ödülün aktif · ${_fmt(bonus)} saatine kadar Premium',
+                        'Invite reward active · Premium until ${_fmt(bonus)}'),
+                    style: T.body.copyWith(
+                        color: C.accent, fontWeight: FontWeight.w700, fontSize: 12.2)),
+              ),
+            ]),
+          ),
+        ],
+        const SizedBox(height: 14),
+        Row(children: [
+          Expanded(
+            child: SheetButton(
+              label: l('Paylaş', 'Share'),
+              icon: Icons.ios_share_rounded,
+              onTap: code == null
+                  ? null
+                  : () => SharePlus.instance.share(ShareParams(text: _shareText)),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Pressable(
+            onTap: code == null
+                ? null
+                : () {
+                    Clipboard.setData(ClipboardData(text: code!));
+                    setState(() => copied = true);
+                    Future.delayed(const Duration(seconds: 2), () {
+                      if (mounted) setState(() => copied = false);
+                    });
+                  },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              height: 52,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              decoration: BoxDecoration(
+                  color: C.panel,
+                  borderRadius: BorderRadius.circular(26),
+                  border: Border.all(color: C.line)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(copied ? Icons.check_rounded : Icons.copy_rounded, size: 17, color: C.ink),
+                const SizedBox(width: 6),
+                Text(copied ? l('Kopyalandı', 'Copied') : l('Kopyala', 'Copy'),
+                    style: TextStyle(
+                        fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 14, color: C.ink)),
+              ]),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 22),
+        Text(upper(l('Nasıl çalışır?', 'How it works')), style: T.sectionLabel.copyWith(color: C.grey)),
+        const SizedBox(height: 8),
+        SheetGroup(rows: [
+          for (final (i, s) in [
+            l('Kodunu arkadaşınla paylaş.', 'Share your code with a friend.'),
+            l('Arkadaşın EmuAstro’yu indirip kodu girsin.', 'Your friend installs EmuAstro and enters it.'),
+            l('Sen 24 saat Premium kazan. Her yeni arkadaş +24 saat.', 'You get 24 hours of Premium. Every new friend adds 24 hours.'),
+          ].indexed)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(children: [
+                Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(color: C.accent, shape: BoxShape.circle),
+                  child: Center(
+                      child: Text('${i + 1}',
+                          style: const TextStyle(
+                              fontFamily: 'Figtree',
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12.5,
+                              color: Colors.white))),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(s, style: T.body.copyWith(color: C.ink, fontSize: 13.2, height: 1.3))),
+              ]),
+            ),
+        ]),
+        const SizedBox(height: 22),
+        Text(upper(l('Davet kodun mu var?', 'Got an invite code?')),
+            style: T.sectionLabel.copyWith(color: C.grey)),
+        const SizedBox(height: 8),
+        Container(
+          height: 54,
+          padding: const EdgeInsets.only(left: 14, right: 6),
+          decoration: BoxDecoration(color: C.panel, borderRadius: BorderRadius.circular(20)),
+          child: Row(children: [
+            Icon(Icons.confirmation_number_outlined, size: 19, color: C.accent),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                controller: input,
+                textCapitalization: TextCapitalization.characters,
+                onSubmitted: (_) => _redeem(),
+                style: TextStyle(
+                    fontFamily: 'PlexMono', fontSize: 15, letterSpacing: 2, color: C.ink),
+                decoration: InputDecoration(
+                    border: InputBorder.none,
+                    isCollapsed: true,
+                    hintText: l('Kodu yaz', 'Enter code'),
+                    hintStyle: TextStyle(fontFamily: 'Figtree', letterSpacing: 0, color: C.grey)),
+              ),
+            ),
+            Pressable(
+              onTap: busy ? null : _redeem,
+              child: Container(
+                height: 42,
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                decoration: BoxDecoration(color: C.button, borderRadius: BorderRadius.circular(21)),
+                child: Center(
+                  child: busy
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      : Text(tr('Kullan'),
+                          style: const TextStyle(
+                              fontFamily: 'Figtree',
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13.5,
+                              color: Colors.white)),
+                ),
+              ),
+            ),
+          ]),
+        ),
+        if (result != null) ...[
+          const SizedBox(height: 10),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(ok ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+                size: 16, color: ok ? const Color(0xFF2FC873) : const Color(0xFFE5484D)),
+            const SizedBox(width: 6),
+            Expanded(child: Text(result!, style: T.body.copyWith(color: C.ink, fontSize: 12.5))),
+          ]),
+        ],
+      ],
     );
   }
 

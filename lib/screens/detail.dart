@@ -5,7 +5,6 @@ import '../l10n.dart';
 import '../data/sample.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
-import '../widgets/dots.dart';
 import '../widgets/sprites.dart';
 import '../widgets/surface.dart';
 import 'premium.dart';
@@ -49,53 +48,217 @@ class _DetailScreenState extends State<DetailScreen> {
             children: [
               const Align(alignment: Alignment.centerLeft, child: _Back()),
               const SizedBox(height: 22),
-              Text(tr('KİŞİSEL HARİTAN'), style: T.sectionLabel),
-              const SizedBox(height: 8),
-              Text(tr('Tüm rapor'), style: T.monoTitleBold),
-              const SizedBox(height: 6),
-              Text(
-                  '${tr('Güneş')} ${app.sun} · ${tr('Ay')} ${app.moon} · ${tr('Yükselen')} ${app.asc}',
-                  style: T.body),
-              const SizedBox(height: 20),
-              for (var i = 0; i < reportSections.length; i++) ...[
-                GestureDetector(
-                  onTap: () {
-                    if (i >= app.unlocked) {
-                      openPremium(context);
-                    } else {
-                      setState(() => open = open == i ? -1 : i);
-                    }
-                  },
-                  child: Pearl(
-                    pal: open == i ? Pal.purple : Pal.charcoal,
-                    radius: 22,
-                    shadowAlpha: open == i ? .4 : .15,
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-                    child: Row(children: [
-                      DotText('${i + 1}'.padLeft(2, '0'), pitch: 3.2, glow: 0),
-                      const SizedBox(width: 16),
+              // başlık kartı: büyük üçlü ve açık bölüm oranı
+              Pearl(
+                pal: Pal.purple,
+                radius: 26,
+                shadowAlpha: .4,
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(tr('KİŞİSEL HARİTAN'), style: T.bandKicker),
+                  const SizedBox(height: 8),
+                  Text(tr('Tüm rapor'),
+                      style: T.monoCard.copyWith(fontSize: 20, color: Colors.white)),
+                  const SizedBox(height: 4),
+                  Text(app.profile.name,
+                      style: TextStyle(
+                          fontFamily: 'Figtree',
+                          fontSize: 12.5,
+                          color: Colors.white.withValues(alpha: .75))),
+                  const SizedBox(height: 16),
+                  Row(children: [
+                    for (final (k, (t, v)) in [
+                      (tr('Güneş'), app.sun),
+                      (tr('Ay'), app.moon),
+                      (tr('Yükselen'), app.asc),
+                    ].indexed) ...[
+                      if (k > 0) const SizedBox(width: 8),
                       Expanded(
-                          child: Text(reportSections[i],
-                              style: T.monoCard.copyWith(fontSize: 15))),
-                      if (i >= app.unlocked)
-                        const Sprite('lock', size: 14, cells: 14)
-                      else
-                        Icon(
-                            open == i
-                                ? Icons.expand_less_rounded
-                                : Icons.expand_more_rounded,
-                            color: Colors.white70),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                          decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: .14),
+                              borderRadius: BorderRadius.circular(14)),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(upper(t),
+                                style: TextStyle(
+                                    fontFamily: 'Figtree',
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 9.5,
+                                    letterSpacing: .6,
+                                    color: Colors.white.withValues(alpha: .7))),
+                            const SizedBox(height: 3),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(v,
+                                  style: const TextStyle(
+                                      fontFamily: 'Figtree',
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14.5,
+                                      color: Colors.white)),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    ],
+                  ]),
+                  const SizedBox(height: 16),
+                  Row(children: [
+                    Expanded(
+                      child: Container(
+                        height: 6,
+                        decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: .22),
+                            borderRadius: BorderRadius.circular(3)),
+                        child: FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: app.unlocked / reportSections.length,
+                          child: Container(
+                              decoration: BoxDecoration(
+                                  color: Colors.white, borderRadius: BorderRadius.circular(3))),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(l('${app.unlocked}/${reportSections.length} bölüm açık', '${app.unlocked}/${reportSections.length} unlocked'),
+                        style: const TextStyle(
+                            fontFamily: 'Figtree',
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11.5,
+                            color: Colors.white)),
+                  ]),
+                ]),
+              ),
+              const SizedBox(height: 22),
+              Text(upper(l('Bölümler', 'Sections')), style: T.sectionLabel.copyWith(color: C.grey)),
+              const SizedBox(height: 10),
+              for (var i = 0; i < reportSections.length; i++) ...[
+                Builder(builder: (context) {
+                  final locked = i >= app.unlocked;
+                  final isOpen = open == i && !locked;
+                  final text = locked ? '' : reportText(app.chart, i);
+                  return Pressable(
+                    scale: .985,
+                    onTap: () {
+                      if (locked) {
+                        openPremium(context);
+                      } else {
+                        setState(() => open = open == i ? -1 : i);
+                      }
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                      decoration: BoxDecoration(
+                        color: C.panel,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                            color: isOpen ? C.accent.withValues(alpha: .5) : Colors.transparent,
+                            width: 1.2),
+                      ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                                color: locked
+                                    ? C.greyLight.withValues(alpha: .25)
+                                    : isOpen
+                                        ? C.accent
+                                        : C.accent.withValues(alpha: .14),
+                                borderRadius: BorderRadius.circular(11)),
+                            child: Center(
+                              child: Text('${i + 1}'.padLeft(2, '0'),
+                                  style: TextStyle(
+                                      fontFamily: 'PlexMono',
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 12.5,
+                                      color: locked
+                                          ? C.grey
+                                          : isOpen
+                                              ? Colors.white
+                                              : C.accent)),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(reportSections[i],
+                                  style: T.heading.copyWith(
+                                      fontSize: 15, color: locked ? C.grey : C.ink)),
+                              if (!isOpen) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                    locked
+                                        ? l('Premium ile açılır', 'Unlocks with Premium')
+                                        : text,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: T.body.copyWith(fontSize: 12.2)),
+                              ],
+                            ]),
+                          ),
+                          const SizedBox(width: 8),
+                          if (locked)
+                            Icon(Icons.lock_outline_rounded, size: 18, color: C.greyLight)
+                          else
+                            AnimatedRotation(
+                              duration: const Duration(milliseconds: 220),
+                              turns: isOpen ? .5 : 0,
+                              child: Icon(Icons.expand_more_rounded, color: C.grey),
+                            ),
+                        ]),
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.topCenter,
+                          child: isOpen
+                              ? Padding(
+                                  padding: const EdgeInsets.fromLTRB(2, 14, 2, 2),
+                                  child: Text(text,
+                                      style: T.body.copyWith(
+                                          color: C.ink, fontSize: 14.2, height: 1.5)),
+                                )
+                              : const SizedBox(width: double.infinity),
+                        ),
+                      ]),
+                    ),
+                  );
+                }),
+                const SizedBox(height: 10),
+              ],
+              if (app.unlocked < reportSections.length) ...[
+                const SizedBox(height: 6),
+                Pressable(
+                  onTap: () => openPremium(context),
+                  child: Pearl(
+                    pal: Pal.purple,
+                    radius: 22,
+                    padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+                    child: Row(children: [
+                      const Sprite('lock', size: 18, cells: 14),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                            l('Kalan ${reportSections.length - app.unlocked} bölümü Premium ile aç',
+                                'Unlock the other ${reportSections.length - app.unlocked} sections with Premium'),
+                            style: const TextStyle(
+                                fontFamily: 'Figtree',
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                                color: Colors.white)),
+                      ),
+                      const Icon(Icons.chevron_right_rounded, color: Colors.white),
                     ]),
                   ),
                 ),
-                if (open == i && i < app.unlocked)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
-                    child: Text(reportText(app.chart, i),
-                        style: T.body.copyWith(color: C.ink, fontSize: 14)),
-                  ),
-                const SizedBox(height: 10),
               ],
+              const SizedBox(height: 18),
+              Text(
+                  tr('Astrolojik yorumlar eğlence ve öz farkındalık amaçlıdır; tıbbi, finansal, hukuki tavsiye, garanti edilmiş performans veya kesin sonuç değildir.'),
+                  style: T.body.copyWith(fontSize: 9.4, color: C.greyLight)),
             ],
           ),
         ),

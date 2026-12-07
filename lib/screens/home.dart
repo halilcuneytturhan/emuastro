@@ -13,6 +13,7 @@ import '../widgets/sprites.dart';
 import '../widgets/surface.dart';
 import 'detail.dart';
 import 'sky_tools.dart';
+import 'star_map.dart';
 import 'daily_cards.dart';
 import 'premium.dart';
 import 'tools.dart' show QuickMatch, YearSummary;
@@ -57,10 +58,7 @@ class HomeScreen extends StatelessWidget {
               child: GestureDetector(
                 onTap: () {
                   app.markEventsSeen();
-                  showInfo(context, tr('Bildirimler'), [
-                  for (final e in events) l('• ${e.title} (${e.date.day} ${monthName(e.date.month)}): etkilerin hazır.', '• ${e.title} (${monthName(e.date.month)} ${e.date.day}): your reading is ready.'),
-                  l('• Bugünün ritmi: Şans ve akış %${app.day.scores[0]}.', '• Today’s rhythm: Luck & flow ${app.day.scores[0]}%.'),
-                ].join('\n'));
+                  _notificationsSheet(context, events);
                 },
                 child: SizedBox(
                   width: 24,
@@ -150,6 +148,35 @@ class HomeScreen extends StatelessWidget {
         const SizedBox(height: 40),
         _pad(const WeekStrip()),
         const SizedBox(height: 12),
+        _pad(Pressable(
+          onTap: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const StarMapScreen())),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            decoration: BoxDecoration(color: C.panel, borderRadius: BorderRadius.circular(18)),
+            child: Row(children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                    color: C.accent.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(13)),
+                child: const Center(child: Sprite('star', size: 22, cells: 16)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(l('Yıldız haritan', 'Your star map'), style: T.heading.copyWith(fontSize: 14)),
+                  const SizedBox(height: 2),
+                  Text(l('Doğduğun andaki gökyüzü: gezegenler, evler, açılar', 'The sky at your birth: planets, houses, aspects'),
+                      style: T.body.copyWith(fontSize: 11.8)),
+                ]),
+              ),
+              Icon(Icons.chevron_right_rounded, color: C.greyLight),
+            ]),
+          ),
+        )),
+        const SizedBox(height: 10),
         _pad(Row(children: [
           for (final (ic, t, page) in [
             (Icons.schedule_rounded, l('Saat saat bugün', 'Today by the hour'), const HourlyPlanScreen() as Widget),
@@ -229,6 +256,112 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
+/// Bildirimler: bugünün özeti ve yaklaşan gökyüzü olayları.
+void _notificationsSheet(BuildContext context, List<SkyEvent> events) {
+  final d = app.today;
+  String when(DateTime t) {
+    final diff = DateTime(t.year, t.month, t.day).difference(DateTime(d.year, d.month, d.day)).inDays;
+    if (diff == 0) return l('Bugün', 'Today');
+    if (diff == 1) return l('Yarın', 'Tomorrow');
+    if (diff == -1) return l('Dün', 'Yesterday');
+    return l('${t.day} ${monthName(t.month)}', '${monthName(t.month)} ${t.day}');
+  }
+
+  Widget item({required Widget lead, required String title, required String sub, required String tag, VoidCallback? onTap}) =>
+      InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: C.surface, borderRadius: BorderRadius.circular(13)),
+              child: Center(child: lead),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Expanded(child: Text(title, style: T.heading.copyWith(fontSize: 14))),
+                  Text(tag, style: T.body.copyWith(fontSize: 11, color: C.grey)),
+                ]),
+                const SizedBox(height: 3),
+                Text(sub, style: T.body.copyWith(fontSize: 12.6, height: 1.35)),
+              ]),
+            ),
+            if (onTap != null) ...[
+              const SizedBox(width: 4),
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Icon(Icons.chevron_right_rounded, size: 20, color: C.greyLight),
+              ),
+            ],
+          ]),
+        ),
+      );
+
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) => EmuSheet(
+      kicker: upper(l('${d.day} ${monthName(d.month)}', '${monthName(d.month)} ${d.day}')),
+      title: tr('Bildirimler'),
+      icon: const Sprite('bell', size: 24, cells: 18),
+      children: [
+        Text(upper(l('Bugün', 'Today')), style: T.sectionLabel.copyWith(color: C.grey)),
+        const SizedBox(height: 8),
+        SheetGroup(rows: [
+          item(
+            lead: Text(l('%${app.day.scores[0]}', '${app.day.scores[0]}%'),
+                style: T.heading.copyWith(fontSize: 12.5, color: C.accent)),
+            title: l('Günün ritmi', 'Rhythm of the day'),
+            sub: '${scoreCats[0].$1}: ${scoreLabel(app.day.scores[0])}',
+            tag: l('Bugün', 'Today'),
+          ),
+          item(
+            lead: const Icon(Icons.do_not_disturb_on_outlined, size: 20, color: Color(0xFFB0304A)),
+            title: tr('Bugün uzak dur'),
+            sub: app.neverToday,
+            tag: l('Bugün', 'Today'),
+          ),
+        ]),
+        if (events.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Text(upper(tr('Gökyüzü takvimi')), style: T.sectionLabel.copyWith(color: C.grey)),
+          const SizedBox(height: 8),
+          SheetGroup(rows: [
+            for (final e in events)
+              item(
+                lead: Sprite(e.kind, size: 24, cells: 16),
+                title: e.title,
+                sub: l('Haritana etkileri hazır.', 'Your personal reading is ready.'),
+                tag: when(e.date),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  openEvent(context, e, palForEvent(e));
+                },
+              ),
+          ]),
+        ],
+        const SizedBox(height: 14),
+        Row(children: [
+          Icon(Icons.notifications_active_outlined, size: 15, color: C.grey),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+                l('Her sabah 09:00’da günün özeti, pazartesileri haftalık bülten gelir. Ayarlar’dan kapatabilirsin.',
+                    'Daily summary every morning at 09:00 and the weekly bulletin on Mondays. You can turn them off in Settings.'),
+                style: T.body.copyWith(fontSize: 11.5, height: 1.35)),
+          ),
+        ]),
+      ],
+    ),
+  );
+}
+
 Widget _pad(Widget w) =>
     Padding(padding: const EdgeInsets.symmetric(horizontal: kSide), child: w);
 
@@ -282,6 +415,7 @@ class _ChartFolders extends StatelessWidget {
                         child: Center(
                             child: Text(label,
                                 style: T.tabLabel.copyWith(
+                                    fontSize: (T.tabLabel.fontSize ?? 12) + 1,
                                     color: Colors.white.withValues(alpha: .85),
                                     fontWeight: FontWeight.w600)))),
                   ),
@@ -310,7 +444,7 @@ class _ChartFolders extends StatelessWidget {
             left: 0,
             right: 0,
             height: 280,
-            child: GestureDetector(
+            child: Pressable(
               onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const DetailScreen())),
               child: Pearl(
@@ -349,9 +483,28 @@ class _ChartFolderFront extends StatelessWidget {
                   fontSize: 13.6,
                   letterSpacing: .3,
                   color: Colors.white))),
-      if (!app.premium)
-        const Positioned(
-            right: 25, top: 44, child: Sprite('lock', size: 19, cells: 16)),
+      // dokunulabilir olduğu belli olsun: sağ üstte "aç" düğmesi
+      Positioned(
+        right: 18,
+        top: 42,
+        child: Container(
+          height: 30,
+          padding: const EdgeInsets.only(left: 12, right: 6),
+          decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .18),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: Colors.white.withValues(alpha: .35), width: .8)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(l('Dosyayı aç', 'Open file'),
+                style: const TextStyle(
+                    fontFamily: 'Figtree',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11.5,
+                    color: Colors.white)),
+            const Icon(Icons.chevron_right_rounded, size: 18, color: Colors.white),
+          ]),
+        ),
+      ),
       Positioned(
         left: 0,
         right: 0,
@@ -374,19 +527,19 @@ class _ChartFolderFront extends StatelessWidget {
         left: 31,
         right: 31,
         top: 211,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(
-              app.totalSections,
-              (i) => Container(
-                    width: i < app.unlocked ? 7 : 4,
-                    height: i < app.unlocked ? 7 : 4,
-                    decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: i < app.unlocked
-                            ? Colors.white
-                            : Colors.white.withValues(alpha: .3)),
-                  )),
+        // açık bölüm oranı: sayfa göstergesi (kaydırma) sanılmasın diye çubuk
+        child: Container(
+          height: 6,
+          decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .22),
+              borderRadius: BorderRadius.circular(3)),
+          child: FractionallySizedBox(
+            alignment: Alignment.centerLeft,
+            widthFactor: app.unlocked / app.totalSections,
+            child: Container(
+                decoration: BoxDecoration(
+                    color: Colors.white, borderRadius: BorderRadius.circular(3))),
+          ),
         ),
       ),
       Positioned(
@@ -597,7 +750,9 @@ class _PerformanceState extends State<_Performance>
     final w = MediaQuery.of(context).size.width;
     final cw = w * .6935; // 298 / 430
     const ch = 359.0;
-    final order = [(front + 1) % n, (front + n - 1) % n, front];
+    // çizim sırası: en altta önceki, üstünde sıradaki, en önde aktif kart.
+    // Kaydırınca hep görünen arka kart (sıradaki) öne gelir.
+    final order = [(front + n - 1) % n, (front + 1) % n, front];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _pad(Text(tr('BUGÜNÜN ENERJİSİ'), style: T.sectionLabel)),
       const SizedBox(height: 13),
@@ -638,7 +793,7 @@ class _PerformanceState extends State<_Performance>
         child: GestureDetector(
           onHorizontalDragUpdate: deckUpdate,
           onHorizontalDragEnd: (d) => deckEnd(
-              d, w, (dir) => front = (front + (dir < 0 ? 1 : n - 1)) % n),
+              d, w, (dir) => front = (front + 1) % n),
           child: Stack(alignment: Alignment.topCenter, children: [
             for (final i in order)
               AnimatedPositioned(
@@ -648,14 +803,14 @@ class _PerformanceState extends State<_Performance>
                 top: i == front ? 0 : 10,
                 left: w / 2 -
                     cw / 2 +
-                    (i == front ? 0 : (i == (front + n - 1) % n ? 37 : -29)),
+                    (i == front ? 0 : (i == (front + 1) % n ? 37 : -29)),
                 width: cw,
                 height: ch,
                 child: _arrival(order.indexOf(i), (i == front ? deckFront : (Widget c) => c)(AnimatedRotation(
                   duration: const Duration(milliseconds: 380),
                   turns: i == front
                       ? 0
-                      : (i == (front + n - 1) % n ? 4.5 / 360 : -4 / 360),
+                      : (i == (front + 1) % n ? 4.5 / 360 : -4 / 360),
                   child: Pressable(
                     onTap: () => i == front
                         ? _perfSheet(context, i)
@@ -733,7 +888,7 @@ class _PerfCard extends StatelessWidget {
         Positioned(
             left: 21,
             top: 20,
-            child: Text(title, style: T.monoCard.copyWith(fontSize: 14.4))),
+            child: Text(title, style: T.monoCard.copyWith(fontSize: 15.6))),
         Positioned(
           right: 18,
           top: 19,
@@ -764,7 +919,9 @@ class _PerfCard extends StatelessWidget {
             ),
           ),
         ),
-        if (isFront) ...[
+        // arkadaki kartların yazıları da çizilir: kart kayarken alttaki
+        // kartın içeriği şimdiden görünür, öne gelince yazı birden belirmez.
+        ...[
           Positioned(
             left: 0,
             right: 0,
@@ -775,8 +932,8 @@ class _PerfCard extends StatelessWidget {
               Text(label,
                   style: const TextStyle(
                       fontFamily: 'Figtree',
-                      fontWeight: FontWeight.w500,
-                      fontSize: 12.6,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14.5,
                       color: Color(0xE6FFFFFF))),
             ]),
           ),
@@ -861,7 +1018,7 @@ class _MoveFoldersState extends State<_MoveFolders>
         child: GestureDetector(
           onHorizontalDragUpdate: deckUpdate,
           onHorizontalDragEnd: (d) => deckEnd(d, MediaQuery.of(context).size.width,
-              (dir) => active = (active + (dir < 0 ? 1 : 3)) % 4),
+              (dir) => active = (active + 1) % 4),
           child: Stack(children: [
             for (final i in order)
               Builder(builder: (_) {
@@ -917,22 +1074,26 @@ class _MoveFoldersState extends State<_MoveFolders>
                             padding: EdgeInsets.only(left: depth == 0 ? 30 : 22),
                             child: Text(app.moves[i].$1,
                                 style: T.tabLabel.copyWith(
+                                    fontSize: (T.tabLabel.fontSize ?? 12) + 1,
                                     color: Colors.white.withValues(
                                         alpha: depth == 0 ? 1 : .85))),
                           ),
                         ),
-                        if (depth == 0)
-                          Positioned(
+                        if (depth <= 1)
+                          AnimatedPositioned(
+                            duration: const Duration(milliseconds: 320),
+                            curve: Curves.easeOutCubic,
                             left: 22,
                             right: 22,
-                            top: 54,
+                            // arka kartta yazı öndekinin sekme boşluğundan taşmasın
+                            top: depth == 0 ? 54 : 78,
                             child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(app.moves[i].$2,
                                       style: const TextStyle(
                                           fontFamily: 'Figtree',
-                                          fontSize: 14.2,
+                                          fontSize: 15.4,
                                           height: 1.45,
                                           color: Colors.white)),
                                   const SizedBox(height: 12),

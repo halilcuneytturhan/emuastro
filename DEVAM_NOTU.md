@@ -241,3 +241,47 @@ Kullanıcı kararları: aylık + yıllık + 3 gün deneme; sohbet ücretsiz 3 / 
 - Eski doğum bilgisi kodu "Uyum kodu" oldu (karışmasın).
 - Açılış: Backend/Notifications/profil eşitleme artık runApp'i beklemiyor; splash 2,6 sn → 1,5 sn. Uygulamaya dönünce profil eşitlenir.
 - Bekleyen: "hediye coin" ve "raporları geliştirme" için kullanıcıdan ayrıntı.
+
+## 8 Aralık 2026 — Arayüz cilası, yıldız haritası, hızlı sohbet (YAPILDI, COMMIT EDİLMEDİ)
+Kural: uygulamanın dışına çıkma; renk/font değiştirme, mevcut `C.*`, `T.*`, `Pearl`, `Sprite` ile çalış. Önizleme her zaman
+telefon boyutu (375×812). Web önizleme: `flutter build web --release`, sonra `.claude/launch.json` "emuastro-web" (port 8099).
+Tarayıcı eski main.dart.js'i önbellekten açabiliyor: sayfada `fetch('/main.dart.js',{cache:'reload'})` sonra yenile.
+
+Yapılanlar (hepsi web'de telefon görünümünde kontrol edildi):
+- Ortak alt sayfa parçaları `lib/widgets/common.dart`: `EmuSheet`, `SheetGroup`, `SheetRow`, `SheetButton`; `showCardSheet` yenilendi
+  (kapat düğmesi, tarih, bölümler panel kartlarında) — "Bugün uzak dur" ve diğer kart detayları bunu kullanır.
+- Sor: "Bugün için X soru hakkın var." (önceden sayı en fazla 9 gösteriyordu, düzeldi).
+- astro-chat (`supabase/functions/astro-chat/index.ts`): Gemini düşünme kapalı (`thinkingLevel: minimal`, 400 dönerse onsuz tekrar),
+  maxOutputTokens 700, profil + günlük sayaç paralel okunuyor. **SUNUCUYA DEPLOY EDİLMEDİ** (aşağıya bak).
+- İlişkiler: segment çubuğu yukarı alındı, başlığın üstüne binmiyor.
+- Arkadaş/partner/çocuk ekle formu (`birthForm`, friends.dart) yeni tasarım; parametreler: sprite, kicker, subtitle, warning, birthLocked.
+- Profil düzenle: "ayda bir kez değiştirilebilir" uyarısı; hak dolduysa tarih/saat/yer kilitli, sonraki tarih yazıyor.
+  Profil > Doğum kaydım kartında da aynı uyarı; etiketler "DOĞUM SAATİ / DOĞUM YERİ".
+- Arkadaşına öner (referral.dart) yeni tasarım: kod kartı, Paylaş/Kopyala, "Nasıl çalışır?" 3 adım, kod girme alanı.
+- Bildirimler (home.dart `_notificationsSheet`): Bugün (ritim, uzak dur) + Gökyüzü takvimi, dokununca olay açılır.
+- Haftalık bülten (sky_tools.dart WeeklyScreen): tema kartı + 7 günlük grafik, en iyi günler, gökyüzü olayları.
+- Yıldız haritası (yeni `lib/screens/star_map.dart`): büyük üçlü, çark, element dengesi, gezegen tablosu (burç/derece/ev/R), açılar.
+  Girişler: Ana sayfadaki "Yıldız haritan" kartı ve Profil'deki büyütme ikonu. (`wheel.dart` içindeki `planetSprite` artık public.)
+- Kart desteleri (Günün ritmi, Bugünün pusulası): arkadaki kartların yazısı da çiziliyor; hangi yöne kaydırılırsa kaydırılsın
+  önün hemen arkasında görünen kart (sıradaki) gelir; yazılar büyütüldü.
+- Günün kartları (daily_cards.dart): kartlar `Builder(key: ValueKey('cardB$i'))` ile anahtarlandı — keskin geçişin asıl sebebi buydu;
+  animasyon 0,7–0,8 sn; açık kart varken başka karta basınca yer değiştirir; yazılar büyük.
+- Doğum Dosyan: sağ üstte "Dosyayı aç ›", noktalar yerine ilerleme çubuğu, basınca içe gömülür.
+- Önümüzdeki 12 ay (tools.dart YearForecast): üstte 3 sayı (destekleyici/zorlayıcı/sakin ay), her ay tam genişlik kart + ton etiketi.
+- Kişisel haritan / Tüm rapor (detail.dart): mor başlık kartı (büyük üçlü, X/15 çubuğu), bölümler önizlemeli açılır paneller, Premium kartı.
+- Profil > Ayarlar: liste kartı (Premium, Bildirimler, Dil, Görünüm, Hesap ve gizlilik) + "Tümü".
+- Dil/tema değişince uygulama yeniden başlamıyor (main.dart: MaterialApp key kaldırıldı, tüm elementler yeniden çiziliyor); aynı sayfada kalır.
+- Metin: Premium kartında "günde 10 soru"; "AYARLAR" İngilizce'de "SETTINGS".
+
+Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saatinde) kırmızı, değişikliklerle ilgisi yok. `flutter analyze` hatasız.
+
+## SIRADAKİ ADIMLAR
+1. **Supabase giriş:** CLI 403 veriyor (EmuAstro'ya yetkisiz hesap). `npx supabase login` (EmuAstro hesabı), sonra
+   `npx supabase link --project-ref kdetlfanhyoezdjpyfli` ve `npx supabase functions deploy astro-chat --use-api`.
+   Ardından bir soru sorup yanıt süresini ölç; Gemini `thinkingLevel` hatası loglarda var mı bak (Supabase > Functions > Logs).
+2. Kullanıcı isterse commit + push (sadece "Push et" deyince). Sonra Codemagic build (sürüm 1.2.0+3; yeni build için +4 yap).
+3. TestFlight'ta 1.2 kontrolleri: Sandbox satın alma, deneme metni, geri yükleme, sohbet 10 soru, yeni ekranlar telefonda
+   (özellikle harita çarkındaki burç simgeleri — web'de kutu görünüyor, yazı tipi kaynaklı olabilir).
+4. ASC 1.2 gönderimi: abonelikleri sürüme ekle, Notes (satın alma akışı + Sandbox), satın alma ekranlı ekran kaydı, otomatik yayın.
+5. Fark edilen, dokunulmayan: Profil üstündeki "Haritanın tamamını aç" Premium kartı Premium aktifken de görünüyor.
+6. Sonra: 1.3'te ödüllü reklam; Android/Play Store.

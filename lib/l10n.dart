@@ -255,7 +255,7 @@ const _en = <String, String>{
   'Toparlan, gereksizleri ayıkla.': 'Regroup and clear out what you don’t need.',
   'Tüm başlıklar tek dosyada. Paylaş menüsünden Dosyalar’a kaydedebilirsin.': 'All sections in one file. Save it to Files from the share menu.',
   'Tüm rapor': 'Full report',
-  'Tüm rapor bölümleri, günde 5 soru,\nilişki raporları': 'All report sections, 5 questions a day,\nrelationship reports',
+  'Tüm rapor bölümleri, günde 10 soru,\nilişki raporları': 'All report sections, 10 questions a day,\nrelationship reports',
   'Tüm veriler silinsin mi?': 'Delete all data?',
   'Uygun gün bulucu': 'Best day finder',
   'Uzun vade': 'Long term',

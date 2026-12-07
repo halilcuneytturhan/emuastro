@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/dots.dart';
 import '../widgets/share_card.dart';
+import '../widgets/sprites.dart';
 import '../widgets/surface.dart';
 import 'friends.dart' show fmtDate;
 import 'premium.dart';
@@ -176,6 +177,9 @@ class YearForecast extends StatelessWidget {
   const YearForecast({super.key});
   @override
   Widget build(BuildContext context) {
+    // ayın tonu: 0 sakin, 1 destekleyici, 2 zorlayıcı
+    final tones = <int>[];
+    final movers = <List<String>>[];
     final months = <(DateTime, List<String>)>[];
     for (var m = 0; m < 12; m++) {
       final d = DateTime(app.today.year, app.today.month + m, 15);
@@ -192,27 +196,148 @@ class YearForecast extends StatelessWidget {
         lines.add(l('Güneş haritanın ${app.chart.house(sun.lon)}. evinde: sakin ve dengeli bir ay; ${signs[sun.sign]} temaları öne çıkıyor.', 'The Sun is in your house ${app.chart.house(sun.lon)}: a calm, balanced month; ${signs[sun.sign]} themes stand out.'));
       }
       months.add((d, lines));
+      final hard = hits.any((h) => h.asp == 'kare' || h.asp == 'karşıtlık');
+      tones.add(hits.isEmpty ? 0 : hard ? 2 : 1);
+      movers.add([for (final h in hits) h.transit]);
     }
+    const toneCol = [Color(0xFF9C8BE8), Color(0xFF2FC873), Color(0xFFE77BA4)];
+    final toneName = [l('Sakin', 'Calm'), l('Destekleyici', 'Supportive'), l('Zorlayıcı', 'Challenging')];
+    const sprite = {
+      'jupiter': 'jupiter', 'saturn': 'saturn', 'uranus': 'blue', 'neptune': 'neptune', 'pluto': 'pluto'
+    };
     return _scaffold(context, kPaidFeatures ? tr('PREMIUM RAPOR') : tr('ÖNGÖRÜ RAPORU'), tr('Önümüzdeki 12 ay'), [
       Text(tr('Jüpiter, Satürn, Uranüs, Neptün ve Plüton’un doğum haritana etkileri.'),
-          style: T.body),
-      const SizedBox(height: 18),
-      for (final (i, (d, lines)) in months.indexed)
-        if (i > 0 && !app.premium)
-          _lockedRow(context, '${_months[d.month - 1]} ${d.year} Premium’da')
-        else
-          Padding(
-            padding: const EdgeInsets.only(bottom: 18),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${_months[d.month - 1]} ${d.year}', style: T.heading),
-              const SizedBox(height: 6),
-              for (final l in lines)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text('• $l', style: T.body.copyWith(color: C.ink, fontSize: 13.5)),
+          style: T.body.copyWith(fontSize: 13)),
+      const SizedBox(height: 16),
+      // yılın özeti: 12 ayın tonu
+      Pearl(
+        pal: Pal.amber,
+        radius: 24,
+        shadowAlpha: .4,
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(l('ÖNÜMÜZDEKİ 12 AYIN ÖZETİ', 'YOUR NEXT 12 MONTHS'), style: T.bandKicker),
+          const SizedBox(height: 14),
+          Row(children: [
+            for (final (k, t) in [
+              (1, l('Destekleyici\nay', 'Supportive\nmonths')),
+              (2, l('Zorlayıcı\nay', 'Challenging\nmonths')),
+              (0, l('Sakin\nay', 'Calm\nmonths')),
+            ]) ...[
+              if (k != 1) const SizedBox(width: 8),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .16),
+                      borderRadius: BorderRadius.circular(16)),
+                  child: Column(children: [
+                    Text('${tones.where((x) => x == k).length}',
+                        style: const TextStyle(
+                            fontFamily: 'Figtree',
+                            fontWeight: FontWeight.w800,
+                            fontSize: 24,
+                            color: Colors.white)),
+                    const SizedBox(height: 2),
+                    Text(t,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontFamily: 'Figtree',
+                            fontSize: 11.5,
+                            height: 1.25,
+                            color: Colors.white.withValues(alpha: .9))),
+                  ]),
                 ),
-            ]),
-          ),
+              ),
+            ],
+          ]),
+          const SizedBox(height: 12),
+          Text(
+              l('Destekleyici aylar fırsat ve kolaylık, zorlayıcı aylar sabır ve emek ister.',
+                  'Supportive months bring opportunity and ease; challenging months ask for patience and effort.'),
+              style: TextStyle(
+                  fontFamily: 'Figtree', fontSize: 12, height: 1.35, color: Colors.white.withValues(alpha: .9))),
+        ]),
+      ),
+      const SizedBox(height: 22),
+      // zaman çizelgesi
+      for (final (i, (d, lines)) in months.indexed)
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: i > 0 && !app.premium
+                    ? GestureDetector(
+                        onTap: () => openPremium(context),
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                              color: C.panel, borderRadius: BorderRadius.circular(18)),
+                          child: Row(children: [
+                            Icon(Icons.lock_rounded, size: 18, color: C.accent),
+                            const SizedBox(width: 10),
+                            Expanded(
+                                child: Text(l('${_months[d.month - 1]} ${d.year} Premium’da', '${_months[d.month - 1]} ${d.year} is in Premium'),
+                                    style: T.heading.copyWith(fontSize: 13.4))),
+                            Icon(Icons.chevron_right_rounded, color: C.greyLight),
+                          ]),
+                        ),
+                      )
+                    : Container(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                        decoration: BoxDecoration(
+                            color: C.panel, borderRadius: BorderRadius.circular(18)),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            Container(
+                              width: 6,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                  color: toneCol[tones[i]], borderRadius: BorderRadius.circular(3)),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                                child: Text(
+                                    '${_months[d.month - 1]} ${d.year}${i == 0 ? l(' · bu ay', ' · this month') : ''}',
+                                    style: T.heading.copyWith(fontSize: 15))),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                              decoration: BoxDecoration(
+                                  color: toneCol[tones[i]].withValues(alpha: .16),
+                                  borderRadius: BorderRadius.circular(10)),
+                              child: Text(toneName[tones[i]],
+                                  style: TextStyle(
+                                      fontFamily: 'Figtree',
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 11,
+                                      color: toneCol[tones[i]])),
+                            ),
+                          ]),
+                          const SizedBox(height: 10),
+                          for (final (k, line) in lines.indexed)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 1),
+                                  child: Sprite(
+                                      k < movers[i].length ? (sprite[movers[i][k]] ?? 'star') : 'gold',
+                                      size: 18,
+                                      cells: 12),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                    child: Text(line,
+                                        style: T.body.copyWith(color: C.ink, fontSize: 13.4, height: 1.42))),
+                              ]),
+                            ),
+                        ]),
+                      ),
+              ),
+            ),
+          ]),
+        ),
     ]);
   }
 }

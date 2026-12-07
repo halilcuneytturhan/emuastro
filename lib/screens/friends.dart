@@ -12,6 +12,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/dots.dart';
 import '../widgets/surface.dart';
+import '../widgets/sprites.dart';
 import 'premium.dart';
 import '../astro/extra.dart' show partnerToday;
 import '../widgets/place_picker.dart';
@@ -29,7 +30,12 @@ Future<(String, DateTime, String, String, bool)?> birthForm(BuildContext context
     String time = '12:00',
     String place = 'İstanbul, Türkiye',
     bool showPartner = false,
-    String? note}) {
+    String? note,
+    String sprite = 'people',
+    String? kicker,
+    String? subtitle,
+    String? warning,
+    bool birthLocked = false}) {
   final nameC = TextEditingController(text: name);
   var b = birth ?? DateTime(1995, 1, 1);
   var t = time;
@@ -40,94 +46,133 @@ Future<(String, DateTime, String, String, bool)?> birthForm(BuildContext context
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setS) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: Container(
-          margin: const EdgeInsets.all(12),
-          padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
-          decoration: BoxDecoration(
-              color: C.page, borderRadius: BorderRadius.circular(28)),
-          child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(tr(title), style: T.monoTitleBold),
-                if (note != null) ...[
-                  const SizedBox(height: 6),
-                  Text(note, style: T.body.copyWith(fontSize: 11.5)),
-                ],
-                const SizedBox(height: 14),
-                TextField(
+      builder: (ctx, setS) {
+        final ready = nameC.text.trim().isNotEmpty;
+        return EmuSheet(
+          kicker: kicker ?? l('YENİ KİŞİ', 'NEW PERSON'),
+          title: tr(title),
+          subtitle: subtitle ??
+              l('Doğum bilgileriyle iki haritayı karşılaştırıp uyum raporunu hazırlarız.',
+                  'With birth details we compare both charts and prepare your compatibility report.'),
+          icon: Sprite(sprite, size: 26, cells: 18),
+          children: [
+            Text(upper(tr('İsim')), style: T.sectionLabel.copyWith(color: C.grey)),
+            const SizedBox(height: 8),
+            Container(
+              height: 52,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                  color: C.panel, borderRadius: BorderRadius.circular(18)),
+              child: Row(children: [
+                Icon(Icons.person_outline_rounded, size: 20, color: C.accent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
                     controller: nameC,
-                    decoration: InputDecoration(labelText: tr('İsim'))),
-                const SizedBox(height: 8),
-                _pickRow(tr('Doğum tarihi'), fmtDate(b), () async {
-                  final d = await pickDate(ctx, initial: b, first: DateTime(1900), last: DateTime.now());
-                  if (d != null) setS(() => b = d);
-                }),
-                _pickRow(tr('Doğum saati'), t, () async {
-                  final parts = t.split(':');
-                  final r = await pickTime(ctx,
-                      initial: TimeOfDay(
-                          hour: int.tryParse(parts[0]) ?? 12,
-                          minute: int.tryParse(parts.last) ?? 0));
-                  if (r != null) {
-                    setS(() => t =
-                        '${r.hour.toString().padLeft(2, '0')}:${r.minute.toString().padLeft(2, '0')}');
-                  }
-                }),
-                _pickRow(tr('Doğum yeri'), pl, () async {
-                  final r = await pickPlace(ctx, current: pl);
-                  if (r != null) setS(() => pl = r);
-                }),
-                if (showPartner)
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: partner,
-                    onChanged: (v) => setS(() => partner = v ?? false),
-                    title: Text(tr('Ruh eşim / partnerim'),
-                        style: TextStyle(fontFamily: 'Figtree')),
-                  ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                        backgroundColor: C.accent,
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor: C.accent.withValues(alpha: .45),
-                        disabledForegroundColor: Colors.white70,
-                        shape: const StadiumBorder()),
-                    onPressed: () {
-                      if (nameC.text.trim().isEmpty) return;
-                      Navigator.pop(ctx, (nameC.text.trim(), b, t, pl, partner));
-                    },
-                    child: Text(tr('Kaydet'),
-                        style: TextStyle(
-                            fontFamily: 'Figtree', fontWeight: FontWeight.w800)),
+                    textCapitalization: TextCapitalization.words,
+                    onChanged: (_) => setS(() {}),
+                    style: TextStyle(fontFamily: 'Figtree', fontSize: 15, color: C.ink),
+                    decoration: InputDecoration(
+                        border: InputBorder.none,
+                        isCollapsed: true,
+                        hintText: l('Adı', 'Name'),
+                        hintStyle: TextStyle(fontFamily: 'Figtree', color: C.grey)),
                   ),
                 ),
               ]),
-        ),
-      ),
+            ),
+            const SizedBox(height: 18),
+            Text(upper(l('Doğum bilgileri', 'Birth details')),
+                style: T.sectionLabel.copyWith(color: C.grey)),
+            const SizedBox(height: 8),
+            if (warning != null) ...[
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+                decoration: BoxDecoration(
+                    color: C.accent.withValues(alpha: .1),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: C.accent.withValues(alpha: .25))),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(birthLocked ? Icons.lock_clock_outlined : Icons.event_repeat_rounded,
+                      size: 18, color: C.accent),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: Text(warning,
+                          style: T.body.copyWith(color: C.ink, fontSize: 12.6, height: 1.38))),
+                ]),
+              ),
+              const SizedBox(height: 10),
+            ],
+            SheetGroup(rows: [
+              SheetRow(
+                  icon: Icons.cake_outlined,
+                  label: tr('Doğum tarihi'),
+                  trailing: birthLocked ? Icon(Icons.lock_outline_rounded, size: 16, color: C.greyLight) : null,
+                  value: fmtDate(b),
+                  onTap: birthLocked ? null : () async {
+                    final d = await pickDate(ctx,
+                        initial: b, first: DateTime(1900), last: DateTime.now());
+                    if (d != null) setS(() => b = d);
+                  }),
+              SheetRow(
+                  icon: Icons.schedule_rounded,
+                  label: tr('Doğum saati'),
+                  trailing: birthLocked ? Icon(Icons.lock_outline_rounded, size: 16, color: C.greyLight) : null,
+                  value: t,
+                  onTap: birthLocked ? null : () async {
+                    final parts = t.split(':');
+                    final r = await pickTime(ctx,
+                        initial: TimeOfDay(
+                            hour: int.tryParse(parts[0]) ?? 12,
+                            minute: int.tryParse(parts.last) ?? 0));
+                    if (r != null) {
+                      setS(() => t =
+                          '${r.hour.toString().padLeft(2, '0')}:${r.minute.toString().padLeft(2, '0')}');
+                    }
+                  }),
+              SheetRow(
+                  icon: Icons.place_outlined,
+                  label: tr('Doğum yeri'),
+                  trailing: birthLocked ? Icon(Icons.lock_outline_rounded, size: 16, color: C.greyLight) : null,
+                  value: pl,
+                  onTap: birthLocked ? null : () async {
+                    final r = await pickPlace(ctx, current: pl);
+                    if (r != null) setS(() => pl = r);
+                  }),
+              if (showPartner)
+                SheetRow(
+                  icon: Icons.favorite_border_rounded,
+                  label: tr('Ruh eşim / partnerim'),
+                  onTap: () => setS(() => partner = !partner),
+                  trailing: Switch.adaptive(
+                    value: partner,
+                    activeTrackColor: C.accent,
+                    onChanged: (v) => setS(() => partner = v),
+                  ),
+                ),
+            ]),
+            if (note != null) ...[
+              const SizedBox(height: 12),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(Icons.info_outline_rounded, size: 15, color: C.grey),
+                const SizedBox(width: 8),
+                Expanded(child: Text(note, style: T.body.copyWith(fontSize: 11.8, height: 1.35))),
+              ]),
+            ],
+            const SizedBox(height: 20),
+            SheetButton(
+              label: tr('Kaydet'),
+              icon: Icons.check_rounded,
+              onTap: ready
+                  ? () => Navigator.pop(ctx, (nameC.text.trim(), b, t, pl, partner))
+                  : null,
+            ),
+          ],
+        );
+      },
     ),
   );
 }
-
-Widget _pickRow(String label, String value, VoidCallback onTap) => InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(children: [
-          Text(label, style: T.body.copyWith(color: C.grey, fontSize: 13)),
-          const Spacer(),
-          Text(value, style: T.heading.copyWith(fontSize: 14)),
-          const SizedBox(width: 6),
-          Icon(Icons.chevron_right_rounded, color: C.greyLight),
-        ]),
-      ),
-    );
 
 Future<void> addFriendFlow(BuildContext context,
     {String name = '', bool partner = false, bool child = false}) async {
@@ -136,6 +181,7 @@ Future<void> addFriendFlow(BuildContext context,
       name: name,
       birth: child ? DateTime(DateTime.now().year - 5, 1, 1) : null,
       showPartner: !partner && !child,
+      sprite: child ? 'sun' : partner ? 'venus' : 'people',
       note: tr('Doğum saatini bilmiyorsan 12:00 bırak; Ay ve Yükselen yaklaşık olur.'));
   if (r == null) return;
   final (n, b, t, pl, isPartner) = r;

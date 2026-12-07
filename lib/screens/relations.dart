@@ -61,12 +61,12 @@ class _RelationsScreenState extends State<RelationsScreen> {
     return ListenableBuilder(listenable: app, builder: (context, _) => Stack(children: [
       ListView(
         controller: widget.controller,
-        padding: EdgeInsets.only(top: top + 91, bottom: 150),
+        padding: EdgeInsets.only(top: top + 84, bottom: 150),
         children: seg == 0 ? _friends(context) : seg == 1 ? _soulmate(context) : _children(context),
       ),
       // kaydırırken üstte kalan segment kontrolü
       Positioned(
-        top: top + 13,
+        top: top + 2,
         left: 0,
         right: 0,
         child: Center(child: _Segment(seg, (i) => setState(() => seg = i))),

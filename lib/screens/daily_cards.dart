@@ -104,7 +104,8 @@ class _DailyCardsScreenState extends State<DailyCardsScreen>
     setState(() {
       if (focused == i) {
         focused = -1; // yerine koy
-      } else if (focused == -1) {
+      } else {
+        // açık kart varken başka karta basılırsa ikisi yer değiştirir
         focused = i;
         revealed.add(i);
       }
@@ -253,7 +254,9 @@ class _DailyCardsScreenState extends State<DailyCardsScreen>
             if (k != focused) k,
           if (focused >= 0) focused
         ])
-          Builder(builder: (_) {
+          // anahtar en dışta: sıra değişince (odaktaki en üste) kart yeni
+          // baştan kurulmaz, bulunduğu yerden süzülerek gelir
+          Builder(key: ValueKey('cardB$i'), builder: (_) {
             final isF = i == focused;
             final r = gathering
                 ? Rect.fromCenter(
@@ -267,8 +270,8 @@ class _DailyCardsScreenState extends State<DailyCardsScreen>
             return AnimatedPositioned(
               key: ValueKey('card$i'),
               duration: Duration(
-                  milliseconds: !dealt ? 1 : (isF ? 420 : 520 + (gathering ? 0 : i * 70))),
-              curve: Curves.easeOutCubic,
+                  milliseconds: !dealt ? 1 : (isF ? 720 : 640 + (gathering ? 0 : i * 60))),
+              curve: Curves.easeInOutCubic,
               left: r.left,
               top: r.top,
               width: r.width,
@@ -277,14 +280,14 @@ class _DailyCardsScreenState extends State<DailyCardsScreen>
                 duration: const Duration(milliseconds: 250),
                 opacity: dealt ? 1 : 0,
                 child: AnimatedRotation(
-                  duration: const Duration(milliseconds: 420),
-                  curve: Curves.easeOutCubic,
+                  duration: const Duration(milliseconds: 680),
+                  curve: Curves.easeInOutCubic,
                   turns: angle / (2 * math.pi),
                   child: GestureDetector(
                     onTap: dealt && !gathering ? () => _tapCard(i) : null,
                     child: TweenAnimationBuilder<double>(
                       tween: Tween(end: revealed.contains(i) ? 1 : 0),
-                      duration: const Duration(milliseconds: 620),
+                      duration: const Duration(milliseconds: 820),
                       curve: Curves.easeInOutCubic,
                       builder: (_, t, __) {
                         final showFront = t > .5;
@@ -522,7 +525,7 @@ class _CardFront extends StatelessWidget {
       shadowAlpha: .5,
       padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(scoreCats[cat].$1, style: T.monoCard.copyWith(fontSize: 15)),
+        Text(scoreCats[cat].$1, style: T.monoCard.copyWith(fontSize: 16)),
         const SizedBox(height: 26),
         Center(child: DotText(l('%$v', '$v%'), pitch: 8.2)),
         const SizedBox(height: 10),
@@ -531,15 +534,15 @@ class _CardFront extends StatelessWidget {
               style: const TextStyle(
                   fontFamily: 'Figtree',
                   fontWeight: FontWeight.w600,
-                  fontSize: 14,
+                  fontSize: 15,
                   color: Colors.white)),
         ),
         const SizedBox(height: 18),
         Text(cardInsight(cat, v),
             style: TextStyle(
                 fontFamily: 'Figtree',
-                fontSize: 13,
-                height: 1.38,
+                fontSize: 14,
+                height: 1.4,
                 color: Colors.white.withValues(alpha: .9))),
         const Spacer(),
         SizedBox(

@@ -38,7 +38,7 @@ class SettingsScreen extends StatelessWidget {
                       onTap: () => Navigator.pop(context),
                       child: const Icon(Icons.chevron_left_rounded, size: 32))),
               const SizedBox(height: 10),
-              Text('AYARLAR', style: T.sectionLabel),
+              Text(l('AYARLAR', 'SETTINGS'), style: T.sectionLabel),
               const SizedBox(height: 6),
               Text(tr('Ayarlar'), style: T.display),
               const SizedBox(height: 20),
