@@ -378,3 +378,17 @@ Kullanıcı kararı: ödüllü + alt banner, 1.3'te (1.2 önce onaylansın). Pre
 4. ASC App Privacy: Device ID, Advertising Data, Product Interaction, Coarse Location (tracking: evet, Third-Party Advertising). Yaş derecelendirmesi
    soruları (reklam var). Ekran kaydında ATT izni + ödüllü reklam.
 5. TestFlight'ta gerçek cihazda: ATT penceresi, banner, ödüllü reklam sonrası +1 soru (sunucu SSV sayıyor mu).
+
+## SON DURUM (hesap değişimi, 8 Aralık 2026) — buradan devam et
+Yapılanlar (hepsi commit'li): 1.2 arayüz cilası (yıldız haritası, desteler, Doğum Dosyan, 12 ay, Kişisel haritan, ayarlar kartı),
+astro-chat hızlandı (~1,5 sn) ve deploy edildi, sohbete bugünün gökyüzü eklendi, "Önceki sorular" paneli, soru hakkı
+(abonelik/bonus → 10, ücretsiz → 3; deneme süresi hakkı artırmaz, sunucuyla aynı), davet ödülü Elçi rozeti, yapay zekâ onayı.
+1.3 AdMob işi ayrı dalda (`claude/emuastro-1.3-reklam`), ana dala alınmadı.
+
+Sıradaki (sırayla):
+1. Codemagic build 1.2.0+4 (ana dal).
+2. TestFlight: Sandbox satın alma + geri yükleme, Premium'da 10 soru, Önceki sorular paneli, yapay zekâ onayı, burç simgeleri cihazda.
+3. ASC 1.2 gönderimi: iki abonelik sürüme ekli, App Privacy'ye Purchase History, review notu + satın alma ve onay penceresi görünen ekran kaydı.
+4. 1.2 onaylanınca: 1.3 dalını birleştir, yukarıdaki "1.3 için kullanıcıda kalan" listesini yap.
+5. Sonra Android / Play Store.
+Kurallar: push yalnız "Push et" denince; anahtarları (appl_, sk_, webhook) kullanıcı girer; uygulamanın renk/font dilinin dışına çıkma; önizleme telefon boyutunda.
