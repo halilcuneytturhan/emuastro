@@ -175,8 +175,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
     if (e != null) {
       showInfo(context, tr('Satın alma'), e);
     } else if (app.purchased) {
-      Navigator.pop(context);
-      showInfo(context, tr('Premium açıldı'), tr('Tüm Premium özellikler açık. İyi keşifler!'));
+      final nav = Navigator.of(context);
+      nav.pop();
+      showPremiumDone(nav.overlay!.context);
     }
   }
 
@@ -386,4 +387,36 @@ class _PremiumScreenState extends State<PremiumScreen> {
                       color: Colors.white))),
         ),
       );
+}
+
+
+/// Satın alma sonrası ekranın ortasında çıkan onay kartı.
+void showPremiumDone(BuildContext context) {
+  showDialog(
+    context: context,
+    barrierColor: Colors.black54,
+    builder: (ctx) => Center(
+      child: Material(
+        color: Colors.transparent,
+        child: Container(
+          width: 320,
+          margin: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 22),
+          decoration: BoxDecoration(color: C.page, borderRadius: BorderRadius.circular(28)),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Sprite('star', size: 56, cells: 20),
+            const SizedBox(height: 16),
+            Text(tr('PREMIUM AKTİF'), style: T.sectionLabel),
+            const SizedBox(height: 6),
+            Text(tr('Premium açıldı'), style: T.monoTitleBold, textAlign: TextAlign.center),
+            const SizedBox(height: 10),
+            Text(tr('Tüm Premium özellikler açık. İyi keşifler!'),
+                textAlign: TextAlign.center, style: T.body.copyWith(fontSize: 14, color: C.ink)),
+            const SizedBox(height: 22),
+            SizedBox(width: double.infinity, child: SheetButton(label: tr('Tamam'), onTap: () => Navigator.pop(ctx))),
+          ]),
+        ),
+      ),
+    ),
+  );
 }
