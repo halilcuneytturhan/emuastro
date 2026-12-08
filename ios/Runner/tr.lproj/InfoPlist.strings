@@ -1,1 +1,2 @@
 "NSContactsUsageDescription" = "Rehberinden arkadaş seçip doğum haritalarınızı karşılaştırmak ve rehberindeki EmuAstro kullanıcılarını bulmak için. Numaralar sunucuya yalnızca şifrelenmiş özet (hash) olarak gönderilir; rehberin saklanmaz.";
+"NSUserTrackingUsageDescription" = "Sana daha ilgili reklamlar göstermek için. İzin vermezsen de uygulamanın tüm özellikleri çalışır; yalnızca reklamlar daha az kişisel olur.";

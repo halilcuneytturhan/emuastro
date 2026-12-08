@@ -4,7 +4,7 @@
 // SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY Supabase tarafından otomatik sağlanır.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-const FREE_LIMIT = 3, PREMIUM_LIMIT = 10;
+const FREE_LIMIT = 3, PREMIUM_LIMIT = 10, AD_LIMIT = 3;
 // İlk model kota/erişim hatası verirse sıradakine geçilir.
 const MODELS = [Deno.env.get("GEMINI_MODEL"), "gemini-3.5-flash-lite", "gemini-3.6-flash"]
   .filter((m): m is string => !!m);
@@ -25,13 +25,16 @@ async function handle(req: Request) {
 
   const today = new Date().toISOString().slice(0, 10);
   // profil ve günlük sayaç aynı anda okunur
-  const [{ data: prof }, { data: use }] = await Promise.all([
+  const [{ data: prof }, { data: use }, { count: ads }] = await Promise.all([
     admin.from("profiles").select("premium_until, bonus_until").eq("id", user.id).single(),
     admin.from("chat_usage").select("count").eq("user_id", user.id).eq("day", today).maybeSingle(),
+    // 1.3 ödüllü reklam: bugün izlenen reklam başına +1 soru (en fazla AD_LIMIT). Tablo yoksa 0.
+    admin.from("ad_rewards").select("transaction_id", { count: "exact", head: true }).eq("user_id", user.id).eq("day", today),
   ]);
   const now = new Date();
   const premium = [prof?.premium_until, prof?.bonus_until].some((t) => t && new Date(t) > now);
-  const limit = premium ? PREMIUM_LIMIT : FREE_LIMIT;
+  const adBonus = premium ? 0 : Math.min(ads ?? 0, AD_LIMIT);
+  const limit = (premium ? PREMIUM_LIMIT : FREE_LIMIT) + adBonus;
   if ((use?.count ?? 0) >= limit) return json({ error: "limit", limit }, 429);
 
   const language = lang === "en" ? "English" : "Turkish (Türkçe)";

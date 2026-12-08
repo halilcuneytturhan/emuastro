@@ -305,3 +305,27 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
   Google Gemini'ye soru + harita özeti gider, isim/telefon gitmez, Google kullanabilir, hatalı olabilir. Web'de denendi.
 - Web önizleme portu 8123'e alındı (8099'da eski bir süreç takılı).
 - ASC 1.2 gönderiminde: iki aboneliği sürüme ekle, App Privacy'ye Purchase History ekle, ekran kaydında satın alma + onay penceresi görünsün.
+
+## 8 Aralık 2026 (devam) — 1.3 AdMob reklamları (dal: `claude/emuastro-1.3-reklam`, ana dala ALINMADI)
+Kullanıcı kararı: ödüllü + alt banner, 1.3'te (1.2 önce onaylansın). Premium'da reklam yok.
+- `lib/services/ads.dart`: `Ads.init()` (Shell açılınca: UMP onayı → iOS ATT → MobileAds), `AdBanner` (uyarlanabilir, yüklenmezse yer kaplamaz),
+  ödüllü reklam (`Ads.showRewarded`, SSV userId = Supabase kimliği, customData `question`). Birim kimlikleri dart-define
+  (`ADMOB_BANNER_IOS`, `ADMOB_REWARDED_IOS`); debug'da Google test kimlikleri, release'te kimlik yoksa reklam kapalı.
+- Banner: Ana Sayfa sonu + araç ekranları (sky_tools `_page`, tools `_scaffold`). Sor/tanıtım/satın alma/ayarlarda yok.
+- Sor: hak bitince "Reklam izle, +1 soru hakkı kazan" (günde 3, `kDailyAdRewards`, `app.adsToday`).
+- Sunucu (UYGULANDI/DEPLOY EDİLDİ, geriye uyumlu): `006_ad_rewards.sql`, `admob-reward` Edge Function (--no-verify-jwt; Google
+  ECDSA anahtarlarıyla imza doğrular, transaction_id tekil), astro-chat sınırı + bugünkü ödül sayısı (en fazla 3, Premium'da 0).
+- iOS: Info.plist `GADApplicationIdentifier` (şimdilik test; Codemagic PlistBuddy ile gerçeğini yazar), `NSUserTrackingUsageDescription`
+  (tr/en InfoPlist.strings), SKAdNetworkItems. Android manifest test APPLICATION_ID.
+- codemagic.yaml: `ADMOB_APP_ID_IOS`, `ADMOB_BANNER_IOS`, `ADMOB_REWARDED_IOS` zorunlu (test kimliği ise build durur).
+- Gizlilik: legal.dart "Reklamlar" bölümü, docs/privacy.html (TR/EN) reklam + "verilerin satılmaz" cümlesi düzeltildi. Ayarlar'da
+  AB kullanıcıları için "Reklam gizlilik seçenekleri".
+### 1.3 için kullanıcıda kalan
+1. AdMob: uygulama ekle (iOS, com.emuastro.app), banner + ödüllü birim oluştur; ödüllü birimde Server-side verification URL'si:
+   `https://kdetlfanhyoezdjpyfli.supabase.co/functions/v1/admob-reward` (panelde "Verify" 200 döner). Privacy & messaging → GDPR mesajı + IDFA açıklama mesajı.
+   app-ads.txt'i GitHub Pages sitesine koy.
+2. Codemagic `emuastro_yayin` grubuna 3 değişken: ADMOB_APP_ID_IOS (~ ile), ADMOB_BANNER_IOS, ADMOB_REWARDED_IOS (/ ile).
+3. 1.2 onaylanınca bu dalı ana dala birleştir, sürümü 1.3.0 yap, build.
+4. ASC App Privacy: Device ID, Advertising Data, Product Interaction, Coarse Location (tracking: evet, Third-Party Advertising). Yaş derecelendirmesi
+   soruları (reklam var). Ekran kaydında ATT izni + ödüllü reklam.
+5. TestFlight'ta gerçek cihazda: ATT penceresi, banner, ödüllü reklam sonrası +1 soru (sunucu SSV sayıyor mu).

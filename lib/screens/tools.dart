@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/ads.dart';
 import '../widgets/pickers.dart';
 
 import '../l10n.dart';
@@ -40,6 +41,8 @@ Widget _scaffold(BuildContext context, String kicker, String title, List<Widget>
           Text(title, style: T.monoTitleBold),
           const SizedBox(height: 18),
           ...children,
+          const SizedBox(height: 18),
+          const AdBanner(),
         ],
       ),
     ),

@@ -42,6 +42,16 @@ workflows:
             appl_*) ;;
             *) echo "REVENUECAT_IOS_KEY eksik ya da hatalı (appl_ ile başlamalı, sk_ değil)"; exit 1 ;;
           esac
+          # AdMob (1.3): gerçek kimlikler emuastro_yayin grubunda. Test kimliğiyle yayına çıkılmaz.
+          for v in ADMOB_APP_ID_IOS ADMOB_BANNER_IOS ADMOB_REWARDED_IOS; do
+            val=$(eval echo "\$$v")
+            case "$val" in
+              ca-app-pub-3940256099942544*) echo "$v Google TEST kimliği; gerçek kimliği gir"; exit 1 ;;
+              ca-app-pub-*) ;;
+              *) echo "$v eksik ya da hatalı (ca-app-pub- ile başlamalı)"; exit 1 ;;
+            esac
+          done
+          /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $ADMOB_APP_ID_IOS" ios/Runner/Info.plist
       - name: Paketleri yükle
         script: flutter pub get --enforce-lockfile
       - name: Testler
@@ -54,7 +64,7 @@ workflows:
             --build-number=$BUILD_NUMBER \
             --obfuscate \
             --split-debug-info=build/symbols \
-            --dart-define-from-file=supabase_config.json             --dart-define=REVENUECAT_IOS_KEY=$REVENUECAT_IOS_KEY \
+            --dart-define-from-file=supabase_config.json             --dart-define=REVENUECAT_IOS_KEY=$REVENUECAT_IOS_KEY             --dart-define=ADMOB_BANNER_IOS=$ADMOB_BANNER_IOS             --dart-define=ADMOB_REWARDED_IOS=$ADMOB_REWARDED_IOS \
             --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       - build/ios/ipa/*.ipa

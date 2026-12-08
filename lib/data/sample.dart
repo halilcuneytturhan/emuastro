@@ -20,6 +20,8 @@ export '../astro/interpret.dart'
 /// Satın alma doğrulaması (RevenueCat vb.) hazır olunca true yapılır.
 const kPaidFeatures = true;
 const kFreeDailyQuestions = 3;
+/// Ödüllü reklamla günde en fazla kaç ek soru (sunucuda AD_LIMIT ile aynı).
+const kDailyAdRewards = 3;
 const kPremiumDailyQuestions = 10;
 
 /// Bir sonraki güncellemede Premium'a alınacak özellikler. Şimdilik
@@ -190,7 +192,18 @@ class AppData extends ChangeNotifier {
   int get unlocked => premium ? totalSections : 1;
   // Sohbet hakkı yalnız gerçek abonelikle artar (sunucu da premium_until'e bakar).
   // Mağaza denemesi de "purchased" sayılır; seri ödülü (24 saat) hakkı artırmaz — sunucu da böyle.
-  int get questionLimit => kPaidFeatures && (purchased || bonusActive) ? kPremiumDailyQuestions : kFreeDailyQuestions;
+  int get questionLimit => kPaidFeatures && (purchased || bonusActive)
+      ? kPremiumDailyQuestions
+      : kFreeDailyQuestions + adsToday.clamp(0, kDailyAdRewards);
+
+  /// Bugün ödüllü reklamla kazanılan soru hakkı (sunucu: ad_rewards, en fazla 3).
+  int adsToday = 0;
+  bool get canWatchAdForQuestion =>
+      !(kPaidFeatures && (purchased || bonusActive)) && adsToday < kDailyAdRewards;
+  void addAdReward() {
+    adsToday++;
+    _commit();
+  }
   String get sun => chart.signName('sun');
   String get moon => chart.signName('moon');
   String get asc => chart.signName('asc');
@@ -276,6 +289,7 @@ class AppData extends ChangeNotifier {
     }
     final tk = _dayKey(today);
     questionsToday = p.getString('qDay') == tk ? (p.getInt('qCount') ?? 0) : 0;
+    adsToday = p.getString('qDay') == tk ? (p.getInt('adCount') ?? 0) : 0;
     boxOpenedDay = p.getString('boxDay');
     seenEvents = p.getString('seenEvents');
     // seri: art arda açılan günler
@@ -348,6 +362,7 @@ class AppData extends ChangeNotifier {
         'chat', [for (final m in chat.length > 60 ? chat.sublist(chat.length - 60) : chat) jsonEncode(m.toJson())]);
     await p.setString('qDay', _dayKey(today));
     await p.setInt('qCount', questionsToday);
+    await p.setInt('adCount', adsToday);
     if (boxOpenedDay != null) await p.setString('boxDay', boxOpenedDay!);
   }
 
@@ -538,6 +553,7 @@ class AppData extends ChangeNotifier {
     _prefs?.remove('bonusUntil');
     lastBirthEdit = null;
     questionsToday = 0;
+    adsToday = 0;
     boxOpenedDay = null;
     profile
       ..name = 'buket'

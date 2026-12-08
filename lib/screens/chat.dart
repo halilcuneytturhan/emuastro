@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/ads.dart';
 import '../l10n.dart';
 
 import '../data/sample.dart';
@@ -118,6 +119,23 @@ class _ChatScreenState extends State<ChatScreen> {
     return ok == true;
   }
 
+  bool _adBusy = false;
+  Future<void> _watchAd() async {
+    if (_adBusy) return;
+    _adBusy = true;
+    final earned = await Ads.showRewarded();
+    if (earned) {
+      app.addAdReward();
+      // AdMob ödülü sunucuya birkaç saniyede bildirir; hemen sorulursa sunucu henüz saymamış olabilir.
+      await Future<void>.delayed(const Duration(seconds: 2));
+      if (mounted) {
+        showInfo(context, l('Teşekkürler!', 'Thanks!'),
+            l('1 soru hakkı kazandın. Şimdi sorabilirsin.', 'You earned one more question. Ask away.'));
+      }
+    }
+    _adBusy = false;
+  }
+
   Future<void> _send(String q) async {
     if (q.trim().isEmpty || _pending != null) return;
     if (Backend.enabled && !app.aiConsent && !await _askConsent()) return;
@@ -130,6 +148,11 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!mounted) return;
     setState(() => _pending = null);
     if (err != null) {
+      if (Ads.rewardedReady && app.canWatchAdForQuestion) {
+        showInfo(context, tr('Soru hakkın doldu'),
+            l('Kısa bir reklam izleyerek 1 soru hakkı daha kazanabilirsin.', 'Watch a short ad to earn one more question.'));
+        return;
+      }
       showInfo(context, tr('Soru hakkın doldu'), err);
       if (!app.premium) {
         Future.delayed(const Duration(milliseconds: 400), () {
@@ -173,6 +196,33 @@ class _ChatScreenState extends State<ChatScreen> {
                         (kPaidFeatures ? ' · ${app.premium ? 'Premium' : tr('Ücretsiz plan')}' : '');
                   }(),
                   style: T.body),
+              ValueListenableBuilder<int>(
+                valueListenable: Ads.rewardedChanged,
+                builder: (context, _, __) {
+                  final left = app.questionLimit - app.questionsToday;
+                  if (left > 0 || !Ads.rewardedReady || !app.canWatchAdForQuestion) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Pressable(
+                      onTap: _watchAd,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(color: C.accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(16)),
+                        child: Row(children: [
+                          Icon(Icons.play_circle_fill_rounded, size: 20, color: C.accent),
+                          const SizedBox(width: 10),
+                          Expanded(
+                              child: Text(
+                                  l('Reklam izle, +1 soru hakkı kazan (${kDailyAdRewards - app.adsToday} kaldı)',
+                                      'Watch an ad, get +1 question (${kDailyAdRewards - app.adsToday} left)'),
+                                  style: T.body.copyWith(color: C.ink, fontSize: 13.2, fontWeight: FontWeight.w700))),
+                          Icon(Icons.chevron_right_rounded, size: 20, color: C.grey),
+                        ]),
+                      ),
+                    ),
+                  );
+                },
+              ),
               if (_start > 1) ...[
                 const SizedBox(height: 12),
                 Pressable(

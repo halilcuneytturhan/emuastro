@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/ads.dart';
 import '../l10n.dart';
 
 import '../data/sample.dart';
@@ -134,6 +135,13 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               row(tr('Aydınlatma Metni ve Gizlilik'), tr('KVKK kapsamındaki bilgilendirme'), () => openLegal(context)),
+              FutureBuilder<bool>(
+                future: Ads.privacyOptionsRequired(),
+                builder: (context, s) => s.data == true
+                    ? row(l('Reklam gizlilik seçenekleri', 'Ad privacy options'),
+                        l('Reklam onayını değiştir', 'Change your ad consent'), Ads.showPrivacyOptions)
+                    : const SizedBox.shrink(),
+              ),
               row(tr('Hakkında'), tr('EmuAstro 1.0 · logo ve marka EmuAstro’ya aittir'), () => showInfo(context, 'EmuAstro',
                   tr('Gezegen konumları cihazda hesaplanır (Schlyter yöntemi, ~1–2 yay dakikası doğruluk). Ev sistemi: eşit ev. Yorumlar eğlence ve öz farkındalık amaçlıdır.'))),
               const SizedBox(height: 12),

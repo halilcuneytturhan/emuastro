@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/ads.dart';
 import '../astro/extra.dart';
 import '../astro/interpret.dart' show planetName, signs, scoreLabel, dailyScore;
 import '../data/sample.dart' hide scoreLabel;
@@ -36,6 +37,8 @@ Widget _page(BuildContext context, String kicker, String title, List<Widget> chi
           ],
           const SizedBox(height: 18),
           ...children,
+          const SizedBox(height: 18),
+          const AdBanner(),
         ],
       ),
     ),

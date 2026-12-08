@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'services/ads.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -205,6 +206,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     deckArrival.addListener(() {
       if (mounted) setState(() => tab = 0);
     });
+    // Reklam onayı/izleme izni tanıtımdan sonra, Shell açılınca istenir.
+    WidgetsBinding.instance.addPostFrameCallback((_) => Ads.init());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final m = app.rewardMessage;
       if (m != null && mounted) {

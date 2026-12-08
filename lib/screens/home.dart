@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../services/ads.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -251,6 +252,8 @@ class HomeScreen extends StatelessWidget {
         _pad(Text(
             tr('Astrolojik yorumlar eğlence ve öz farkındalık amaçlıdır; tıbbi, finansal, hukuki tavsiye, garanti edilmiş performans veya kesin sonuç değildir.'),
             style: T.body.copyWith(fontSize: 9.4, color: C.greyLight))),
+        const SizedBox(height: 12),
+        const AdBanner(),
       ],
     );
   }
