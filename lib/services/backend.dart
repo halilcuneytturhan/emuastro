@@ -89,6 +89,10 @@ class Backend {
           .select('premium_until, bonus_until')
           .eq('id', _uid())
           .single();
+      // Elçi rozeti: kaç arkadaş davet koduyla katıldı (fonksiyon yoksa sessizce geç).
+      try {
+        app.setInvites(await _c.rpc('my_invite_count') as int);
+      } catch (_) {}
       final bu = row['bonus_until'] as String?;
       app.setBonus(bu == null ? null : DateTime.parse(bu).toLocal());
       final pu = row['premium_until'] as String?;

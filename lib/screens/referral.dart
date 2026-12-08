@@ -10,8 +10,8 @@ import '../widgets/common.dart';
 import '../widgets/surface.dart';
 
 /// "Arkadaşına öner": kullanıcının davet kodu + kod girme.
-/// Kodu yeni bir kullanıcı girince davet eden 24 saat Premium kazanır
-/// (sunucu: redeem_ref_code → profiles.bonus_until).
+/// Kodu yeni bir kullanıcı girince davet eden "Elçi" rozeti kazanır
+/// (sunucu: redeem_ref_code → referrals, my_invite_count). Premium verilmez (Apple 3.1.1).
 Future<void> openReferral(BuildContext context) => showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -74,8 +74,8 @@ class _ReferralSheetState extends State<_ReferralSheet> {
     setState(() {
       busy = false;
       result = switch (r) {
-        'ok' => l('Kod kullanıldı! Arkadaşın 24 saat Premium kazandı. 🎉',
-            'Code applied! Your friend earned 24 hours of Premium. 🎉'),
+        'ok' => l('Kod kullanıldı, hoş geldin! Seni davet eden arkadaşın Elçi rozeti kazandı. 🎉',
+            'Code applied, welcome! The friend who invited you earned the Ambassador badge. 🎉'),
         'invalid' => l('Bu kod bulunamadı.', 'Code not found.'),
         'self' => l('Kendi kodunu kullanamazsın.', 'You can’t use your own code.'),
         'used' => l('Daha önce bir davet kodu kullandın.', 'You’ve already used an invite code.'),
@@ -96,7 +96,7 @@ class _ReferralSheetState extends State<_ReferralSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bonus = app.bonusActive ? app.bonusUntil! : null;
+    final invites = app.invites;
     return EmuSheet(
       kicker: l('DAVET', 'INVITE'),
       title: l('Arkadaşına öner', 'Invite a friend'),
@@ -116,7 +116,7 @@ class _ReferralSheetState extends State<_ReferralSheet> {
                 decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: .16),
                     borderRadius: BorderRadius.circular(12)),
-                child: Text(l('+24 saat Premium', '+24h Premium'),
+                child: Text(l('Elçi rozeti', 'Ambassador badge'),
                     style: const TextStyle(
                         fontFamily: 'Figtree',
                         fontWeight: FontWeight.w700,
@@ -154,7 +154,7 @@ class _ReferralSheetState extends State<_ReferralSheet> {
             ),
           ]),
         ),
-        if (bonus != null) ...[
+        if (invites > 0) ...[
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -162,12 +162,12 @@ class _ReferralSheetState extends State<_ReferralSheet> {
                 color: C.accent.withValues(alpha: .12),
                 borderRadius: BorderRadius.circular(14)),
             child: Row(children: [
-              Icon(Icons.bolt_rounded, size: 16, color: C.accent),
+              Icon(Icons.workspace_premium_rounded, size: 16, color: C.accent),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                    l('Davet ödülün aktif · ${_fmt(bonus)} saatine kadar Premium',
-                        'Invite reward active · Premium until ${_fmt(bonus)}'),
+                    l('Elçi rozetin koleksiyonunda · $invites arkadaşın katıldı',
+                        'Ambassador badge in your collection · $invites friends joined'),
                     style: T.body.copyWith(
                         color: C.accent, fontWeight: FontWeight.w700, fontSize: 12.2)),
               ),
@@ -221,7 +221,7 @@ class _ReferralSheetState extends State<_ReferralSheet> {
           for (final (i, s) in [
             l('Kodunu arkadaşınla paylaş.', 'Share your code with a friend.'),
             l('Arkadaşın EmuAstro’yu indirip kodu girsin.', 'Your friend installs EmuAstro and enters it.'),
-            l('Sen 24 saat Premium kazan. Her yeni arkadaş +24 saat.', 'You get 24 hours of Premium. Every new friend adds 24 hours.'),
+            l('Sen Elçi rozetini kazan; katılan her arkadaş sayacına eklenir.', 'You earn the Ambassador badge; every friend who joins adds to your count.'),
           ].indexed)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -302,11 +302,5 @@ class _ReferralSheetState extends State<_ReferralSheet> {
         ],
       ],
     );
-  }
-
-  static String _fmt(DateTime t) {
-    final d = t.toLocal();
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${two(d.day)}.${two(d.month)} ${two(d.hour)}:${two(d.minute)}';
   }
 }

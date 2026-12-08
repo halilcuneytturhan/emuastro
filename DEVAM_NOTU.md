@@ -296,3 +296,12 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
   (günün gerçek gezegen konumları + kişinin hangi evinden geçtiği, Ay evresi), BUGÜN HARİTAYA ETKİLER (transitHits ilk 6) + 5 skor.
   astro-chat talimatına "transiti yalnız BUGÜNÜN GÖKYÜZÜ'nden söyle, uydurma" kuralı eklendi, deploy edildi. Test: Güneş Yay/4. ev,
   Satürn Koç retro/7. ev doğru söyleniyor. (Eskiden transit gönderilmiyordu, model doğum Güneşi'ni transit sanıyordu.) COMMIT EDİLMEDİ.
+
+## 8 Aralık 2026 (devam) — 1.2 ret riskleri düzeltildi
+- **Davet ödülü artık Premium değil (Apple 3.1.1):** davet eden "Elçi" rozeti kazanır (`badges` içinde `elci`, `app.invites`),
+  Premium/24 saat yazıları referral.dart ve relations.dart'tan kalktı. Sunucu: `005_referral_badge.sql`
+  (redeem_ref_code artık bonus_until yazmaz, yeni RPC `my_invite_count`). **005 sunucuya uygulandı ve test edildi** (kod kullanılınca sayaç 1 oldu, bonus/premium verilmedi; tekrar ve kendi kodu reddedildi).
+- **Yapay zekâ onayı (Apple 5.1.2(i)):** Sor'da ilk soruda bir kez onay penceresi (chat.dart `_askConsent`, `app.aiConsent`):
+  Google Gemini'ye soru + harita özeti gider, isim/telefon gitmez, Google kullanabilir, hatalı olabilir. Web'de denendi.
+- Web önizleme portu 8123'e alındı (8099'da eski bir süreç takılı).
+- ASC 1.2 gönderiminde: iki aboneliği sürüme ekle, App Privacy'ye Purchase History ekle, ekran kaydında satın alma + onay penceresi görünsün.

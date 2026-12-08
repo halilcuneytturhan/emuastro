@@ -269,7 +269,7 @@ class _RelationsScreenState extends State<RelationsScreen> {
                   Text(l('Arkadaşına öner', 'Invite a friend'),
                       style: T.heading.copyWith(color: Colors.white, fontSize: 14.5)),
                   const SizedBox(height: 3),
-                  Text(l('Her katılan arkadaşın için 24 saat Premium kazan.', 'Earn 24 hours of Premium for every friend who joins.'),
+                  Text(l('Arkadaşların katılınca Elçi rozetini kazan.', 'Earn the Ambassador badge when friends join.'),
                       style: T.body.copyWith(color: Colors.white.withValues(alpha: .8), fontSize: 12)),
                 ]),
               ),

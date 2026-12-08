@@ -99,6 +99,24 @@ class AppData extends ChangeNotifier {
   DateTime? trialUntil;
   /// Davet ödülü (sunucudaki bonus_until); sohbet hakkını da artırır.
   DateTime? bonusUntil;
+  /// Sor: sorunun ve harita özetinin Google Gemini'ye gönderilmesine verilen açık onay (Apple 5.1.2(i)).
+  bool aiConsent = false;
+  void setAiConsent(bool v) {
+    aiConsent = v;
+    _prefs?.setBool('aiConsent', v);
+    notifyListeners();
+  }
+
+  /// Davet koduyla katılan arkadaş sayısı (sunucu: my_invite_count). >0 ise "elci" rozeti.
+  int invites = 0;
+  void setInvites(int n) {
+    if (n == invites && (n == 0 || badges.contains('elci'))) return;
+    invites = n;
+    if (n > 0) badges.add('elci');
+    _prefs?.setInt('invites', n);
+    _commit();
+  }
+
   bool get bonusActive => bonusUntil != null && bonusUntil!.isAfter(DateTime.now());
   bool purchased = false;
   final badges = <String>{};
@@ -242,6 +260,8 @@ class AppData extends ChangeNotifier {
     purchased = p.getBool('purchased') ?? false;
     final bu = p.getString('bonusUntil');
     bonusUntil = bu == null ? null : DateTime.tryParse(bu);
+    invites = p.getInt('invites') ?? 0;
+    aiConsent = p.getBool('aiConsent') ?? false;
     final tu = p.getString('trialUntil');
     trialUntil = tu == null ? null : DateTime.parse(tu);
     final lb = p.getString('lastBirthEdit');
@@ -513,6 +533,8 @@ class AppData extends ChangeNotifier {
     purchased = false;
     trialUntil = null;
     bonusUntil = null;
+    invites = 0;
+    aiConsent = false;
     _prefs?.remove('bonusUntil');
     lastBirthEdit = null;
     questionsToday = 0;

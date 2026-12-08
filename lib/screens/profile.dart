@@ -217,7 +217,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 for (final b in app.badges.toList().reversed.take(3))
                   Pressable(
                    onTap: () => showInfo(context, tr('Koleksiyonum'),
-                       b.startsWith('streak')
+                       b == 'elci'
+                           ? l('Elçi rozeti: ${app.invites} arkadaşın davet kodunla EmuAstro’ya katıldı.', 'Ambassador badge: ${app.invites} friends joined EmuAstro with your invite code.')
+                           : b.startsWith('streak')
                            ? l('Seri rozeti: ${b.split('-').last} gün üst üste uygulamayı açtın.', 'Streak badge: you opened the app ${b.split('-').last} days in a row.')
                            : l('Gökyüzü rozeti: bu dönemin olayını okuyup koleksiyonuna ekledin.', 'Sky badge: you read this period’s event and added it to your collection.')),
                    child: DottedCircle(
@@ -226,7 +228,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     color: const Color(0xFF9C8BE8),
                     count: 60,
                     child: Sprite(
-                        b.startsWith('streak')
+                        b.startsWith('streak') || b == 'elci'
                             ? 'star'
                             : b.startsWith('ingress')
                             ? 'sun'
