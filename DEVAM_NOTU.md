@@ -1,6 +1,55 @@
 # EmuAstro — Devam Notu
 
-Son güncelleme: 30 Kasım 2026 (2. oturum sonu). Yeni Claude oturumu bu dosyayı okuyup buradan devam etmeli.
+Son güncelleme: 8 Aralık 2026. Yeni Claude oturumu önce aşağıdaki "ŞU ANKİ DURUM" bölümünü okusun.
+
+## ŞU ANKİ DURUM (8 Aralık 2026, hesap değişimi öncesi)
+
+**Dallar**
+- Ana dal: `claude/emuastro-astrology-app-5ndtcu`. 1.2.0+4 burada, pushlandı. Son commit 3c9f7d0: Elçi rozeti + yapay zekâ onayı.
+- `claude/emuastro-1.3-reklam`: AdMob çalışması (ayrıntı en alttaki "1.3 AdMob" bölümünde). Pushlandı. Ana dala ALINMADI, 1.2 onaylanınca birleştirilecek.
+- Eski `claude/brave-lovelace-f6phtl` ve `claude/focused-ritchie-bykenk` dallarına dokunma, birleştirme.
+- `.claude/launch.json`: önizleme portu 8123 (makineye özel, commit edilmez).
+
+**1.2'de yapılanlar (ana dalda, hepsi deploy edildi)**
+- Sor:
+  - Gerçek transitler gönderiliyor: `Backend.chatSummary` (doğum haritası, bugünün gökyüzü, haritaya etkiler, skorlar).
+  - astro-chat sistem istemindeki "ASTROLOJİK DOĞRULUK" kuralı modelin konum uydurmasını engelliyor.
+  - Model sırası: gemini-3.5-flash-lite (~1,5 sn), sonra 3.6-flash.
+- "Önceki sorular" paneli.
+- Apple 5.1.2(i) için yapay zekâ onay penceresi: soru ve harita özeti Google Gemini'ye gider; ad ve telefon gitmez.
+- Davet: artık Premium vermiyor (3.1.1 riski). Davet edene Elçi rozeti veriliyor (`005_referral_badge.sql` uygulandı, `my_invite_count` RPC).
+- Günlük soru hakkı: Ücretsiz 3, Premium 10.
+
+**1.2: kalan işler (sıradaki iş)**
+1. Codemagic'te 1.2 build'i bitti. TestFlight'ta kontrol edilecekler:
+   - Açılış
+   - Sor onay penceresi; cevap gelmesi; sayacın 3→2 düşmesi; transitlerin doğruluğu
+   - Sandbox satın alma (iki abonelik, "Premium aktif", geri yükleme)
+   - Davet ekranında Elçi rozeti (24 saat Premium yazmamalı)
+   - Gizlilik ve koşullar sayfaları, hesap silme
+   - Kullanıcı sonucu henüz bildirmedi.
+2. App Store Connect 1.2 gönderimi:
+   - İki aboneliği sürüme ekle.
+   - App Privacy'ye Purchase History'yi ekle.
+   - 6 maddelik review notunu yaz (memory'deki app-store-full-checklist).
+   - Gerçek cihazda ekran kaydı çek.
+   - Gerekirse Resolution Center'a cevap yaz.
+
+**1.3: kalan işler (1.2 onaylandıktan sonra)**
+- AdMob'da uygulama ve birimleri oluştur; SSV URL'sini gir.
+- Codemagic'e 3 ADMOB_* değişkenini ekle.
+- Dalı birleştir, sürümü 1.3.0 yap.
+- App Privacy'ye tracking verilerini ekle.
+- TestFlight'ta gerçek cihazda dene.
+- Ayrıntılı liste en alttaki 1.3 bölümünde.
+
+**Kurallar**
+- Türkçe, samimi konuş ("kral").
+- Yarım ya da "yakında" özellik olmaz.
+- Commit ve push yalnızca kullanıcı "Push et" deyince yapılır.
+- Sırları (anahtarlar vb.) kullanıcı kendisi girer.
+- Supabase'de gerçek kullanıcılar var; toplu silme yapma.
+- Supabase CLI bazen EmuYuva hesabına geçiyor. `npx supabase projects list` ile kontrol et; gerekirse kullanıcı `npx supabase login` yapsın.
 
 ## Yeni oturuma hızlı başlangıç
 
@@ -8,7 +57,7 @@ Son güncelleme: 30 Kasım 2026 (2. oturum sonu). Yeni Claude oturumu bu dosyay�
 - Supabase CLI: `npx supabase projects list` ile `emuastro` (ref `kdetlfanhyoezdjpyfli`) bağlı mı kontrol et;
   değilse kullanıcı `npx supabase login` + `npx supabase link --project-ref kdetlfanhyoezdjpyfli` yapmalı.
 - SQL çalıştırma: `npx supabase db query --linked "..."` veya `-f dosya.sql`. Fonksiyon deploy: `npx supabase functions deploy <ad> --use-api`.
-- Web önizleme: `flutter build web --release`, sonra `.claude/launch.json` (python http.server, port 8099).
+- Web önizleme: `flutter build web --release`, sonra `.claude/launch.json` (python http.server, port 8123).
 - Kullanıcıyı bekleyen kararlar: (1) `emuastro/` alt klasörünü silme onayı. Premium/hediye kodu v1'de gizli (3. oturum).
 - Sıradaki büyük iş: App Store yayın hazırlığı (gizlilik URL'si, iOS derleme, Android imza).
 
@@ -244,7 +293,7 @@ Kullanıcı kararları: aylık + yıllık + 3 gün deneme; sohbet ücretsiz 3 / 
 
 ## 8 Aralık 2026 — Arayüz cilası, yıldız haritası, hızlı sohbet (YAPILDI, COMMIT EDİLMEDİ)
 Kural: uygulamanın dışına çıkma; renk/font değiştirme, mevcut `C.*`, `T.*`, `Pearl`, `Sprite` ile çalış. Önizleme her zaman
-telefon boyutu (375×812). Web önizleme: `flutter build web --release`, sonra `.claude/launch.json` "emuastro-web" (port 8099).
+telefon boyutu (375×812). Web önizleme: `flutter build web --release`, sonra `.claude/launch.json` "emuastro-web" (port 8123).
 Tarayıcı eski main.dart.js'i önbellekten açabiliyor: sayfada `fetch('/main.dart.js',{cache:'reload'})` sonra yenile.
 
 Yapılanlar (hepsi web'de telefon görünümünde kontrol edildi):
