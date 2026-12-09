@@ -591,7 +591,7 @@ List<(String, String)> childSections(Chart a, Chart b) {
 
   return [
     (l('Mizacı (Güneş ${b.signName('sun')})', 'Temperament (Sun ${b.signName('sun')})'), t(pick(temper, el('sun')))),
-    (l('Duygusal ihtiyacı (Ay ${b.signName('moon')})', 'Emotional needs (Moon ${b.signName('moon')})'), t(pick(moonNeed, el('moon')))),
+    (l('Duygusal ihtiyacı (Ay ${b.shownSign('moon')})', 'Emotional needs (Moon ${b.shownSign('moon')})'), t(pick(moonNeed, el('moon')))),
     (l('Öğrenme biçimi (Merkür ${b.signName('mercury')})', 'Learning style (Mercury ${b.signName('mercury')})'), t(pick(learn, el('mercury')))),
     (l('Aranızdaki bağ', 'Your bond'), rel('moon', 'moon',
         l('Ay’larınız uyumlu: onun ne hissettiğini çoğu zaman sözsüz anlıyorsun.', 'Your Moons harmonise: you often sense their feelings without words.'),

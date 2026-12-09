@@ -10,6 +10,7 @@ create table if not exists public.profiles (
   username text unique check (username ~ '^[a-z0-9_.]{3,20}$'),
   birth_local timestamp,
   birth_place text,
+  birth_time_known boolean not null default true, -- false: saat bilinmiyor, birth_local öğlen
   phone_hash text,               -- sha256(normalize(telefon)); düz numara saklanmaz
   premium_until timestamptz,
   created_at timestamptz not null default now()
@@ -111,9 +112,9 @@ create policy "own tokens" on public.push_tokens for all using (auth.uid() = use
 revoke all on public.profiles, public.gift_codes, public.chat_usage, public.push_tokens from anon, authenticated;
 
 grant select on public.profiles to authenticated;
-grant insert (id, name, username, birth_local, birth_place, phone_hash) on public.profiles to authenticated;
+grant insert (id, name, username, birth_local, birth_place, birth_time_known, phone_hash) on public.profiles to authenticated;
 -- id: PostgREST upsert, ON CONFLICT DO UPDATE içinde id'yi de yazar; RLS id = auth.uid() şartını korur.
-grant update (id, name, username, birth_local, birth_place, phone_hash) on public.profiles to authenticated;
+grant update (id, name, username, birth_local, birth_place, birth_time_known, phone_hash) on public.profiles to authenticated;
 
 grant select on public.gift_codes to authenticated;
 grant select on public.chat_usage to authenticated;

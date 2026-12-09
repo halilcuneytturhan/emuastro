@@ -368,16 +368,21 @@ class AppData extends ChangeNotifier {
       DateTime.now().difference(lastBirthEdit!).inDays >= 30;
 
   /// Doğum bilgisi değiştiyse ayda bir sınırı uygular. Hata mesajı döner.
+  /// [t] boşsa doğum saati bilinmiyor demektir (öğlen 12:00 saklanır).
   String? updateProfile(String name, DateTime b, String t, String place) {
-    final birthChanged = b != profile.birth || t != profile.time || place != profile.place;
+    final known = t.isNotEmpty;
+    if (!known) t = '12:00';
+    final birthChanged = b != profile.birth ||
+        t != profile.time ||
+        place != profile.place ||
+        known != profile.timeKnown;
     if (birthChanged && !canEditBirth) {
       final next = lastBirthEdit!.add(const Duration(days: 30));
       return l('Doğum bilgilerini ayda bir kez düzeltebilirsin. Sonraki: ${next.day}.${next.month}.${next.year}',
           'You can correct your birth details once a month. Next: ${next.day}/${next.month}/${next.year}');
     }
-    // Saat elle değiştirildiyse artık biliniyor demektir.
-    if (t != profile.time) profile.timeKnown = true;
     profile
+      ..timeKnown = known
       ..name = name
       ..birth = b
       ..time = t

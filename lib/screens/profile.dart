@@ -392,6 +392,7 @@ Future<void> editProfile(BuildContext context) async {
       name: pr.name,
       birth: pr.birth,
       time: pr.time,
+      timeKnown: pr.timeKnown,
       place: pr.place,
       birthLocked: !app.canEditBirth,
       warning: app.canEditBirth
@@ -433,7 +434,7 @@ void _twinSheet(BuildContext context, Twin t) {
     _ => Pal.deepGreen,
   };
   String row(String id) =>
-      '${planetName[id]}: ${app.chart.signName(id)} · ${other.signName(id)}';
+      '${planetName[id]}: ${app.chart.shownSign(id)} · ${other.shownSign(id)}';
   showCardSheet(context,
       pal: pal,
       kicker: upper(tr('YILDIZ KARDEŞLERİN')),

@@ -23,11 +23,13 @@ String fmtDate(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
 
 /// İsim + doğum tarihi/saati/yeri formu. Kaydedince değerleri döndürür.
+/// Saat bilinmiyorsa dönen saat boş metindir ('').
 Future<(String, DateTime, String, String, bool)?> birthForm(BuildContext context,
     {String title = 'Arkadaş ekle',
     String name = '',
     DateTime? birth,
     String time = '12:00',
+    bool timeKnown = true,
     String place = 'İstanbul, Türkiye',
     bool showPartner = false,
     String? note,
@@ -39,6 +41,7 @@ Future<(String, DateTime, String, String, bool)?> birthForm(BuildContext context
   final nameC = TextEditingController(text: name);
   var b = birth ?? DateTime(1995, 1, 1);
   var t = time;
+  var known = timeKnown;
   var pl = place;
   var partner = false;
   return showModalBottomSheet<(String, DateTime, String, String, bool)>(
@@ -118,7 +121,7 @@ Future<(String, DateTime, String, String, bool)?> birthForm(BuildContext context
                   icon: Icons.schedule_rounded,
                   label: tr('Doğum saati'),
                   trailing: birthLocked ? Icon(Icons.lock_outline_rounded, size: 16, color: C.greyLight) : null,
-                  value: t,
+                  value: known ? t : tr('Bilmiyorum'),
                   onTap: birthLocked ? null : () async {
                     final parts = t.split(':');
                     final r = await pickTime(ctx,
@@ -126,10 +129,22 @@ Future<(String, DateTime, String, String, bool)?> birthForm(BuildContext context
                             hour: int.tryParse(parts[0]) ?? 12,
                             minute: int.tryParse(parts.last) ?? 0));
                     if (r != null) {
-                      setS(() => t =
-                          '${r.hour.toString().padLeft(2, '0')}:${r.minute.toString().padLeft(2, '0')}');
+                      setS(() {
+                        t = '${r.hour.toString().padLeft(2, '0')}:${r.minute.toString().padLeft(2, '0')}';
+                        known = true;
+                      });
                     }
                   }),
+              SheetRow(
+                icon: Icons.help_outline_rounded,
+                label: l('Saati bilmiyorum', 'Time unknown'),
+                onTap: birthLocked ? null : () => setS(() => known = !known),
+                trailing: Switch.adaptive(
+                  value: !known,
+                  activeTrackColor: C.accent,
+                  onChanged: birthLocked ? null : (v) => setS(() => known = !v),
+                ),
+              ),
               SheetRow(
                   icon: Icons.place_outlined,
                   label: tr('Doğum yeri'),
@@ -164,7 +179,7 @@ Future<(String, DateTime, String, String, bool)?> birthForm(BuildContext context
               label: tr('Kaydet'),
               icon: Icons.check_rounded,
               onTap: ready
-                  ? () => Navigator.pop(ctx, (nameC.text.trim(), b, t, pl, partner))
+                  ? () => Navigator.pop(ctx, (nameC.text.trim(), b, known ? t : '', pl, partner))
                   : null,
             ),
           ],
@@ -182,12 +197,15 @@ Future<void> addFriendFlow(BuildContext context,
       birth: child ? DateTime(DateTime.now().year - 5, 1, 1) : null,
       showPartner: !partner && !child,
       sprite: child ? 'sun' : partner ? 'venus' : 'people',
-      note: tr('Doğum saatini bilmiyorsan 12:00 bırak; Ay ve Yükselen yaklaşık olur.'));
+      note: l('Doğum saatini bilmiyorsan “Saati bilmiyorum”u aç; Yükselen ve evler uydurulmaz.',
+          'If you don’t know the birth time, turn on “Time unknown”; Rising and houses won’t be guessed.'));
   if (r == null) return;
   final (n, b, t, pl, isPartner) = r;
-  final hm = t.split(':');
+  final known = t.isNotEmpty;
+  final hm = (known ? t : '12:00').split(':');
   app.addFriend(Friend(
-      BirthData(n, DateTime(b.year, b.month, b.day, int.parse(hm[0]), int.parse(hm[1])), pl),
+      BirthData(n, DateTime(b.year, b.month, b.day, int.parse(hm[0]), int.parse(hm[1])), pl,
+          timeKnown: known),
       partner: !child && (partner || isPartner),
       child: child));
 }
@@ -294,7 +312,7 @@ class FriendReport extends StatelessWidget {
                         fontFamily: 'Figtree', color: Colors.white, fontSize: 14)),
                 const SizedBox(height: 14),
                 Text(
-                    '${friend.data.name}: ${tr('Güneş')} ${other.signName('sun')} · ${tr('Ay')} ${other.signName('moon')} · Venüs ${other.signName('venus')}',
+                    '${friend.data.name}: ${tr('Güneş')} ${other.signName('sun')} · ${tr('Ay')} ${other.shownSign('moon')} · Venüs ${other.signName('venus')}',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                         fontFamily: 'Figtree',

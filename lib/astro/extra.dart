@@ -136,8 +136,25 @@ List<Lunation> lunations(Chart c, DateTime from, {int days = 95}) {
     final crossedNew = prev > 300 && e < 60;
     final crossedFull = prev < 180 && e >= 180;
     if (crossedNew || crossedFull) {
-      final ml = _lon('moon', t);
-      out.add(Lunation(t.toLocal(), crossedFull, (ml / 30).floor() % 12, c.topicHouse(ml), byHouse: c.timeKnown));
+      // 6 saatlik adımın içinde gerçek anı ikiye bölerek bul (yanlış güne düşmesin).
+      final target = crossedFull ? 180.0 : 0.0;
+      double off(DateTime x) {
+        var d = (_lon('moon', x) - _lon('sun', x) + 360) % 360 - target;
+        if (d > 180) d -= 360;
+        if (d < -180) d += 360;
+        return d;
+      }
+      var lo = t.subtract(const Duration(hours: 6)), hi = t;
+      for (var k = 0; k < 12; k++) {
+        final mid = lo.add(Duration(seconds: hi.difference(lo).inSeconds ~/ 2));
+        if (off(mid) < 0) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      final ml = _lon('moon', hi);
+      out.add(Lunation(hi.toLocal(), crossedFull, (ml / 30).floor() % 12, c.topicHouse(ml), byHouse: c.timeKnown));
     }
     prev = e;
   }

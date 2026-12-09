@@ -84,6 +84,11 @@ class Backend {
         'birth_place': p.place,
         if (app.phone != null) 'phone_hash': phoneHash(app.phone!),
       });
+      // Saat bilinmiyor bilgisi ayrı yazılır: sunucuda 006 sütunu henüz yoksa
+      // yalnız bu çağrı başarısız olur, profil eşitlemesi bozulmaz.
+      try {
+        await _c.from('profiles').update({'birth_time_known': p.timeKnown}).eq('id', _uid());
+      } catch (_) {}
       final row = await _c
           .from('profiles')
           .select('premium_until, bonus_until')
