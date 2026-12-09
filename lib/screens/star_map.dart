@@ -37,7 +37,7 @@ class StarMapScreen extends StatelessWidget {
     for (final p in c.planets) {
       if (main.contains(p.id)) counts[p.sign % 4]++;
     }
-    counts[(c.asc / 30).floor() % 4]++;
+    if (c.timeKnown) counts[(c.asc / 30).floor() % 4]++;
     final total = counts.reduce((a, b) => a + b);
     final aspects = c.aspects();
 
@@ -57,7 +57,7 @@ class StarMapScreen extends StatelessWidget {
             const SizedBox(height: 6),
             Text(pr.name, style: T.monoTitleBold),
             const SizedBox(height: 6),
-            Text('${fmtDate(pr.birth)} · ${pr.time} · ${pr.place}',
+            Text('${fmtDate(pr.birth)} · ${pr.timeKnown ? pr.time : l('saat bilinmiyor', 'time unknown')} · ${pr.place}',
                 style: T.body.copyWith(fontSize: 12.8)),
             const SizedBox(height: 18),
             // büyük üçlü
@@ -80,7 +80,7 @@ class StarMapScreen extends StatelessWidget {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: Text(c.signName(id),
+                        child: Text(c.shownSign(id),
                             style: const TextStyle(
                                 fontFamily: 'Figtree',
                                 fontWeight: FontWeight.w800,
@@ -138,7 +138,7 @@ class StarMapScreen extends StatelessWidget {
             const SizedBox(height: 24),
             label(l('Gezegenler', 'Planets')),
             SheetGroup(rows: [
-              _row(
+              if (c.timeKnown) _row(
                 lead: Text('AC', style: T.heading.copyWith(fontSize: 12, color: C.accent)),
                 name: l('Yükselen', 'Rising'),
                 sign: signs[(c.asc / 30).floor() % 12],
@@ -146,20 +146,20 @@ class StarMapScreen extends StatelessWidget {
                 house: 1,
               ),
               for (final p in c.planets)
-                _row(
+                if (p.id != 'moon' || c.moonSure) _row(
                   lead: Sprite(planetSprite[p.id] ?? 'star', size: 22, cells: 14),
                   name: planetName[p.id] ?? p.id,
                   sign: signs[p.sign],
                   deg: p.degInSign,
-                  house: c.house(p.lon),
+                  house: c.timeKnown ? c.house(p.lon) : 0,
                   retro: p.retro,
                 ),
             ]),
-            if (pr.time == '12:00') ...[
+            if (!c.timeKnown) ...[
               const SizedBox(height: 10),
               Text(
-                  l('Doğum saatin 12:00 görünüyor; Yükselen ve evler yaklaşık olabilir.',
-                      'Your birth time shows 12:00; Rising and houses may be approximate.'),
+                  l('Doğum saatin bilinmediği için Yükselen ve evler hesaplanmadı. Saatini Profil’den ekleyebilirsin.',
+                      'Rising and houses are not calculated because your birth time is unknown. You can add it in Profile.'),
                   style: T.body.copyWith(fontSize: 11.5)),
             ],
             const SizedBox(height: 24),
@@ -242,6 +242,7 @@ class StarMapScreen extends StatelessWidget {
           ),
           Text('$sign ${deg.floor()}°${((deg % 1) * 60).floor().toString().padLeft(2, '0')}′',
               style: T.body.copyWith(color: C.ink, fontSize: 13)),
+          if (house > 0) ...[
           const SizedBox(width: 10),
           Container(
             width: 42,
@@ -252,6 +253,7 @@ class StarMapScreen extends StatelessWidget {
                   style: T.body.copyWith(fontSize: 11, color: C.ink, fontWeight: FontWeight.w700)),
             ),
           ),
+          ],
         ]),
       );
 }

@@ -175,13 +175,27 @@ class _RootState extends State<_Root> {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
-        if (!app.onboarded && !skip) {
-          return OnboardingScreen(onDone: () {
-            Notifications.reschedule();
-            setState(() {});
-          });
-        }
-        return const Shell();
+        final Widget page = !app.onboarded && !skip
+            ? OnboardingScreen(
+                key: const ValueKey('onboarding'),
+                onDone: () {
+                  Notifications.reschedule();
+                  setState(() {});
+                })
+            : const Shell(key: ValueKey('shell'));
+        // Hazırlanıyor ekranından ana sayfaya yumuşak geçiş: eski ekran
+        // solarken yenisi hafif büyüyerek belirir.
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 900),
+          reverseDuration: const Duration(milliseconds: 500),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, a) => FadeTransition(
+            opacity: a,
+            child: ScaleTransition(scale: Tween(begin: .96, end: 1.0).animate(a), child: child),
+          ),
+          child: page,
+        );
       },
     );
   }

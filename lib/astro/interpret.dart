@@ -194,6 +194,21 @@ class Chart {
   int sign(String id) => id == 'asc' ? (asc / 30).floor() : p(id).sign;
   String signName(String id) => signs[sign(id)];
 
+  bool get timeKnown => data.timeKnown;
+
+  /// Saat bilinmiyorsa Ay'ın burcu ancak gün boyunca değişmediyse kesindir.
+  late final bool moonSure = timeKnown ||
+      () {
+        final b = data.local;
+        final a = Chart.of(BirthData(data.name, DateTime(b.year, b.month, b.day, 0, 0), data.place));
+        final z = Chart.of(BirthData(data.name, DateTime(b.year, b.month, b.day, 23, 59), data.place));
+        return a.p('moon').sign == z.p('moon').sign;
+      }();
+
+  /// Ekranda gösterilecek burç: bilinmeyen Yükselen / belirsiz Ay için "—".
+  String shownSign(String id) =>
+      (id == 'asc' && !timeKnown) || (id == 'moon' && !moonSure) ? '—' : signName(id);
+
   /// Eşit ev sistemi: boylamın evi (1-12)
   int house(double lon) => (((lon - asc) % 360 + 360) % 360 ~/ 30) + 1;
 

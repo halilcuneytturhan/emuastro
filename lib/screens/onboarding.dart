@@ -55,7 +55,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final t = unknownTime || time == null
         ? '12:00'
         : '${time!.hour.toString().padLeft(2, '0')}:${time!.minute.toString().padLeft(2, '0')}';
-    await app.finishOnboarding(name.text.trim(), birth, t, place);
+    await app.finishOnboarding(name.text.trim(), birth, t, place, timeKnown: !unknownTime);
     widget.onDone();
   }
 
@@ -383,7 +383,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             activeColor: C.accent,
             value: unknownTime,
             onChanged: (v) => setState(() => unknownTime = v ?? false),
-            title: Text(tr('Saatimi bilmiyorum (Ay ve Yükselen yaklaşık olur)'),
+            title: Text(l('Saatimi bilmiyorum (Yükselen hesaplanmaz)', 'I don’t know my birth time (Rising won’t be calculated)'),
                 style: T.body.copyWith(fontSize: 13, color: C.ink)),
           ),
           const SizedBox(height: 14),

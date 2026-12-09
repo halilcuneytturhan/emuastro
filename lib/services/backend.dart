@@ -177,12 +177,19 @@ String chatSummary(Chart c, Daily d, DateTime now) {
   final cats = scoreCats;
   return [
     'DOĞUM HARİTASI (kişiye ait, değişmez; bunları "transit" diye anma):',
-    'Güneş ${c.signName('sun')}, Ay ${c.signName('moon')}, Yükselen ${c.signName('asc')}',
-    for (final p in c.planets) '${pos(p.id, p.sign, p.degInSign, p.retro)}, ${c.house(p.lon)}. ev',
+    if (c.timeKnown) ...[
+      'Güneş ${c.signName('sun')}, Ay ${c.signName('moon')}, Yükselen ${c.signName('asc')}',
+      for (final p in c.planets) '${pos(p.id, p.sign, p.degInSign, p.retro)}, ${c.house(p.lon)}. ev',
+    ] else ...[
+      'DOĞUM SAATİ BİLİNMİYOR: Yükselen ve evler hesaplanamaz; Yükselen burçtan ve ev numaralarından ASLA söz etme, uydurma.',
+      'Güneş ${c.signName('sun')}, Ay ${c.moonSure ? c.signName('moon') : 'kesin değil (o gün burç değiştirdi)'}',
+      for (final p in c.planets)
+        if (p.id != 'moon' || c.moonSure) pos(p.id, p.sign, p.degInSign, p.retro),
+    ],
     '',
     'BUGÜNÜN GÖKYÜZÜ (${now.day}.${now.month}.${now.year}; gerçek transitler, transit söylerken YALNIZ bunları kullan):',
     for (final p in sky)
-      if (p.id != 'lilith') '${pos(p.id, p.sign, p.degInSign, p.retro)}, kişinin ${c.house(p.lon)}. evinden geçiyor',
+      if (p.id != 'lilith') c.timeKnown ? '${pos(p.id, p.sign, p.degInSign, p.retro)}, kişinin ${c.house(p.lon)}. evinden geçiyor' : pos(p.id, p.sign, p.degInSign, p.retro),
     'Ay evresi: $phase',
     '',
     'BUGÜN HARİTAYA ETKİLER (transit gezegen ile doğum gezegeni arasındaki açılar):',

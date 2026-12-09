@@ -200,9 +200,9 @@ abstract final class AstroPdf {
         pw.Row(children: [
           stat('Güneş', c.signName('sun')),
           pw.SizedBox(width: 10),
-          stat('Ay', c.signName('moon')),
+          stat('Ay', c.shownSign('moon')),
           pw.SizedBox(width: 10),
-          stat('Yükselen', c.signName('asc')),
+          stat('Yükselen', c.shownSign('asc')),
         ]),
         pw.SizedBox(height: 18),
         pw.Text('Gezegen konumları',

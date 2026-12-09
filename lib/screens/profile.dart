@@ -619,7 +619,7 @@ class _BirthCard extends StatelessWidget {
         Center(child: DotText(_fmt(pr.birth), pitch: 6.0, dot: .7, glow: .55)),
         const SizedBox(height: 22),
         Row(children: [
-          Expanded(child: _cell(l('DOĞUM SAATİ', 'BIRTH TIME'), pr.time)),
+          Expanded(child: _cell(l('DOĞUM SAATİ', 'BIRTH TIME'), pr.timeKnown ? pr.time : l('Bilinmiyor', 'Unknown'))),
           const SizedBox(width: 13),
           Expanded(child: _cell(l('DOĞUM YERİ', 'BIRTHPLACE'), pr.place)),
         ]),

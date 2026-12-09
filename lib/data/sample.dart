@@ -57,6 +57,7 @@ class Profile {
   DateTime birth;
   String time;
   String place;
+  bool timeKnown = true;
   Profile(this.name, this.birth, this.time, this.place);
   DateTime get local {
     final p = time.split(':');
@@ -164,8 +165,9 @@ class AppData extends ChangeNotifier {
   }
   bool notificationsOn = true;
 
-  Future<void> finishOnboarding(String name, DateTime b, String t, String place) async {
+  Future<void> finishOnboarding(String name, DateTime b, String t, String place, {bool timeKnown = true}) async {
     profile
+      ..timeKnown = timeKnown
       ..name = name
       ..birth = b
       ..time = t
@@ -192,8 +194,8 @@ class AppData extends ChangeNotifier {
   // Mağaza denemesi de "purchased" sayılır; seri ödülü (24 saat) hakkı artırmaz — sunucu da böyle.
   int get questionLimit => kPaidFeatures && (purchased || bonusActive) ? kPremiumDailyQuestions : kFreeDailyQuestions;
   String get sun => chart.signName('sun');
-  String get moon => chart.signName('moon');
-  String get asc => chart.signName('asc');
+  String get moon => chart.shownSign('moon');
+  String get asc => chart.shownSign('asc');
   double get ascLon => chart.asc;
   String get neverToday => day.never;
   List<double> get trend => day.trends[0];
@@ -253,7 +255,8 @@ class AppData extends ChangeNotifier {
         ..name = j['name'] as String
         ..birth = DateTime.parse(j['birth'] as String)
         ..time = j['time'] as String
-        ..place = j['place'] as String;
+        ..place = j['place'] as String
+        ..timeKnown = j['timeKnown'] as bool? ?? true;
     }
     username = p.getString('username');
     phone = p.getString('phone');
@@ -307,7 +310,7 @@ class AppData extends ChangeNotifier {
   }
 
   void _recompute() {
-    chart = Chart.of(BirthData(profile.name, profile.local, profile.place));
+    chart = Chart.of(BirthData(profile.name, profile.local, profile.place, timeKnown: profile.timeKnown));
     day = daily(chart, today);
     events = skyEvents(chart, today);
     twins = [
@@ -331,6 +334,7 @@ class AppData extends ChangeNotifier {
           'birth': profile.birth.toIso8601String(),
           'time': profile.time,
           'place': profile.place,
+          'timeKnown': profile.timeKnown,
         }));
     if (username != null) await p.setString('username', username!);
     if (phone != null) await p.setString('phone', phone!);
@@ -370,6 +374,8 @@ class AppData extends ChangeNotifier {
       return l('Doğum bilgilerini ayda bir kez düzeltebilirsin. Sonraki: ${next.day}.${next.month}.${next.year}',
           'You can correct your birth details once a month. Next: ${next.day}/${next.month}/${next.year}');
     }
+    // Saat elle değiştirildiyse artık biliniyor demektir.
+    if (t != profile.time) profile.timeKnown = true;
     profile
       ..name = name
       ..birth = b
