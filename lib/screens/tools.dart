@@ -193,7 +193,9 @@ class YearForecast extends StatelessWidget {
       ];
       final sun = positions(d.toUtc()).first;
       if (lines.isEmpty) {
-        lines.add(l('Güneş haritanın ${app.chart.house(sun.lon)}. evinde: sakin ve dengeli bir ay; ${signs[sun.sign]} temaları öne çıkıyor.', 'The Sun is in your house ${app.chart.house(sun.lon)}: a calm, balanced month; ${signs[sun.sign]} themes stand out.'));
+        lines.add(app.chart.timeKnown
+            ? l('Güneş haritanın ${app.chart.house(sun.lon)}. evinde: sakin ve dengeli bir ay; ${signs[sun.sign]} temaları öne çıkıyor.', 'The Sun is in your house ${app.chart.house(sun.lon)}: a calm, balanced month; ${signs[sun.sign]} themes stand out.')
+            : l('Güneş ${signLoc[sun.sign]}: sakin ve dengeli bir ay; ${signs[sun.sign]} temaları öne çıkıyor.', 'The Sun is ${signLoc[sun.sign]}: a calm, balanced month; ${signs[sun.sign]} themes stand out.'));
       }
       months.add((d, lines));
       final hard = hits.any((h) => h.asp == 'kare' || h.asp == 'karşıtlık');

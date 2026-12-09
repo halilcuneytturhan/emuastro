@@ -94,6 +94,7 @@ List<HourSlot> hourlyPlan(Chart c, DateTime day) {
     // gezegen saati yöneticisinin doğum haritanla ilişkisi
     final rl = _lon(ruler, utc);
     for (final n in ['sun', 'moon', 'asc', 'venus', 'mars']) {
+      if (n == 'asc' && !c.timeKnown) continue;
       final nl = n == 'asc' ? c.asc : c.p(n).lon;
       final a = aspectBetween(rl, nl, orbScale: .8);
       if (a == null) continue;
@@ -121,7 +122,9 @@ class Lunation {
   final DateTime date;
   final bool full;
   final int sign, house;
-  Lunation(this.date, this.full, this.sign, this.house);
+  /// false: doğum saati yok, [house] burcun doğal teması.
+  final bool byHouse;
+  Lunation(this.date, this.full, this.sign, this.house, {this.byHouse = true});
 }
 
 List<Lunation> lunations(Chart c, DateTime from, {int days = 95}) {
@@ -134,7 +137,7 @@ List<Lunation> lunations(Chart c, DateTime from, {int days = 95}) {
     final crossedFull = prev < 180 && e >= 180;
     if (crossedNew || crossedFull) {
       final ml = _lon('moon', t);
-      out.add(Lunation(t.toLocal(), crossedFull, (ml / 30).floor() % 12, c.house(ml)));
+      out.add(Lunation(t.toLocal(), crossedFull, (ml / 30).floor() % 12, c.topicHouse(ml), byHouse: c.timeKnown));
     }
     prev = e;
   }
@@ -143,6 +146,17 @@ List<Lunation> lunations(Chart c, DateTime from, {int days = 95}) {
 
 String lunationRitual(Lunation l) {
   final topic = houseTopic(l.house);
+  if (!l.byHouse) {
+    final sg = signs[l.sign];
+    if (L.en) {
+      return l.full
+          ? 'Full Moon in $sg ($topic): write down what you achieved here and one habit you’ll release. Light a candle, read it aloud, then tear up the “release” note.'
+          : 'New Moon in $sg ($topic): write three intentions starting with “I am…” about this area. Keep the note for 28 days and check it at the next Full Moon.';
+    }
+    return l.full
+        ? '$sg Dolunayı ($topic): bu alanda neleri başardığını ve bırakacağın bir alışkanlığı yaz. Bir mum yak, yüksek sesle oku, sonra “bırakıyorum” notunu yırt.'
+        : '$sg Yeniayı ($topic): bu alanla ilgili “Ben…” diye başlayan üç niyet yaz. Notu 28 gün sakla, bir sonraki dolunayda tekrar bak.';
+  }
   if (L.en) {
     return l.full
         ? 'Full Moon in your ${l.house}th house ($topic): write down what you achieved here and one habit you’ll release. Light a candle, read it aloud, then tear up the “release” note.'
@@ -162,7 +176,9 @@ class RetroPeriod {
   final int sign, house;
   /// Aramaya başlandığında gezegen zaten retrodaydı.
   final bool ongoing;
-  RetroPeriod(this.planet, this.start, this.end, this.sign, this.house, {this.ongoing = false});
+  /// false: doğum saati yok, [house] burcun doğal teması.
+  final bool byHouse;
+  RetroPeriod(this.planet, this.start, this.end, this.sign, this.house, {this.ongoing = false, this.byHouse = true});
 }
 
 List<RetroPeriod> retroPeriods(Chart c, DateTime from, {int days = 365}) {
@@ -185,15 +201,15 @@ List<RetroPeriod> retroPeriods(Chart c, DateTime from, {int days = 365}) {
       if (r && !wasR) start = t;
       if (!r && wasR && start != null) {
         final l = _lon(id, start);
-        out.add(RetroPeriod(id, start.toLocal(), t.toLocal(), (l / 30).floor() % 12, c.house(l),
-            ongoing: startedRetro && start == base));
+        out.add(RetroPeriod(id, start.toLocal(), t.toLocal(), (l / 30).floor() % 12, c.topicHouse(l),
+            ongoing: startedRetro && start == base, byHouse: c.timeKnown));
         start = null;
       }
       wasR = r;
     }
     if (start != null) {
       final l = _lon(id, start);
-      out.add(RetroPeriod(id, start.toLocal(), null, (l / 30).floor() % 12, c.house(l)));
+      out.add(RetroPeriod(id, start.toLocal(), null, (l / 30).floor() % 12, c.topicHouse(l), byHouse: c.timeKnown));
     }
   }
   out.sort((a, b) => a.start.compareTo(b.start));
@@ -216,6 +232,11 @@ String retroAdvice(RetroPeriod r) {
     'jupiter': 'Growth turns inward: review your beliefs and study plans.',
     'saturn': 'Reorganise your duties; finish the structural tasks you postponed.',
   };
+  if (!r.byHouse) {
+    return L.en
+        ? 'Touches $topic themes. ${en[r.planet]}'
+        : '${topic[0].toUpperCase()}${topic.substring(1)} temalarına dokunuyor. ${tr[r.planet]}';
+  }
   return L.en
       ? 'Affects your ${r.house}th house ($topic). ${en[r.planet]}'
       : 'Haritanın ${r.house}. evini ($topic) etkiliyor. ${tr[r.planet]}';

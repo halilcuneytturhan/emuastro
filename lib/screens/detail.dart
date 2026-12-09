@@ -131,6 +131,27 @@ class _DetailScreenState extends State<DetailScreen> {
                 ]),
               ),
               const SizedBox(height: 22),
+              if (!app.chart.timeKnown) ...[
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: C.accent.withValues(alpha: .08),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: C.accent.withValues(alpha: .35)),
+                  ),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon(Icons.schedule_rounded, size: 20, color: C.accent),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                          l('Doğum saatin olmadığı için bu rapor Yükselen ve ev bilgisi olmadan hazırlandı. Saatini Profil’den eklersen tam rapor açılır.',
+                              'Your birth time is missing, so this report is prepared without your Rising sign and houses. Add it in Profile to unlock the full report.'),
+                          style: T.body.copyWith(fontSize: 13, color: C.ink, height: 1.4)),
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: 22),
+              ],
               Text(upper(l('Bölümler', 'Sections')), style: T.sectionLabel.copyWith(color: C.grey)),
               const SizedBox(height: 10),
               for (var i = 0; i < reportSections.length; i++) ...[

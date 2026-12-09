@@ -196,7 +196,8 @@ class AppData extends ChangeNotifier {
   String get sun => chart.signName('sun');
   String get moon => chart.shownSign('moon');
   String get asc => chart.shownSign('asc');
-  double get ascLon => chart.asc;
+  // Saat bilinmiyorsa çark Koç 0° solda olacak şekilde döner (Yükselen yok).
+  double get ascLon => chart.timeKnown ? chart.asc : 0;
   String get neverToday => day.never;
   List<double> get trend => day.trends[0];
   int get performance => day.scores[0];

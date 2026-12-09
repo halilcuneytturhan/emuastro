@@ -139,6 +139,10 @@ const _houseTopicEn = ['', 'self-image and new beginnings', 'money and self-wort
   'home and family', 'love and creativity', 'daily routine and health', 'relationships and partnerships',
   'shared resources and transformation', 'travel, education and publishing', 'career and visibility',
   'friends and community', 'inner world and rest'];
+const _houseTopicTr = ['', 'kişisel imaj ve yeni başlangıçlar', 'para ve öz değer', 'iletişim ve öğrenme',
+  'ev ve aile', 'aşk ve yaratıcılık', 'günlük rutin ve sağlık', 'ilişkiler ve ortaklıklar',
+  'ortak kaynaklar ve dönüşüm', 'yolculuk, eğitim ve yayın', 'kariyer ve görünürlük',
+  'arkadaşlar ve topluluk', 'iç dünya ve dinlenme'];
 const _reportSectionsEn = ['Temperament', 'Emotional world', 'Shadow side', 'Love language', 'Career code',
   'Communication', 'Money', 'Family', 'Friendship', 'Creativity', 'Health routines', 'Transformation',
   'Journeys', 'Society', 'Spiritual path'];
@@ -197,13 +201,21 @@ class Chart {
   bool get timeKnown => data.timeKnown;
 
   /// Saat bilinmiyorsa Ay'ın burcu ancak gün boyunca değişmediyse kesindir.
-  late final bool moonSure = timeKnown ||
-      () {
-        final b = data.local;
-        final a = Chart.of(BirthData(data.name, DateTime(b.year, b.month, b.day, 0, 0), data.place));
-        final z = Chart.of(BirthData(data.name, DateTime(b.year, b.month, b.day, 23, 59), data.place));
-        return a.p('moon').sign == z.p('moon').sign;
-      }();
+  /// Ay'ın olası burçları: saat biliniyorsa tek, bilinmiyorsa günün başı ve sonu.
+  late final List<int> moonSigns = timeKnown
+      ? [p('moon').sign]
+      : () {
+          final b = data.local;
+          final a = Chart.of(BirthData(data.name, DateTime(b.year, b.month, b.day, 0, 0), data.place));
+          final z = Chart.of(BirthData(data.name, DateTime(b.year, b.month, b.day, 23, 59), data.place));
+          final s1 = a.p('moon').sign, s2 = z.p('moon').sign;
+          return s1 == s2 ? [s1] : [s1, s2];
+        }();
+  late final bool moonSure = moonSigns.length == 1;
+
+  /// Ev numarası yerine kullanılacak tema evi: saat bilinmiyorsa burcun
+  /// doğal evi (Koç = 1. ev teması, Boğa = 2. …).
+  int topicHouse(double lon) => timeKnown ? house(lon) : (lon / 30).floor() % 12 + 1;
 
   /// Ekranda gösterilecek burç: bilinmeyen Yükselen / belirsiz Ay için "—".
   String shownSign(String id) =>
@@ -250,6 +262,7 @@ List<Hit> transitHits(Chart natal, DateTime when, {List<String>? only}) {
     if (only != null && !only.contains(t.id)) continue;
     for (final n in nat) {
       if (n == t.id && t.id != 'moon') continue;
+      if (n == 'asc' && !natal.timeKnown) continue;
       final lon = n == 'asc' ? natal.asc : natal.p(n).lon;
       final a = aspectBetween(t.lon, lon, orbScale: t.id == 'moon' ? .9 : .6);
       if (a != null) hits.add(Hit(t.id, n, a.$1, a.$2));
@@ -371,8 +384,9 @@ Daily daily(Chart natal, DateTime day) {
     'ortak kaynaklar ve dönüşüm', 'yolculuk, eğitim ve yayın',
     'kariyer ve görünürlük', 'arkadaşlar ve topluluk', 'iç dünya ve dinlenme'
   ];
-  final period =
-      'Güneş ${signLoc[sun.sign]} ve haritanın $house. evinde: ${houseTopic[house]} konuları bu dönem öne çıkıyor.';
+  final period = natal.timeKnown
+      ? 'Güneş ${signLoc[sun.sign]} ve haritanın $house. evinde: ${houseTopic[house]} konuları bu dönem öne çıkıyor.'
+      : 'Güneş ${signLoc[sun.sign]}: ${houseTopic[sun.sign + 1]} konuları bu dönem öne çıkıyor.';
   final scores = [for (var c = 0; c < _scoreCatsTr.length; c++) dailyScore(natal, day, c)];
   final trends = [
     for (var c = 0; c < _scoreCatsTr.length; c++)
@@ -422,7 +436,11 @@ List<SkyEvent> skyEvents(Chart natal, DateTime today) {
       final h = natal.house(sb * 30.0);
       ev.add(SkyEvent('ingress-${b.year}-$sb', b,
           en ? '${_mEn[b.month - 1]} ${b.day} · SIGN CHANGE' : '${b.day} ${_months[b.month - 1]} · BURÇ GEÇİŞİ', en ? 'Sun enters ${_signsEn[sb]}' : 'Güneş ${signTo[sb]} geçiyor', 'sun',
-          en ? 'The Sun moving into ${_signsEn[sb]} lights up your ${_ord(h)} house. For the next four weeks your visibility and energy grow in this area.' : 'Güneş’in ${signTo[sb]} geçişi haritanın $h. evini aydınlatıyor. Bu dört hafta boyunca bu alanda görünürlüğün ve enerjin artıyor.'));
+          !natal.timeKnown
+              ? (en
+                  ? 'The Sun moving into ${_signsEn[sb]} highlights ${_houseTopicEn[sb + 1]} themes. For the next four weeks your visibility and energy grow in this area.'
+                  : 'Güneş’in ${signTo[sb]} geçişi ${_houseTopicTr[sb + 1]} temalarını aydınlatıyor. Bu dört hafta boyunca bu alanda görünürlüğün ve enerjin artıyor.')
+              : en ? 'The Sun moving into ${_signsEn[sb]} lights up your ${_ord(h)} house. For the next four weeks your visibility and energy grow in this area.' : 'Güneş’in ${signTo[sb]} geçişi haritanın $h. evini aydınlatıyor. Bu dört hafta boyunca bu alanda görünürlüğün ve enerjin artıyor.'));
     }
   }
   // 2) En yakın dolunay / yeniay (±15 gün)
@@ -452,7 +470,15 @@ List<SkyEvent> skyEvents(Chart natal, DateTime today) {
     ev.add(SkyEvent('lunation-${best.year}-${best.month}-${best.day}', best,
         en ? '${_mEn[best.month - 1]} ${best.day} · ${full ? 'FULL MOON' : 'NEW MOON'}' : '${best.day} ${_months[best.month - 1]} · ${full ? 'DOLUNAY' : 'YENİAY'}',
         en ? '${full ? 'Full' : 'New'} Moon in ${_signsEn[ms]}' : '${signs[ms]} ${full ? 'Dolunayı' : 'Yeniayı'}', 'moon',
-        en
+        !natal.timeKnown
+            ? (en
+                ? (full
+                    ? 'The Full Moon in ${_signsEn[ms]} completes a cycle around ${_houseTopicEn[ms + 1]}. Efforts here may bear fruit; you may notice what to let go of.'
+                    : 'The New Moon in ${_signsEn[ms]} plants a seed of a new beginning in ${_houseTopicEn[ms + 1]}. A good time to set intentions.')
+                : (full
+                    ? '${signs[ms]} Dolunayı ${_houseTopicTr[ms + 1]} temasında bir döngüyü tamamlıyor. Bu alandaki emeklerin sonuç verebilir; bırakman gerekenleri fark edebilirsin.'
+                    : '${signs[ms]} Yeniayı ${_houseTopicTr[ms + 1]} temasında yeni bir başlangıç tohumu ekiyor. Niyet koymak için uygun bir zaman.'))
+            : en
             ? (full
                 ? 'The Full Moon in ${_signsEn[ms]} completes a cycle in your ${_ord(h)} house. Efforts here may bear fruit; you may notice what to let go of.'
                 : 'The New Moon in ${_signsEn[ms]} plants a seed of a new beginning in your ${_ord(h)} house. A good time to set intentions.')
@@ -473,7 +499,15 @@ List<SkyEvent> skyEvents(Chart natal, DateTime today) {
         ev.add(SkyEvent('station-$id-${t.year}-${t.month}-${t.day}', t,
             en ? '${_mEn[t.month - 1]} ${t.day} · RETROGRADE ${ending ? 'ENDS' : 'BEGINS'}' : '${t.day} ${_months[t.month - 1]} · RETRO ${ending ? 'BİTİYOR' : 'BAŞLIYOR'}',
             en ? '${_planetNameEn[id]} Retrograde' : '${planetName[id]} Retrosu', id == 'saturn' ? 'saturn' : 'moon',
-            en
+            !natal.timeKnown
+                ? (en
+                    ? (ending
+                        ? '${_planetNameEn[id]} turns direct and postponed matters become clear; you can speed up ${_houseTopicEn[(_lonAt(id, t) ~/ 30) % 12 + 1]} matters again.'
+                        : '${_planetNameEn[id]} turns retrograde; a review period for ${_houseTopicEn[(_lonAt(id, t) ~/ 30) % 12 + 1]} matters.')
+                    : (ending
+                        ? '${planetName[id]} düz harekete dönerken ertelenen konular netleşiyor; ${_houseTopicTr[(_lonAt(id, t) ~/ 30) % 12 + 1]} konularındaki işleri yeniden hızlandırabilirsin.'
+                        : '${planetName[id]} geri harekete başlıyor; ${_houseTopicTr[(_lonAt(id, t) ~/ 30) % 12 + 1]} konularında gözden geçirme dönemi.'))
+                : en
                 ? (ending
                     ? '${_planetNameEn[id]} turns direct and postponed matters become clear; you can speed up things in your ${_ord(natal.house(_lonAt(id, t)))} house again.'
                     : '${_planetNameEn[id]} turns retrograde; a review period for matters of your ${_ord(natal.house(_lonAt(id, t)))} house.')
@@ -499,6 +533,10 @@ const _reportSectionsTr = [
 ];
 
 String reportText(Chart c, int i) {
+  if (!c.timeKnown || !c.moonSure) {
+    final alt = _reportNoTime(c, i);
+    if (alt != null) return alt;
+  }
   if (L.en) return _reportTextEn(c, i);
   String s(String id) => signLoc[c.sign(id)];
   String t(String id) => signTrait[c.sign(id)];
@@ -535,6 +573,76 @@ String reportText(Chart c, int i) {
     default:
       return 'Kuzey Ay Düğümü ${s('node')}: ruhsal yolun seni ${t('node')} bir insana dönüşmeye çağırıyor.';
   }
+}
+
+/// Doğum saati bilinmeyen (ya da Ay'ı o gün burç değiştiren) kişiler için
+/// Yükselen, MC ve ev kullanmayan rapor metinleri. null: normal metin kalır.
+String? _reportNoTime(Chart c, int i) {
+  final en = L.en;
+  String s(String id) => signLoc[c.sign(id)];
+  String t(String id) => signTrait[c.sign(id)];
+  String first(String trait) => trait.split(',').first;
+  final ms = c.moonSigns;
+  final a = ms.first, z = ms.last;
+  // Ay'ın burcu belirsizse iki ihtimal birlikte yazılır.
+  String moonIntro() => c.moonSure
+      ? (en ? 'Moon ${signLoc[a]}' : 'Ay ${signLoc[a]}')
+      : (en
+          ? 'The Moon moved from ${signs[a]} into ${signs[z]} on the day you were born'
+          : 'Doğduğun gün Ay ${signs[a]} burcundan ${signs[z]} burcuna geçti');
+  String moonTrait() => c.moonSure ? signTrait[a] : (en ? '${first(signTrait[a])} or ${first(signTrait[z])}' : '${first(signTrait[a])} ya da ${first(signTrait[z])}');
+  String moonLove() => c.moonSure ? signLove[a] : (en ? '${signLove[a]} or ${signLove[z]}' : '${signLove[a]} ya da ${signLove[z]}');
+  final noRising = en
+      ? ' Your Rising sign needs your birth time.'
+      : ' Yükselen burcun için doğum saatin gerekli.';
+  final jup = c.sign('jupiter');
+
+  switch (i) {
+    case 0:
+      if (c.timeKnown) return null; // saat biliniyor, yalnız Ay belirsiz olamaz
+      return en
+          ? 'Sun ${s('sun')}: at your core you are ${t('sun')}. ${c.moonSure ? 'With the Moon ${signLoc[a]}, your inner world has a side that is ${first(signTrait[a])}' : '${moonIntro()}, so your inner world leans ${moonTrait()}'}. The gap between how you look and how you feel may surprise people as they get to know you.$noRising'
+          : 'Güneş ${s('sun')}: özünde ${t('sun')} birisin. ${c.moonSure ? 'Ay ${signLoc[a]} olduğu için iç dünyanda ${first(signTrait[a])} bir taraf saklı' : '${moonIntro()}; iç dünyanda ${moonTrait()} bir taraf öne çıkıyor'}. Dışarıdan görünen ile içinde hissettiğin arasındaki fark, insanların seni tanıdıkça şaşırmasına neden olabilir.$noRising';
+    case 1:
+      if (c.moonSure) return null;
+      return en
+          ? '${moonIntro()}: emotionally you are ${moonTrait()}; you know best which one feels like you. To feel safe you value ${moonLove()}.'
+          : '${moonIntro()}: duygusal olarak ${moonTrait()} bir yapın var; hangisinin sana daha yakın geldiğini en iyi sen bilirsin. Güvende hissetmek için ${moonLove()} önemsiyorsun.';
+    case 7:
+      return en
+          ? '${moonIntro()}: at home and in family you look for ${moonLove()}.'
+          : '${moonIntro()}: aile ve yuva konularında ${moonLove()} arıyorsun.';
+  }
+  if (c.timeKnown) return null;
+  switch (i) {
+    case 2:
+      return en
+          ? 'Pluto ${s('pluto')}: letting go of control may be hard for you. Saturn ${s('saturn')} shows you may be too hard on yourself in ${signWork[c.sign('saturn')]} areas.'
+          : 'Plüton ${s('pluto')}: kontrolü bırakmak sana zor gelebilir. Satürn ${s('saturn')} ise ${signWork[c.sign('saturn')]} alanlarda kendine fazla yüklenebileceğini gösteriyor.';
+    case 4:
+      return en
+          ? 'Sun ${s('sun')}: you shine in ${signWork[c.sign('sun')]} work. Saturn ${s('saturn')} says you can build something lasting, step by step, in ${signWork[c.sign('saturn')]} fields.'
+          : 'Güneş ${s('sun')}: ${signWork[c.sign('sun')]} işlerde parlıyorsun. Satürn ${s('saturn')} ise ${signWork[c.sign('saturn')]} alanlarda sabırla kalıcı bir şey kurabileceğini söylüyor.';
+    case 6:
+      return en
+          ? 'Venus ${s('venus')}, Jupiter ${s('jupiter')}: your chances of growing resources are high in ${signWork[jup]} fields.'
+          : 'Venüs ${s('venus')}, Jüpiter ${s('jupiter')}: kaynaklarını ${signWork[jup]} alanlarda büyütme şansın yüksek.';
+    case 8:
+      return en
+          ? 'Jupiter ${s('jupiter')}: ${t('jupiter')} people around you bring you luck.'
+          : 'Jüpiter ${s('jupiter')}: çevrende ${t('jupiter')} insanlar sana şans getiriyor.';
+    case 10:
+      final m = c.sign('mars') % 4;
+      return en
+          ? 'Mars ${s('mars')}: your body loves ${m == 0 ? 'intense, short' : m == 1 ? 'steady, endurance-focused' : m == 2 ? 'varied and social' : 'calm and flowing'} movement.'
+          : 'Mars ${s('mars')}: bedenin ${m == 0 ? 'yoğun ve kısa' : m == 1 ? 'düzenli ve dayanıklılık odaklı' : m == 2 ? 'çeşitli ve sosyal' : 'sakin ve akışkan'} hareketi seviyor.';
+    case 12:
+      final strong = jup == 8 || jup == 11; // Yay ya da Balık
+      return en
+          ? 'Jupiter ${s('jupiter')}: faraway places spark a ${strong ? 'very strong' : 'recurring'} curiosity in you.'
+          : 'Jüpiter ${s('jupiter')}: uzak yerler sende ${strong ? 'çok güçlü' : 'zaman zaman uyanan'} bir merak uyandırıyor.';
+  }
+  return null;
 }
 
 // ---------------- UYUM ----------------
@@ -640,7 +748,7 @@ String answer(Chart c, String q, DateTime now) {
     best.sort((a, b) => b.$2.compareTo(a.$2));
     final day = now.add(Duration(days: best.first.$1));
     const g = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
-    return 'Önümüzdeki 7 gün içinde zihin ve odak skorun en yüksek ${g[day.weekday - 1]} (${day.day}.${day.month}) günü: %${best.first.$2}. MC ${signLoc[(c.mc / 30).floor()]} olduğu için ${signWork[(c.mc / 30).floor()]} işlerde öne çık.';
+    return 'Önümüzdeki 7 gün içinde zihin ve odak skorun en yüksek ${g[day.weekday - 1]} (${day.day}.${day.month}) günü: %${best.first.$2}. ${c.timeKnown ? 'MC ${signLoc[(c.mc / 30).floor()]} olduğu için ${signWork[(c.mc / 30).floor()]}' : 'Güneş ${signLoc[c.sign('sun')]} olduğu için ${signWork[c.sign('sun')]}'} işlerde öne çık.';
   }
   if (s.contains('para') || s.contains('maaş') || s.contains('yatırım')) {
     return '${reportText(c, 6)} ${top()} Not: Bu bir finansal tavsiye değildir.';
@@ -652,7 +760,7 @@ String answer(Chart c, String q, DateTime now) {
     return '${top()} Bugün yap: ${d.todo} Kaçın: ${d.never}';
   }
   if (s.contains('burç') || s.contains('yükselen') || s.contains('ay ')) {
-    return 'Güneş ${c.signName('sun')}, Ay ${c.signName('moon')}, Yükselen ${c.signName('asc')}. ${reportText(c, 0)}';
+    return 'Güneş ${c.signName('sun')}, Ay ${c.shownSign('moon')}${c.timeKnown ? ', Yükselen ${c.signName('asc')}' : ' (Yükselen için doğum saatin gerekli)'}. ${reportText(c, 0)}';
   }
   return '${top()} ${d.reminder} Daha net bir yanıt için aşk, kariyer, para, sağlık ya da “bugün” hakkında sorabilirsin.';
 }
@@ -689,8 +797,9 @@ Daily _dailyEn(Chart natal, DateTime day) {
       'The Moon is in ${_signsEn[moon.sign]} today: a ${_signTraitEn[moon.sign].split(',').first} mood stands out. Finishing a small routine will give you confidence.';
   final sun = positions(noon.toUtc()).firstWhere((p) => p.id == 'sun');
   final house = natal.house(sun.lon);
-  final period =
-      'The Sun is in ${_signsEn[sun.sign]} and your ${_ord(house)} house: ${_houseTopicEn[house]} themes are highlighted this period.';
+  final period = natal.timeKnown
+      ? 'The Sun is in ${_signsEn[sun.sign]} and your ${_ord(house)} house: ${_houseTopicEn[house]} themes are highlighted this period.'
+      : 'The Sun is in ${_signsEn[sun.sign]}: ${_houseTopicEn[sun.sign + 1]} themes are highlighted this period.';
   final scores = [for (var c = 0; c < _scoreCatsTr.length; c++) dailyScore(natal, day, c)];
   final trends = [
     for (var c = 0; c < _scoreCatsTr.length; c++)
@@ -761,7 +870,7 @@ String _answerEn(Chart c, String q, DateTime now) {
       ..sort((a, b) => b.$2.compareTo(a.$2));
     final day = now.add(Duration(days: best.first.$1));
     const g = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    return 'In the next 7 days your mind & focus score peaks on ${g[day.weekday - 1]} (${day.day}/${day.month}): ${best.first.$2}%. With your MC in ${_signsEn[(c.mc / 30).floor()]}, shine in ${_signWorkEn[(c.mc / 30).floor()]} work.';
+    return 'In the next 7 days your mind & focus score peaks on ${g[day.weekday - 1]} (${day.day}/${day.month}): ${best.first.$2}%. ${c.timeKnown ? 'With your MC in ${_signsEn[(c.mc / 30).floor()]}, shine in ${_signWorkEn[(c.mc / 30).floor()]}' : 'With your Sun in ${_signsEn[c.sign('sun')]}, shine in ${_signWorkEn[c.sign('sun')]}'} work.';
   }
   if (has(['money', 'salary', 'invest'])) {
     return '${_reportTextEn(c, 6)} ${top()} Note: this is not financial advice.';
@@ -773,7 +882,7 @@ String _answerEn(Chart c, String q, DateTime now) {
     return '${top()} Do today: ${d.todo} Avoid: ${d.never}';
   }
   if (has(['sign', 'rising', 'ascendant', 'moon'])) {
-    return 'Sun ${c.signName('sun')}, Moon ${c.signName('moon')}, Rising ${c.signName('asc')}. ${_reportTextEn(c, 0)}';
+    return 'Sun ${c.signName('sun')}, Moon ${c.shownSign('moon')}${c.timeKnown ? ', Rising ${c.signName('asc')}' : ' (your Rising sign needs your birth time)'}. ${reportText(c, 0)}';
   }
   return '${top()} ${d.reminder} For a sharper answer, ask about love, career, money, health or “today”.';
 }

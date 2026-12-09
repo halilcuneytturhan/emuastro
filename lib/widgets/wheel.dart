@@ -101,7 +101,7 @@ class ChartWheel extends StatelessWidget {
           child: Builder(
             builder: (ctx) => GestureDetector(
               onTap: () => showInfo(ctx, planetName[p.id] ?? p.id,
-                  '${signs[(p.lon ~/ 30) % 12]} ${(p.lon % 30).toStringAsFixed(0)}°${p.retro ? ' · retro' : ''} · ${l('${data.chart.house(p.lon)}. ev', 'house ${data.chart.house(p.lon)}')}\n\n${planetMeaning[p.id] ?? ''}'),
+                  '${signs[(p.lon ~/ 30) % 12]} ${(p.lon % 30).toStringAsFixed(0)}°${p.retro ? ' · retro' : ''} ${data.chart.timeKnown ? ' · ${l('${data.chart.house(p.lon)}. ev', 'house ${data.chart.house(p.lon)}')}' : ''}\n\n${planetMeaning[p.id] ?? ''}'),
               child: Sprite(planetSprite[p.id]!, size: s, cells: small ? 10 : 15, shadow: false),
             ),
           )));
@@ -181,7 +181,7 @@ class _WheelPainter extends CustomPainter {
     canvas.drawCircle(c, inner, thin);
     canvas.drawCircle(c, inner * .78, thin..color = const Color(0xFFD4CAF6));
     thin.color = const Color(0xFFB7A8EE);
-    for (var h = 0; h < 12; h++) {
+    for (var h = 0; h < (d.chart.timeKnown ? 12 : 0); h++) {
       final lon = d.ascLon + h * 30;
       canvas.drawLine(_pos(lon, inner), _pos(lon, ringIn), thin);
       final np = _pos(lon + 15, inner * .89);
@@ -200,8 +200,10 @@ class _WheelPainter extends CustomPainter {
     final ascP = Paint()
       ..color = const Color(0xFF7A5AF0)
       ..strokeWidth = 1.4;
-    canvas.drawLine(_pos(d.ascLon, inner), _pos(d.ascLon, R * 1.08), ascP);
-    canvas.drawLine(_pos(d.ascLon + 180, inner), _pos(d.ascLon + 180, ringIn), ascP);
+    if (d.chart.timeKnown) {
+      canvas.drawLine(_pos(d.ascLon, inner), _pos(d.ascLon, R * 1.08), ascP);
+      canvas.drawLine(_pos(d.ascLon + 180, inner), _pos(d.ascLon + 180, ringIn), ascP);
+    }
     for (var deg = 0; deg < 360; deg += 5) {
       canvas.drawLine(_pos(deg.toDouble(), ringIn), _pos(deg.toDouble(), ringIn - (deg % 30 == 0 ? 5 : 2.5)),
           thin);

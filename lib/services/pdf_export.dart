@@ -232,7 +232,7 @@ abstract final class AstroPdf {
                   cell('${planetName[pl.id]}${pl.retro ? ' (R)' : ''}'),
                   cell(signs[pl.sign], color: grey),
                   cell('${pl.degInSign.toStringAsFixed(1)}°', right: true, color: grey),
-                  cell('${c.house(pl.lon)}.', right: true, isBold: true),
+                  cell(c.timeKnown ? '${c.house(pl.lon)}.' : '—', right: true, isBold: true),
                 ],
               ),
           ],
