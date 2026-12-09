@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
+import '../astro/interpret.dart' show BirthData, Chart, signs;
 
 import '../widgets/pickers.dart';
 
@@ -29,6 +33,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool unknownTime = false;
   String place = places.first.name;
   bool consent = false;
+  bool preparing = false;
 
   bool get _canNext => switch (step) {
         0 => true,
@@ -42,6 +47,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       setState(() => step++);
       return;
     }
+    FocusScope.of(context).unfocus();
+    setState(() => preparing = true);
+  }
+
+  Future<void> _finish() async {
     final t = unknownTime || time == null
         ? '12:00'
         : '${time!.hour.toString().padLeft(2, '0')}:${time!.minute.toString().padLeft(2, '0')}';
@@ -75,6 +85,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (preparing) {
+      final known = !unknownTime && time != null;
+      return _PrepareScreen(
+        name: name.text.trim(),
+        birth: DateTime(birth.year, birth.month, birth.day, known ? time!.hour : 12, known ? time!.minute : 0),
+        timeKnown: known,
+        place: place,
+        onDone: _finish,
+      );
+    }
     final top = MediaQuery.of(context).padding.top;
     final bottom = MediaQuery.of(context).padding.bottom;
     return Scaffold(
@@ -372,7 +392,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             radius: 22,
             padding: const EdgeInsets.all(20),
             child: Row(children: [
-              Text(s[2], style: const TextStyle(fontSize: 38, color: Colors.white)),
+              Text('${s[2]}︎', style: const TextStyle(fontSize: 38, color: Colors.white)),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -454,4 +474,248 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ]);
     }
   }
+}
+
+/// "Haritan hazırlanıyor" geçişi: harita burada gerçekten hesaplanır,
+/// adımlar sırayla tiklenir, sonda kişinin kendi sonucu gösterilir.
+/// Doğum saati bilinmiyorsa Yükselen gösterilmez; Ay yalnız gün boyunca
+/// aynı burçta kaldıysa gösterilir.
+class _PrepareScreen extends StatefulWidget {
+  final String name, place;
+  final DateTime birth;
+  final bool timeKnown;
+  final Future<void> Function() onDone;
+  const _PrepareScreen(
+      {required this.name, required this.birth, required this.timeKnown, required this.place, required this.onDone});
+  @override
+  State<_PrepareScreen> createState() => _PrepareScreenState();
+}
+
+class _PrepareScreenState extends State<_PrepareScreen> with SingleTickerProviderStateMixin {
+  late final AnimationController spin =
+      AnimationController(vsync: this, duration: const Duration(seconds: 14))..repeat();
+  int done = 0; // tamamlanan adım sayısı (0-3)
+  String? sun, moon, asc;
+
+  @override
+  void initState() {
+    super.initState();
+    _run();
+  }
+
+  Future<void> _run() async {
+    final start = DateTime.now();
+    Future<void> until(int ms) async {
+      final left = ms - DateTime.now().difference(start).inMilliseconds;
+      if (left > 0) await Future.delayed(Duration(milliseconds: left));
+    }
+
+    await until(150);
+    final c = Chart.of(BirthData(widget.name, widget.birth, widget.place, timeKnown: widget.timeKnown));
+    sun = c.signName('sun');
+    if (widget.timeKnown) {
+      moon = c.signName('moon');
+      asc = c.signName('asc');
+    } else {
+      final b = widget.birth;
+      final a = Chart.of(BirthData(widget.name, DateTime(b.year, b.month, b.day, 0, 0), widget.place));
+      final z = Chart.of(BirthData(widget.name, DateTime(b.year, b.month, b.day, 23, 59), widget.place));
+      if (a.sign('moon') == z.sign('moon')) moon = signs[a.sign('moon')];
+    }
+    await until(700);
+    if (!mounted) return;
+    setState(() => done = 1);
+    await until(1300);
+    if (!mounted) return;
+    setState(() => done = 2);
+    await until(1900);
+    if (!mounted) return;
+    setState(() => done = 3);
+    await until(3600);
+    if (!mounted) return;
+    await widget.onDone();
+  }
+
+  @override
+  void dispose() {
+    spin.dispose();
+    super.dispose();
+  }
+
+  Widget _step(int i, String text) {
+    final ok = done > i;
+    final active = done == i;
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 300),
+      opacity: ok || active ? 1 : .35,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 7),
+        child: Row(children: [
+          SizedBox(
+            width: 22,
+            height: 22,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+              child: ok
+                  ? Icon(Icons.check_circle_rounded, key: const ValueKey('ok'), size: 22, color: C.accent)
+                  : active
+                      ? Padding(
+                          key: const ValueKey('run'),
+                          padding: const EdgeInsets.all(3),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: C.accent),
+                        )
+                      : Icon(Icons.circle_outlined, key: const ValueKey('wait'), size: 22, color: C.greyLight),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text, style: T.body.copyWith(fontSize: 14, color: ok ? C.ink : C.grey))),
+        ]),
+      ),
+    );
+  }
+
+  Widget _pill(String k, String v) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .14), borderRadius: BorderRadius.circular(12)),
+        child: Column(children: [
+          Text(k,
+              style: TextStyle(
+                  fontFamily: 'Figtree',
+                  fontSize: 10.5,
+                  letterSpacing: 1,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white.withValues(alpha: .7))),
+          const SizedBox(height: 2),
+          Text(v,
+              style: const TextStyle(
+                  fontFamily: 'InterTight', fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white)),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = done >= 3;
+    final pills = <Widget>[
+      _pill(l('GÜNEŞ', 'SUN'), sun ?? ''),
+      if (moon != null) _pill(l('AY', 'MOON'), moon!),
+      if (asc != null) _pill(l('YÜKSELEN', 'RISING'), asc!),
+    ];
+    return Scaffold(
+      backgroundColor: C.page,
+      body: PaperBackground(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: kSide + 8),
+            child: Column(children: [
+              const Spacer(flex: 2),
+              SizedBox(
+                width: 210,
+                height: 210,
+                child: Stack(alignment: Alignment.center, children: [
+                  RotationTransition(
+                    turns: spin,
+                    child: CustomPaint(size: const Size.square(210), painter: _RingPainter(C.accent, C.line)),
+                  ),
+                  AnimatedScale(
+                    scale: ready ? 1.08 : 1,
+                    duration: const Duration(milliseconds: 500),
+                    curve: Curves.easeOutBack,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: Image.asset('assets/brand/logo.png', width: 92, height: 92),
+                    ),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 34),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: Text(
+                  ready
+                      ? (widget.name.isEmpty ? l('Haritan hazır', 'Your chart is ready') : l('Hazır, ${widget.name}', 'Ready, ${widget.name}'))
+                      : l('Haritan hazırlanıyor', 'Preparing your chart'),
+                  key: ValueKey(ready),
+                  textAlign: TextAlign.center,
+                  style: T.display.copyWith(fontSize: 26),
+                ),
+              ),
+              const SizedBox(height: 24),
+              AnimatedCrossFade(
+                duration: const Duration(milliseconds: 400),
+                crossFadeState: ready ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+                firstChild: Column(children: [
+                  _step(0, l('Gezegen konumları hesaplanıyor', 'Calculating planet positions')),
+                  _step(1, widget.timeKnown
+                      ? l('Yükselen ve evler bulunuyor', 'Finding your Rising and houses')
+                      : l('Ay’ın konumu kontrol ediliyor', 'Checking the Moon’s position')),
+                  _step(2, l('Günün gökyüzü hazırlanıyor', 'Preparing today’s sky')),
+                ]),
+                secondChild: Column(children: [
+                  Pearl(
+                    pal: Pal.purple,
+                    radius: 22,
+                    padding: const EdgeInsets.all(16),
+                    child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: pills),
+                  ),
+                  if (!widget.timeKnown) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                        l('Doğum saatini bilmediğin için Yükselen burcunu göstermiyoruz. Saatini öğrenirsen Profil’den ekleyebilirsin.',
+                            'We don’t show your Rising sign because your birth time is unknown. You can add it in Profile later.'),
+                        textAlign: TextAlign.center,
+                        style: T.body.copyWith(fontSize: 12.5, height: 1.4)),
+                  ],
+                ]),
+              ),
+              const Spacer(flex: 3),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  final Color accent, line;
+  _RingPainter(this.accent, this.line);
+  static const _glyphs = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width / 2 - 2;
+    canvas.drawCircle(c, r, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..color = line);
+    canvas.drawCircle(c, r - 34, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = line);
+    canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2, math.pi * .5, false, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..color = accent);
+    for (var i = 0; i < 12; i++) {
+      final a = i * math.pi / 6;
+      final tick1 = c + Offset(math.cos(a), math.sin(a)) * (r - 34);
+      final tick2 = c + Offset(math.cos(a), math.sin(a)) * r;
+      canvas.drawLine(tick1, tick2, Paint()
+        ..strokeWidth = 1
+        ..color = line);
+      final g = a + math.pi / 12;
+      final tp = TextPainter(
+        text: TextSpan(text: '${_glyphs[i]}︎', style: TextStyle(fontSize: 15, color: accent.withValues(alpha: .85))),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, c + Offset(math.cos(g), math.sin(g)) * (r - 17) - Offset(tp.width / 2, tp.height / 2));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingPainter o) => o.accent != accent || o.line != line;
 }
