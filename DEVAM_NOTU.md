@@ -349,3 +349,5 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
   diğer olasılıklar ve "Bu aralıktan saat seç" adımı Premium olsun (Premium değilse o kısım kilitli kart + Premium sayfası).
   Yapılırken: Premium sayfasına madde geri eklenmeli, ASC abonelik açıklaması güncellenmeli, `rectify_screen_test`
   Premium/değil iki durumu da test etmeli. 10 Aralık build'i ücretsiz haliyle çıkıyor.
+- 1.2.0 onaylandı, Ready for Distribution; abonelikler (aylık/yıllık) yayında. Mağazaya yayılması birkaç saat sürdü (önce 1.1 indi).
+  Sıradaki: canlıda gerçek satın alma/geri yükleme kontrolü, sonra 1.3 (ödüllü reklam), Android/Play Store.
