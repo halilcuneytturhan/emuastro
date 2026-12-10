@@ -343,3 +343,9 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
 - **Build durumu:** 10 Aralık işleri (onboarding, saat bilinmiyor, saat bulucu) yalnız kodda; App Store'a yeni build
   gerekiyor. 1.2.0 hâlâ incelemede → onaylanırsa sürümü 1.2.1 yap (onaylı sürüm numarası tekrar gönderilemez),
   reddedilirse 1.2.0 ile yeni build gönder. Önce `docs/cihaz_testi_1.2.0+6.md` listesi gerçek cihazda geçilmeli.
+
+## Sıradaki sürüm için karar (10 Aralık)
+- **Saat bulucu ara çözüm (1.2.1 ya da sonrası):** sorular + en olası Yükselen herkese açık kalsın; saat aralığı,
+  diğer olasılıklar ve "Bu aralıktan saat seç" adımı Premium olsun (Premium değilse o kısım kilitli kart + Premium sayfası).
+  Yapılırken: Premium sayfasına madde geri eklenmeli, ASC abonelik açıklaması güncellenmeli, `rectify_screen_test`
+  Premium/değil iki durumu da test etmeli. 10 Aralık build'i ücretsiz haliyle çıkıyor.
