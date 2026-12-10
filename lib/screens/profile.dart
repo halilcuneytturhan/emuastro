@@ -77,49 +77,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ])),
           const SizedBox(height: 22),
-          _p(GestureDetector(
+          _p(Pressable(
             onTap: () => app.premium
                 ? Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => const DetailScreen()))
                 : openPremium(context),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 97),
-              child: Pearl(
-                pal: Pal.purpleBand,
-                radius: 22,
-                sheenAt: const Alignment(.6, -.6),
-                sheenSize: .55,
-                shadowAlpha: .5,
-                shadowBlur: 18,
-                child: Row(children: [
-                  const SizedBox(width: 22),
-                  const Sprite('star', size: 33, cells: 20),
-                  const SizedBox(width: 18),
-                  Expanded(
-                    child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(kPaidFeatures ? (app.premium ? l('PREMIUM AKTİF', 'PREMIUM ACTIVE') : 'EMUASTRO PREMIUM') : tr('KİŞİSEL RAPOR'), style: T.bandKicker),
-                          const SizedBox(height: 4),
-                          Text(kPaidFeatures ? (app.premium ? l('Tüm raporun açık', 'Your full report is open') : tr('Haritanın tamamını aç')) : tr('Haritanın tam raporu'),
-                              style: T.monoCard.copyWith(fontSize: 15.2)),
-                          const SizedBox(height: 3),
-                          Text(
-                              kPaidFeatures
-                                  ? (app.premium ? l('Raporunu oku · günde 10 soru,\nilişki raporları açık', 'Read your report · 10 questions a day,\nrelationship reports unlocked') : tr('Tüm rapor bölümleri, günde 10 soru,\nilişki raporları'))
-                                  : tr('15 bölümde mizacın, aşk ve\nkariyer kodların'),
-                              style: TextStyle(
-                                  fontFamily: 'Figtree',
-                                  fontSize: 10.4,
-                                  height: 1.2,
-                                  color: Color(0xE6FFFFFF))),
-                        ]),
-                  ),
-                  const _ArrowCircle(),
-                  const SizedBox(width: 18),
-                ]),
-              ),
+            child: Pearl(
+              pal: Pal.purpleBand,
+              radius: 24,
+              sheenAt: const Alignment(.6, -.6),
+              sheenSize: .55,
+              shadowAlpha: .5,
+              shadowBlur: 18,
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+              child: _premiumCard(),
             ),
           )),
           const SizedBox(height: 44),
@@ -411,6 +382,87 @@ Future<void> editProfile(BuildContext context) async {
 
 String _fmt(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
+
+/// Profil'in üstündeki Premium kartı. Premium değilse içinde gerçek bir
+/// düğme vardır ki satın alma sayfasını açtığı anlaşılsın.
+Widget _premiumCard() {
+  const white = Colors.white;
+  final dim = Colors.white.withValues(alpha: .82);
+  Widget chip(IconData ic, String t) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .14), borderRadius: BorderRadius.circular(20)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(ic, size: 13, color: white),
+          const SizedBox(width: 5),
+          Text(t, style: const TextStyle(fontFamily: 'Figtree', fontSize: 11.5, fontWeight: FontWeight.w700, color: white)),
+        ]),
+      );
+  final kicker = Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    decoration: BoxDecoration(
+        color: const Color(0xFFE2C27F), borderRadius: BorderRadius.circular(8)),
+    child: Text(
+        kPaidFeatures ? (app.premium ? l('PREMIUM AKTİF', 'PREMIUM ACTIVE') : 'EMUASTRO PREMIUM') : tr('KİŞİSEL RAPOR'),
+        style: const TextStyle(
+            fontFamily: 'Figtree', fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w900, color: Color(0xFF3A2A12))),
+  );
+  if (!kPaidFeatures || app.premium) {
+    return Row(children: [
+      const Sprite('star', size: 34, cells: 20),
+      const SizedBox(width: 16),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          kicker,
+          const SizedBox(height: 8),
+          Text(kPaidFeatures ? l('Tüm raporun açık', 'Your full report is open') : tr('Haritanın tam raporu'),
+              style: const TextStyle(fontFamily: 'InterTight', fontSize: 18, fontWeight: FontWeight.w800, color: white)),
+          const SizedBox(height: 3),
+          Text(l('Raporunu oku ve tüm araçları kullan', 'Read your report and use every tool'),
+              style: TextStyle(fontFamily: 'Figtree', fontSize: 13, color: dim)),
+        ]),
+      ),
+      const _ArrowCircle(),
+    ]);
+  }
+  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          kicker,
+          const SizedBox(height: 10),
+          Text(tr('Haritanın tamamını aç'),
+              style: const TextStyle(
+                  fontFamily: 'InterTight', fontSize: 21, height: 1.15, fontWeight: FontWeight.w800, color: white)),
+          const SizedBox(height: 5),
+          Text(l('${app.totalSections - app.unlocked} rapor bölümü ve daha fazlası seni bekliyor',
+                  '${app.totalSections - app.unlocked} report sections and more are waiting'),
+              style: TextStyle(fontFamily: 'Figtree', fontSize: 13, height: 1.35, color: dim)),
+        ]),
+      ),
+      const SizedBox(width: 10),
+      const Sprite('star', size: 40, cells: 22),
+    ]),
+    const SizedBox(height: 12),
+    Wrap(spacing: 6, runSpacing: 6, children: [
+      chip(Icons.auto_stories_rounded, l('Tam rapor', 'Full report')),
+      chip(Icons.forum_rounded, l('Günde $kPremiumDailyQuestions soru', '$kPremiumDailyQuestions questions/day')),
+      chip(Icons.favorite_rounded, l('İlişki raporları', 'Relationships')),
+    ]),
+    const SizedBox(height: 14),
+    Container(
+      height: 46,
+      decoration: BoxDecoration(color: white, borderRadius: BorderRadius.circular(23)),
+      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Text(Store.ctaLabel(),
+            style: const TextStyle(
+                fontFamily: 'Figtree', fontSize: 14.5, fontWeight: FontWeight.w800, color: Color(0xFF4B2FA8))),
+        const SizedBox(width: 6),
+        const Icon(Icons.arrow_forward_rounded, size: 18, color: Color(0xFF4B2FA8)),
+      ]),
+    ),
+  ]);
+}
 
 class _ArrowCircle extends StatelessWidget {
   const _ArrowCircle();

@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../l10n.dart';
@@ -173,16 +175,12 @@ class _DetailScreenState extends State<DetailScreen> {
               for (var i = 0; i < reportSections.length; i++) ...[
                 Builder(builder: (context) {
                   final locked = i >= app.unlocked;
-                  final isOpen = open == i && !locked;
-                  final text = locked ? '' : reportText(app.chart, i);
+                  final isOpen = open == i;
+                  final text = reportText(app.chart, i);
                   return Pressable(
                     scale: .985,
                     onTap: () {
-                      if (locked) {
-                        openPremium(context);
-                      } else {
-                        setState(() => open = open == i ? -1 : i);
-                      }
+                      setState(() => open = open == i ? -1 : i);
                     },
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 220),
@@ -229,7 +227,7 @@ class _DetailScreenState extends State<DetailScreen> {
                                 const SizedBox(height: 2),
                                 Text(
                                     locked
-                                        ? l('Premium ile açılır', 'Unlocks with Premium')
+                                        ? l('Premium · önizlemek için dokun', 'Premium · tap to preview')
                                         : text,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -238,7 +236,7 @@ class _DetailScreenState extends State<DetailScreen> {
                             ]),
                           ),
                           const SizedBox(width: 8),
-                          if (locked)
+                          if (locked && !isOpen)
                             Icon(Icons.lock_outline_rounded, size: 18, color: C.greyLight)
                           else
                             AnimatedRotation(
@@ -251,7 +249,9 @@ class _DetailScreenState extends State<DetailScreen> {
                           duration: const Duration(milliseconds: 260),
                           curve: Curves.easeOutCubic,
                           alignment: Alignment.topCenter,
-                          child: isOpen
+                          child: isOpen && locked
+                              ? _lockedPreview(text)
+                              : isOpen
                               ? Padding(
                                   padding: const EdgeInsets.fromLTRB(2, 14, 2, 2),
                                   child: Text(text,
@@ -300,6 +300,42 @@ class _DetailScreenState extends State<DetailScreen> {
           ),
         ),
       ),
+    );
+  }
+  /// Kilitli bölüm önizlemesi: ilk cümle okunur, devamı bulanık, altında
+  /// Premium düğmesi. Bulanık kısım kısa tutulur; tamamı Premium'da.
+  Widget _lockedPreview(String text) {
+    final cut = RegExp(r'[.!?…](\s|$)').firstMatch(text);
+    final first = cut == null ? text : text.substring(0, cut.end).trim();
+    var rest = cut == null ? '' : text.substring(cut.end).trim();
+    if (rest.length > 220) rest = rest.substring(0, 220);
+    final style = T.body.copyWith(color: C.ink, fontSize: 14.2, height: 1.5);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 14, 2, 2),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(first, style: style),
+        if (rest.isNotEmpty)
+          ExcludeSemantics(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 4.5, sigmaY: 4.5),
+              child: Text(rest, maxLines: 3, overflow: TextOverflow.clip, style: style),
+            ),
+          ),
+        const SizedBox(height: 12),
+        Pressable(
+          onTap: () => openPremium(context),
+          child: Container(
+            height: 44,
+            decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(22)),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(Icons.lock_open_rounded, size: 17, color: Colors.white),
+              const SizedBox(width: 8),
+              Text(l('Tamamını oku', 'Read it all'),
+                  style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 14, color: Colors.white)),
+            ]),
+          ),
+        ),
+      ]),
     );
   }
 }

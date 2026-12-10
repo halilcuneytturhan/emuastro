@@ -28,6 +28,21 @@ class _ChatScreenState extends State<ChatScreen> {
   ];
 
   String? _pending;
+  // Hak bitince sorulan ama cevaplanamayan soru; Premium alınırsa yeniden sorulur.
+  String? _blocked;
+
+  int get _left => (app.questionLimit - app.questionsToday).clamp(0, app.questionLimit);
+
+  /// Hak bittiyse ve Premium satılıyorsa sohbetin içinde gösterilen kart.
+  bool get _showUpsell => kPaidFeatures && !app.premium && (_blocked != null || _left == 0);
+
+  Future<void> _upgrade() async {
+    await openPremium(context);
+    if (!mounted || !app.premium) return;
+    final q = _blocked;
+    setState(() => _blocked = null);
+    if (q != null) _send(q);
+  }
   // Ekranda yalnız bu oturumun soruları görünür; öncekiler "Önceki sorular"da.
   late int _start = app.chat.length;
   List<ChatMsg> get _now => app.chat.length >= _start ? app.chat.sublist(_start) : app.chat;
@@ -130,11 +145,11 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!mounted) return;
     setState(() => _pending = null);
     if (err != null) {
-      showInfo(context, tr('Soru hakkın doldu'), err);
-      if (!app.premium) {
-        Future.delayed(const Duration(milliseconds: 400), () {
-          if (mounted) openPremium(context);
-        });
+      if (kPaidFeatures && !app.premium) {
+        setState(() => _blocked = q.trim());
+        _scrollEnd();
+      } else {
+        showInfo(context, tr('Soru hakkın doldu'), err);
       }
       return;
     }
@@ -222,6 +237,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 _bubble(context, true, _pending!),
                 _bubble(context, false, tr('Yıldızlara bakıyorum…'), italic: true),
               ],
+              if (_blocked != null && _pending == null) _bubble(context, true, _blocked!),
+              if (_showUpsell && _pending == null) _upsell(),
               if (_now.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
@@ -272,6 +289,50 @@ class _ChatScreenState extends State<ChatScreen> {
       ]),
     );
   }
+
+  Widget _upsell() => Container(
+        margin: const EdgeInsets.only(top: 4, bottom: 10),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: C.panel,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: C.accent.withValues(alpha: .55), width: 1.2),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Sprite('star', size: 22, cells: 16),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                  _blocked != null
+                      ? l('Sorun yarım kalmasın', 'Don’t leave your question hanging')
+                      : l('Bugünkü soruların bitti', 'You’ve used today’s questions'),
+                  style: T.heading.copyWith(fontSize: 15.5)),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          Text(
+              l('Bugünkü $kFreeDailyQuestions sorunu kullandın. Premium ile günde $kPremiumDailyQuestions soru sorabilir, raporunun tamamını açabilirsin.',
+                  'You’ve used your $kFreeDailyQuestions questions for today. With Premium you get $kPremiumDailyQuestions questions a day and your full report.'),
+              style: T.body.copyWith(fontSize: 13, height: 1.4)),
+          const SizedBox(height: 12),
+          Pressable(
+            onTap: _upgrade,
+            child: Container(
+              height: 46,
+              decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(23)),
+              alignment: Alignment.center,
+              child: Text(Store.ctaLabel(),
+                  style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 14.5, color: Colors.white)),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Center(
+            child: Text(l('Yarın $kFreeDailyQuestions ücretsiz hakkın yenilenir.', 'Your $kFreeDailyQuestions free questions renew tomorrow.'),
+                style: T.body.copyWith(fontSize: 11.5, color: C.grey)),
+          ),
+        ]),
+      );
 
   Widget _bubble(BuildContext context, bool me, String text, {bool italic = false}) =>
               Align(

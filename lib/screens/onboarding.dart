@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../astro/interpret.dart' show BirthData, Chart, signs;
+import '../astro/interpret.dart' show BirthData, Chart, signs, reportSections;
 
 import '../widgets/pickers.dart';
 
@@ -15,6 +15,7 @@ import '../widgets/common.dart';
 import '../widgets/surface.dart';
 import 'friends.dart' show fmtDate;
 import 'legal.dart';
+import 'premium.dart';
 import '../widgets/place_picker.dart';
 
 /// İlk açılış: isim, doğum tarihi, saat, yer ve gizlilik onayı.
@@ -496,6 +497,23 @@ class _PrepareScreenState extends State<_PrepareScreen> with SingleTickerProvide
       AnimationController(vsync: this, duration: const Duration(seconds: 14))..repeat();
   int done = 0; // tamamlanan adım sayısı (0-3)
   String? sun, moon, asc;
+  bool offer = false; // harita hazır olunca Premium denemesi önerilir
+  bool _left = false;
+
+  /// Premium satılıyorsa ve kullanıcı henüz Premium değilse, harita hazır
+  /// olunca ana sayfaya geçmeden önce deneme teklifi gösterilir.
+  bool get _wantsOffer => kPaidFeatures && !app.premium;
+
+  Future<void> _leave() async {
+    if (_left) return;
+    _left = true;
+    await widget.onDone();
+  }
+
+  Future<void> _try() async {
+    await openPremium(context);
+    if (mounted) await _leave();
+  }
 
   @override
   void initState() {
@@ -531,9 +549,18 @@ class _PrepareScreenState extends State<_PrepareScreen> with SingleTickerProvide
     await until(1900);
     if (!mounted) return;
     setState(() => done = 3);
+    if (_wantsOffer) {
+      Store.loadOfferings().then((_) {
+        if (mounted) setState(() {});
+      });
+      await until(2700);
+      if (!mounted) return;
+      setState(() => offer = true);
+      return;
+    }
     await until(3600);
     if (!mounted) return;
-    await widget.onDone();
+    await _leave();
   }
 
   @override
@@ -609,8 +636,14 @@ class _PrepareScreenState extends State<_PrepareScreen> with SingleTickerProvide
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: kSide + 8),
             child: Column(children: [
-              const Spacer(flex: 2),
-              SizedBox(
+              Spacer(flex: offer ? 1 : 2),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 500),
+                curve: Curves.easeOutCubic,
+                width: offer ? 130 : 210,
+                height: offer ? 130 : 210,
+                child: FittedBox(
+                  child: SizedBox(
                 width: 210,
                 height: 210,
                 child: Stack(alignment: Alignment.center, children: [
@@ -629,7 +662,9 @@ class _PrepareScreenState extends State<_PrepareScreen> with SingleTickerProvide
                   ),
                 ]),
               ),
-              const SizedBox(height: 34),
+                ),
+              ),
+              SizedBox(height: offer ? 20 : 34),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
                 child: Text(
@@ -669,11 +704,83 @@ class _PrepareScreenState extends State<_PrepareScreen> with SingleTickerProvide
                   ],
                 ]),
               ),
-              const Spacer(flex: 3),
+              if (offer)
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 450),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, t, child) => Opacity(
+                    opacity: t,
+                    child: Transform.translate(offset: Offset(0, 24 * (1 - t)), child: child),
+                  ),
+                  child: _offer(),
+                ),
+              Spacer(flex: offer ? 1 : 3),
             ]),
           ),
         ),
       ),
+    );
+  }
+}
+
+extension on _PrepareScreenState {
+  /// Harita hazır olunca: raporun kaç bölümü kilitli, birkaçının adı ve
+  /// deneme düğmesi. "Şimdilik geç" her zaman görünür.
+  Widget _offer() {
+    final total = reportSections.length;
+    final locked = [for (final i in [3, 4, 2]) if (i < total) reportSections[i]];
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Column(children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: C.panel, borderRadius: BorderRadius.circular(20)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(l('$total bölümlük raporun hazır', 'Your $total-section report is ready'),
+                style: T.heading.copyWith(fontSize: 15.5)),
+            const SizedBox(height: 4),
+            Text(l('1 bölüm açık. Diğerleri Premium’da seni bekliyor.', '1 section is open. The rest are waiting in Premium.'),
+                style: T.body.copyWith(fontSize: 12.8)),
+            const SizedBox(height: 10),
+            for (final t in locked)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(children: [
+                  Icon(Icons.lock_outline_rounded, size: 16, color: C.accent),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(t, style: T.body.copyWith(color: C.ink, fontSize: 13.2, fontWeight: FontWeight.w600))),
+                ]),
+              ),
+            Text(l('Günde $kPremiumDailyQuestions soru, saat saat gün planı ve daha fazlası', '$kPremiumDailyQuestions questions a day, hourly plan and more'),
+                style: T.body.copyWith(fontSize: 12.2)),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        Pressable(
+          onTap: _try,
+          child: Container(
+            height: 52,
+            decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(26)),
+            alignment: Alignment.center,
+            child: Text(Store.ctaLabel(),
+                style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 15, color: Colors.white)),
+          ),
+        ),
+        const SizedBox(height: 4),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _leave,
+          child: SizedBox(
+            height: 46,
+            width: double.infinity,
+            child: Center(
+              child: Text(l('Şimdilik geç', 'Not now'),
+                  style: T.body.copyWith(color: C.grey, fontWeight: FontWeight.w700, fontSize: 14)),
+            ),
+          ),
+        ),
+      ]),
     );
   }
 }

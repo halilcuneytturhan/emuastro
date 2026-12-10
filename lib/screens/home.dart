@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'dart:ui' show ImageFilter;
+
+import '../astro/interpret.dart' show daily, scoreCats;
 import '../l10n.dart';
 
 import '../data/sample.dart';
@@ -16,7 +19,7 @@ import 'sky_tools.dart';
 import 'star_map.dart';
 import 'daily_cards.dart';
 import 'premium.dart';
-import 'tools.dart' show QuickMatch, YearSummary;
+import 'tools.dart' show QuickMatch, YearSummary, GoodDayFinder;
 import '../widgets/share_card.dart';
 import '../widgets/extras.dart';
 import '../services/pdf_export.dart';
@@ -107,6 +110,8 @@ class HomeScreen extends StatelessWidget {
         _pad(const _ChartFolders()),
         const SizedBox(height: 23),
         _pad(const _NeverCard()),
+        const SizedBox(height: 24),
+        _pad(const _TomorrowCard()),
         const SizedBox(height: 24),
         if (!app.boxOpenedToday)
           _pad(Padding(
@@ -1173,3 +1178,71 @@ class _DarkButton extends StatelessWidget {
 }
 
 double clamp01(double v) => math.max(0, math.min(1, v));
+
+
+/// Ana sayfada her gün değişen "Yarın için" kartı: yarının en güçlü alanı
+/// herkese görünür; öneri cümlesi ve "en şanslı günler" Premium'da.
+class _TomorrowCard extends StatelessWidget {
+  const _TomorrowCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final d = daily(app.chart, DateTime(now.year, now.month, now.day + 1));
+    final cats = scoreCats;
+    var best = 0;
+    for (var i = 1; i < d.scores.length && i < cats.length; i++) {
+      if (d.scores[i] > d.scores[best]) best = i;
+    }
+    final open = app.premium;
+    const gold = Color(0xFFE2C27F);
+    final tip = Text(d.todo,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontFamily: 'Figtree', fontSize: 13, height: 1.4, color: Colors.white.withValues(alpha: .88)));
+    return Pressable(
+      onTap: () => open
+          ? Navigator.of(context).push(MaterialPageRoute(builder: (_) => const GoodDayFinder()))
+          : openPremium(context),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: const LinearGradient(colors: [Color(0xFF2E2358), Color(0xFF1A1438)]),
+          border: Border.all(color: gold.withValues(alpha: .6)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Text(l('YARIN İÇİN', 'FOR TOMORROW'),
+                style: const TextStyle(
+                    fontFamily: 'Figtree', fontSize: 10.5, letterSpacing: 1.2, fontWeight: FontWeight.w800, color: gold)),
+            const Spacer(),
+            if (!open) const Icon(Icons.lock_outline_rounded, size: 15, color: gold),
+          ]),
+          const SizedBox(height: 6),
+          Text(l('${cats[best].$1} öne çıkıyor · %${d.scores[best]}', '${cats[best].$1} stands out · ${d.scores[best]}%'),
+              style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 15, color: Colors.white)),
+          const SizedBox(height: 6),
+          if (open)
+            tip
+          else
+            ExcludeSemantics(child: ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 2.6, sigmaY: 2.6), child: tip)),
+          const SizedBox(height: 10),
+          Container(height: 1, color: Colors.white.withValues(alpha: .1)),
+          const SizedBox(height: 10),
+          Row(children: [
+            const Text('✦', style: TextStyle(fontSize: 15, color: gold)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(l('Bu ayın en uygun günlerini bul', 'Find this month’s best days'),
+                  style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w700, fontSize: 13, color: Colors.white)),
+            ),
+            Text(open ? '' : l('Premium', 'Premium'),
+                style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 12, color: gold)),
+            const Icon(Icons.chevron_right_rounded, color: gold),
+          ]),
+        ]),
+      ),
+    );
+  }
+}

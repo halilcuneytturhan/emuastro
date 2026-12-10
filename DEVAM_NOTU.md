@@ -351,3 +351,19 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
   Premium/değil iki durumu da test etmeli. 10 Aralık build'i ücretsiz haliyle çıkıyor.
 - 1.2.0 onaylandı, Ready for Distribution; abonelikler (aylık/yıllık) yayında. Mağazaya yayılması birkaç saat sürdü (önce 1.1 indi).
   Sıradaki: canlıda gerçek satın alma/geri yükleme kontrolü, sonra 1.3 (ödüllü reklam), Android/Play Store.
+
+## 10 Aralık 2026 — Premium öne çıkarıldı (COMMIT EDİLMEDİ, 1.2.1'e girecek)
+- Tanıtım sonu (onboarding.dart `_PrepareScreen`): harita hazır olunca Premium değilse teklif kartı (15 bölüm, kilitli
+  Aşk dili/Kariyer kodu/Gölge yönler, günde 10 soru) + `Store.ctaLabel()` ("3 gün ücretsiz dene"; deneme yoksa "Premium'u gör")
+  + her zaman görünen "Şimdilik geç".
+- Sor (chat.dart): hak bitince popup yerine sohbet içinde kart ("Sorun yarım kalmasın"); soru balonu kalır, Premium alınırsa
+  soru kendiliğinden yeniden sorulur. Hak 0 iken Sor açılınca da kart görünür.
+- Rapor (detail.dart): kilitli bölüme dokununca ilk cümle okunur, devamı bulanık + "Tamamını oku".
+- Ana sayfa (home.dart `_TomorrowCard`, Bugün uzak dur'un altında): "Yarın için" yarının en güçlü skoru açık, öneri bulanık;
+  alt satır "Bu ayın en uygun günlerini bul" → Premium (Premium'da Uygun gün bulucu açılır).
+- `Store.trialText/ctaLabel` (premium.dart), `openPremium` artık Future döner.
+- Premium sayfası (premium.dart) yeniden tasarlandı: ortalı başlık + alt cümle, 6 özellik ikonlu satır (başlık + açıklama, açık
+  panel üzerinde okunaklı), yıllık planda "%X TASARRUF" (aylığa göre; hesaplanamazsa "EN AVANTAJLI") rozeti, seçili plan
+  vurgusu, gölgeli mor buton, "Apple ile güvenli · İstediğin an iptal". Plan kartları web'de görünmez → TestFlight'ta bak.
+- Profil üstündeki Premium kartı (profile.dart `_premiumCard`): altın "EMUASTRO PREMIUM" etiketi, büyük başlık, "14 rapor bölümü
+  … seni bekliyor", 3 özellik çipi, beyaz düğme (`Store.ctaLabel()`, iPhone'da "3 gün ücretsiz dene"). Premium'da sade "Tüm raporun açık".

@@ -81,6 +81,25 @@ class Store {
     }
   }
 
+  /// "3 gün ücretsiz" gibi deneme metni; deneme yoksa null.
+  static String? trialText(Package? p) {
+    final i = p?.storeProduct.introductoryPrice;
+    if (i == null || i.price != 0) return null;
+    final n = i.periodNumberOfUnits * i.cycles;
+    return switch (i.periodUnit) {
+      PeriodUnit.day => l('$n gün ücretsiz', '$n-day free trial'),
+      PeriodUnit.week => l('${n * 7} gün ücretsiz', '${n * 7}-day free trial'),
+      PeriodUnit.month => l('$n ay ücretsiz', '$n-month free trial'),
+      _ => l('Ücretsiz deneme', 'Free trial'),
+    };
+  }
+
+  /// Satış düğmelerinde kullanılan kısa çağrı: deneme varsa "3 gün ücretsiz dene".
+  static String ctaLabel() {
+    final t = trialText(annual) ?? trialText(monthly);
+    return t == null ? l('Premium’u gör', 'See Premium') : l('$t dene', 'Start $t');
+  }
+
   /// null: başarılı ya da kullanıcı vazgeçti; metin: gösterilecek hata.
   static Future<String?> buy(Package p) async {
     if (!_ready) return tr('Satın alma şu an kullanılamıyor.');
@@ -124,9 +143,9 @@ class Store {
   }
 }
 
-void openPremium(BuildContext context) {
+Future<void> openPremium(BuildContext context) async {
   if (!kPaidFeatures) return;
-  Navigator.of(context)
+  await Navigator.of(context)
       .push(MaterialPageRoute(builder: (_) => const PremiumScreen()));
 }
 
@@ -153,17 +172,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
       yearly ? (Store.annual ?? Store.monthly) : (Store.monthly ?? Store.annual);
 
   /// "3 gün ücretsiz" gibi deneme metni; deneme yoksa null.
-  String? _trial(Package? p) {
-    final i = p?.storeProduct.introductoryPrice;
-    if (i == null || i.price != 0) return null;
-    final n = i.periodNumberOfUnits * i.cycles;
-    return switch (i.periodUnit) {
-      PeriodUnit.day => l('$n gün ücretsiz', '$n-day free trial'),
-      PeriodUnit.week => l('${n * 7} gün ücretsiz', '${n * 7}-day free trial'),
-      PeriodUnit.month => l('$n ay ücretsiz', '$n-month free trial'),
-      _ => l('Ücretsiz deneme', 'Free trial'),
-    };
-  }
+  String? _trial(Package? p) => Store.trialText(p);
 
   Future<void> _buy() async {
     final p = _selected;
@@ -201,40 +210,75 @@ class _PremiumScreenState extends State<PremiumScreen> {
                   child: Icon(Icons.close_rounded, size: 28, color: C.ink),
                 ),
               ),
-              const SizedBox(height: 18),
-              Pearl(
-                pal: Pal.purpleBand,
-                radius: 26,
-                padding: const EdgeInsets.all(24),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Sprite('star', size: 44, cells: 24),
-                  const SizedBox(height: 14),
-                  Text('EMUASTRO PREMIUM', style: T.bandKicker),
-                  const SizedBox(height: 6),
-                  Text(tr('Haritanın tamamını aç'),
-                      style: T.monoCard.copyWith(fontSize: 19)),
-                  const SizedBox(height: 16),
-                  for (final f in [
-                    tr('15 bölümlük kişisel harita raporu ve PDF'),
-                    l('Günde $kPremiumDailyQuestions soru', '$kPremiumDailyQuestions questions a day'),
-                    tr('Saat saat gün planı ve haftalık bülten'),
-                    l('Ay ritüelleri ve retro rehberi', 'Moon rituals and retrograde guide'),
-                    tr('Derin ilişki raporları ve partnerle günlük uyum'),
-                    tr('Uygun gün bulucu, 12 ay öngörü, kart temaları'),
-                  ])
+              const SizedBox(height: 4),
+              Center(
+                child: Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    color: C.accent.withValues(alpha: .14),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: C.accent.withValues(alpha: .35)),
+                  ),
+                  child: const Center(child: Sprite('star', size: 40, cells: 22)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  decoration: BoxDecoration(
+                      color: C.accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(20)),
+                  child: Text('EMUASTRO PREMIUM',
+                      style: TextStyle(
+                          fontFamily: 'Figtree',
+                          fontSize: 11,
+                          letterSpacing: 1.4,
+                          fontWeight: FontWeight.w800,
+                          color: C.accent)),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(tr('Haritanın tamamını aç'),
+                  textAlign: TextAlign.center, style: T.display.copyWith(fontSize: 28, height: 1.15)),
+              const SizedBox(height: 8),
+              Text(
+                  l('Doğum haritanın tüm katmanları, her gün sana özel rehberlik.',
+                      'Every layer of your birth chart, with daily guidance made for you.'),
+                  textAlign: TextAlign.center,
+                  style: T.body.copyWith(fontSize: 14.5, height: 1.45)),
+              const SizedBox(height: 22),
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                decoration: BoxDecoration(
+                  color: C.panel,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: C.line),
+                ),
+                child: Column(children: [
+                  for (final (i, f) in _features.indexed) ...[
+                    if (i > 0) Divider(height: 1, color: C.line),
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
                       child: Row(children: [
-                        const Icon(Icons.check_rounded, color: Colors.white, size: 18),
-                        const SizedBox(width: 10),
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                              color: C.accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(12)),
+                          child: Icon(f.$1, size: 20, color: C.accent),
+                        ),
+                        const SizedBox(width: 14),
                         Expanded(
-                            child: Text(f,
-                                style: const TextStyle(
-                                    fontFamily: 'Figtree',
-                                    color: Colors.white,
-                                    fontSize: 14))),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(f.$2, style: T.heading.copyWith(fontSize: 15, height: 1.25)),
+                            const SizedBox(height: 2),
+                            Text(f.$3, style: T.body.copyWith(fontSize: 12.8, height: 1.35)),
+                          ]),
+                        ),
                       ]),
                     ),
+                  ],
                 ]),
               ),
               const SizedBox(height: 22),
@@ -260,8 +304,11 @@ class _PremiumScreenState extends State<PremiumScreen> {
                         if (_trial(a) != null) _trial(a)!,
                         l('aylık ~${_perMonth(a)}', '~${_perMonth(a)}/month'),
                       ].join(' · '),
+                      badge: _saving(a, m) != null
+                          ? l('%${_saving(a, m)} TASARRUF', 'SAVE ${_saving(a, m)}%')
+                          : l('EN AVANTAJLI', 'BEST VALUE'),
                       onTap: () => setState(() => yearly = true)),
-                if (a != null && m != null) const SizedBox(height: 10),
+                if (a != null && m != null) const SizedBox(height: 12),
                 if (m != null)
                   _plan(
                       selected: !yearly || a == null,
@@ -269,14 +316,14 @@ class _PremiumScreenState extends State<PremiumScreen> {
                       price: l('${m.storeProduct.priceString}/ay', '${m.storeProduct.priceString}/month'),
                       note: _trial(m) ?? tr('İstediğin zaman iptal et'),
                       onTap: () => setState(() => yearly = false)),
-                const SizedBox(height: 18),
+                const SizedBox(height: 20),
                 _btn(
                     busy
                         ? tr('Bekleniyor…')
                         : trial != null
                             ? l('$trial başla', 'Start $trial')
                             : tr('Abone ol'),
-                    C.button,
+                    C.accent,
                     _buy),
                 const SizedBox(height: 10),
                 Text(
@@ -286,7 +333,19 @@ class _PremiumScreenState extends State<PremiumScreen> {
                         : l('${_selected!.storeProduct.priceString} ${yearly ? 'yıllık' : 'aylık'} ücretlendirilir.',
                             '${_selected!.storeProduct.priceString} is charged ${yearly ? 'yearly' : 'monthly'}.'),
                     textAlign: TextAlign.center,
-                    style: T.body.copyWith(fontSize: 11.5, color: C.ink)),
+                    style: T.body.copyWith(fontSize: 12, color: C.ink, height: 1.4)),
+                const SizedBox(height: 14),
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  for (final (ic, t) in [
+                    (Icons.lock_outline_rounded, l('Apple ile güvenli', 'Secure with Apple')),
+                    (Icons.event_busy_rounded, l('İstediğin an iptal', 'Cancel anytime')),
+                  ]) ...[
+                    Icon(ic, size: 15, color: C.grey),
+                    const SizedBox(width: 5),
+                    Text(t, style: T.body.copyWith(fontSize: 12, fontWeight: FontWeight.w600)),
+                    const SizedBox(width: 14),
+                  ],
+                ]),
               ],
               const SizedBox(height: 10),
               Center(
@@ -324,6 +383,28 @@ class _PremiumScreenState extends State<PremiumScreen> {
     );
   }
 
+  List<(IconData, String, String)> get _features => [
+        (Icons.auto_stories_rounded, l('15 bölümlük tam rapor', 'Full 15-section report'),
+            l('Aşk, kariyer, para, gölge yönler… PDF olarak da indir.', 'Love, career, money, shadow side… also as a PDF.')),
+        (Icons.forum_rounded, l('Günde $kPremiumDailyQuestions soru', '$kPremiumDailyQuestions questions a day'),
+            l('Astroloğuna her gün daha fazlasını sor.', 'Ask your astrologer more every day.')),
+        (Icons.schedule_rounded, l('Saat saat gün planı', 'Hour-by-hour plan'),
+            l('Hangi saat ne için güçlü, haftalık bültenle birlikte.', 'Which hour is strong for what, plus a weekly bulletin.')),
+        (Icons.nightlight_round, l('Ay ritüelleri ve retro rehberi', 'Moon rituals and retrograde guide'),
+            l('Dolunay, yeniay ve retrolar sana özel.', 'Full Moons, New Moons and retrogrades, personalised.')),
+        (Icons.favorite_rounded, l('Derin ilişki raporları', 'Deep relationship reports'),
+            l('Partnerinle her gün güncellenen uyum.', 'Daily compatibility with your partner.')),
+        (Icons.event_available_rounded, l('Uygun gün bulucu ve 12 ay', 'Best-day finder and 12 months'),
+            l('İş, buluşma, taşınma için en iyi günler; kart temaları.', 'Best days for work, dates and moves; card themes.')),
+      ];
+
+  /// Yıllık plan aylığa göre yüzde kaç ucuz; hesaplanamazsa null.
+  int? _saving(Package a, Package? m) {
+    if (m == null || m.storeProduct.price <= 0) return null;
+    final v = (1 - a.storeProduct.price / (m.storeProduct.price * 12)) * 100;
+    return v >= 5 ? v.round() : null;
+  }
+
   String _perMonth(Package p) {
     final s = p.storeProduct;
     final v = s.price / 12;
@@ -336,33 +417,61 @@ class _PremiumScreenState extends State<PremiumScreen> {
           required String title,
           required String price,
           required String note,
+          String? badge,
           required VoidCallback onTap}) =>
       GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          decoration: BoxDecoration(
-            color: C.panel,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-                color: selected ? C.accent : C.line, width: selected ? 2 : 1),
-          ),
-          child: Row(children: [
-            Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                color: selected ? C.accent : C.grey),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: T.heading.copyWith(fontSize: 15)),
-                const SizedBox(height: 2),
-                Text(note, style: T.body.copyWith(fontSize: 12)),
-              ]),
+        child: Stack(clipBehavior: Clip.none, children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.fromLTRB(16, 18, 18, 16),
+            decoration: BoxDecoration(
+              color: selected ? C.accent.withValues(alpha: .10) : C.panel,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: selected ? C.accent : C.line, width: selected ? 2 : 1),
             ),
-            Text(price, style: T.heading.copyWith(fontSize: 14)),
-          ]),
-        ),
+            child: Row(children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: selected ? C.accent : Colors.transparent,
+                  border: Border.all(color: selected ? C.accent : C.greyLight, width: 2),
+                ),
+                child: selected ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: T.heading.copyWith(fontSize: 16.5)),
+                  const SizedBox(height: 3),
+                  Text(note, style: T.body.copyWith(fontSize: 12.5)),
+                ]),
+              ),
+              const SizedBox(width: 8),
+              Text(price, style: T.heading.copyWith(fontSize: 15.5)),
+            ]),
+          ),
+          if (badge != null)
+            Positioned(
+              top: -10,
+              right: 16,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(10)),
+                child: Text(badge,
+                    style: const TextStyle(
+                        fontFamily: 'Figtree',
+                        fontSize: 10.5,
+                        letterSpacing: .8,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white)),
+              ),
+            ),
+        ]),
       );
 
   TextStyle get _link => TextStyle(
@@ -375,9 +484,12 @@ class _PremiumScreenState extends State<PremiumScreen> {
   Widget _btn(String t, Color c, VoidCallback onTap) => GestureDetector(
         onTap: onTap,
         child: Container(
-          height: 54,
-          decoration:
-              BoxDecoration(color: c, borderRadius: BorderRadius.circular(27)),
+          height: 56,
+          decoration: BoxDecoration(
+            color: c,
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: [BoxShadow(color: c.withValues(alpha: .35), blurRadius: 18, offset: const Offset(0, 8))],
+          ),
           child: Center(
               child: Text(t,
                   style: const TextStyle(
