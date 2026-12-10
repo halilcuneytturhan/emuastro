@@ -8,6 +8,7 @@ import '../widgets/common.dart';
 import '../widgets/sprites.dart';
 import '../widgets/surface.dart';
 import 'premium.dart';
+import 'sky_tools.dart' show openRectify;
 
 class _Back extends StatelessWidget {
   const _Back();
@@ -144,11 +145,26 @@ class _DetailScreenState extends State<DetailScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                          l('Doğum saatin olmadığı için bu rapor Yükselen ve ev bilgisi olmadan hazırlandı. Saatini Profil’den eklersen tam rapor açılır.',
-                              'Your birth time is missing, so this report is prepared without your Rising sign and houses. Add it in Profile to unlock the full report.'),
+                          l('Doğum saatin olmadığı için bu rapor Yükselen ve ev bilgisi olmadan hazırlandı. Saatini eklersen tam rapor açılır.',
+                              'Your birth time is missing, so this report is prepared without your Rising sign and houses. Add it to unlock the full report.'),
                           style: T.body.copyWith(fontSize: 13, color: C.ink, height: 1.4)),
                     ),
                   ]),
+                ),
+                const SizedBox(height: 8),
+                Pressable(
+                  onTap: () => openRectify(context),
+                  child: Container(
+                    height: 48,
+                    decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(24)),
+                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Text(l('Saatini birlikte bulalım', 'Let’s find your birth time'),
+                          style: const TextStyle(
+                              fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 14, color: Colors.white)),
+                      const SizedBox(width: 8),
+                      const Icon(Icons.arrow_forward_rounded, size: 18, color: Colors.white),
+                    ]),
+                  ),
                 ),
                 const SizedBox(height: 22),
               ],

@@ -11,6 +11,7 @@ import '../widgets/pickers.dart';
 import '../widgets/sprites.dart';
 import '../widgets/surface.dart';
 import 'friends.dart' show fmtDate;
+import 'premium.dart' show openPremium;
 
 Widget _page(BuildContext context, String kicker, String title, List<Widget> children,
     {String? sub}) {
@@ -393,6 +394,12 @@ class WeeklyScreen extends StatelessWidget {
 }
 
 // ---------------- DOĞUM SAATİ DÜZELTİCİ ----------------
+
+/// Saat bulucuyu açar; Premium değilse Profil'deki araçlarla aynı kuralla Premium sayfası.
+void openRectify(BuildContext context) => !app.can(PremiumFeature.rectify)
+    ? openPremium(context)
+    : Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RectifyScreen()));
+
 
 class RectifyScreen extends StatefulWidget {
   const RectifyScreen({super.key});

@@ -9,6 +9,7 @@ import '../widgets/sprites.dart';
 import '../widgets/surface.dart';
 import '../widgets/wheel.dart';
 import 'friends.dart' show fmtDate;
+import 'sky_tools.dart' show openRectify;
 
 /// Yıldız haritası: doğum anındaki gökyüzü. Çark, gezegenlerin burç/derece/ev
 /// tablosu, element dengesi ve gezegenler arası açılar.
@@ -158,9 +159,15 @@ class StarMapScreen extends StatelessWidget {
             if (!c.timeKnown) ...[
               const SizedBox(height: 10),
               Text(
-                  l('Doğum saatin bilinmediği için Yükselen ve evler hesaplanmadı. Saatini Profil’den ekleyebilirsin.',
-                      'Rising and houses are not calculated because your birth time is unknown. You can add it in Profile.'),
+                  l('Doğum saatin bilinmediği için Yükselen ve evler hesaplanmadı.',
+                      'Rising and houses are not calculated because your birth time is unknown.'),
                   style: T.body.copyWith(fontSize: 11.5)),
+              TextButton(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
+                onPressed: () => openRectify(context),
+                child: Text(l('Saatini birlikte bulalım →', 'Let’s find your birth time →'),
+                    style: TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 13, color: C.accent)),
+              ),
             ],
             const SizedBox(height: 24),
             label(l('Açılar', 'Aspects')),

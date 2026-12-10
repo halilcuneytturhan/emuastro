@@ -662,8 +662,8 @@ class _PrepareScreenState extends State<_PrepareScreen> with SingleTickerProvide
                   if (!widget.timeKnown) ...[
                     const SizedBox(height: 12),
                     Text(
-                        l('Doğum saatini bilmediğin için Yükselen burcunu göstermiyoruz. Saatini öğrenirsen Profil’den ekleyebilirsin.',
-                            'We don’t show your Rising sign because your birth time is unknown. You can add it in Profile later.'),
+                        l('Doğum saatini bilmediğin için Yükselen burcunu göstermiyoruz. Profil’deki “Doğum saatini bul” aracıyla birlikte tahmin edebiliriz.',
+                            'We don’t show your Rising sign because your birth time is unknown. The “Find your birth time” tool in Profile can help estimate it.'),
                         textAlign: TextAlign.center,
                         style: T.body.copyWith(fontSize: 12.5, height: 1.4)),
                   ],
