@@ -126,7 +126,6 @@ const _en = <String, String>{
   'Haritana bir soru sor…': 'Ask your chart a question…',
   '15 bölümlük kişisel harita raporu ve PDF': '15-section personal chart report and PDF',
   'Aboneliği yönet': 'Manage subscription',
-  'Ay ritüelleri, retro rehberi, doğum saati bulucu': 'Moon rituals, retrograde guide, birth time finder',
   'Aylık': 'Monthly',
   'Bekleniyor…': 'Please wait…',
   'Bu Apple hesabında etkin bir Premium aboneliği bulunamadı.': 'No active Premium subscription was found on this Apple account.',

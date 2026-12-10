@@ -218,7 +218,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
                     tr('15 bölümlük kişisel harita raporu ve PDF'),
                     l('Günde $kPremiumDailyQuestions soru', '$kPremiumDailyQuestions questions a day'),
                     tr('Saat saat gün planı ve haftalık bülten'),
-                    tr('Ay ritüelleri, retro rehberi, doğum saati bulucu'),
+                    l('Ay ritüelleri ve retro rehberi', 'Moon rituals and retrograde guide'),
                     tr('Derin ilişki raporları ve partnerle günlük uyum'),
                     tr('Uygun gün bulucu, 12 ay öngörü, kart temaları'),
                   ])

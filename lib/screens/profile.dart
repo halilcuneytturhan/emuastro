@@ -293,7 +293,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             (Pal.red, 'mercury', l('RETRO', 'RETRO'), l('Retro rehberi', 'Retrograde guide'), l('12 ayın retroları ve haritana etkisi', 'Next 12 months of retrogrades for you'), const RetroGuideScreen() as Widget, PremiumFeature.retroGuide),
             (Pal.amber, 'saturn', kPaidFeatures ? 'PREMIUM' : tr('ÖNGÖRÜ'), tr('Önümüzdeki 12 ay'), tr('Büyük gezegenlerin haritana etkisi'), const YearForecast() as Widget, PremiumFeature.yearAhead),
             (Pal.rose, 'venus', kPaidFeatures ? tr('ÜCRETSİZ') : tr('UYUM'), tr('Hızlı uyum testi'), tr('Doğum tarihiyle uyumunu gör, paylaş'), const QuickMatch() as Widget, null),
-            (Pal.green, 'blue', l('SAAT', 'TIME'), l('Doğum saatini bul', 'Find your birth time'), l('Saatini bilmiyorsan yükselenini tahmin et', 'Estimate your Rising if you don’t know the time'), const RectifyScreen() as Widget, PremiumFeature.rectify),
+            (Pal.green, 'blue', kPaidFeatures ? tr('ÜCRETSİZ') : l('SAAT', 'TIME'), l('Doğum saatini bul', 'Find your birth time'), l('Saatini bilmiyorsan Yükselen’ini tahmin et', 'Estimate your Rising if you don’t know the time'), const RectifyScreen() as Widget, null),
             (Pal.navy, 'moon', tr('PAYLAŞ'), tr('Yılın özeti'), tr('Senin yılın tek kartta'), const YearSummary() as Widget, null),
           ]) ...[
             _p(_NavBand(

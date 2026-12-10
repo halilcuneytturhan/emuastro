@@ -28,7 +28,7 @@ const kPremiumDailyQuestions = 10;
 /// çağıran tarafta yapılır).
 enum PremiumFeature {
   fullReport, bestDays, yearAhead, deepSynastry, pdf, hourlyPlan,
-  moonRituals, retroGuide, partnerDaily, weeklyBulletin, rectify, cardThemes,
+  moonRituals, retroGuide, partnerDaily, weeklyBulletin, cardThemes,
 }
 
 /// Kart sırtı temaları: (anahtar, ad, üst renk, alt renk, süs rengi)
@@ -376,7 +376,10 @@ class AppData extends ChangeNotifier {
         t != profile.time ||
         place != profile.place ||
         known != profile.timeKnown;
-    if (birthChanged && !canEditBirth) {
+    // Saati bilinmeyen biri ilk kez saatini ekliyorsa (tarih ve yer aynı) bu bir
+    // düzeltme değil, eksik bilginin tamamlanmasıdır: aylık sınıra takılmaz, hakkı da yemez.
+    final firstTime = !profile.timeKnown && known && b == profile.birth && place == profile.place;
+    if (birthChanged && !firstTime && !canEditBirth) {
       final next = lastBirthEdit!.add(const Duration(days: 30));
       return l('Doğum bilgilerini ayda bir kez düzeltebilirsin. Sonraki: ${next.day}.${next.month}.${next.year}',
           'You can correct your birth details once a month. Next: ${next.day}/${next.month}/${next.year}');
@@ -387,7 +390,7 @@ class AppData extends ChangeNotifier {
       ..birth = b
       ..time = t
       ..place = place;
-    if (birthChanged) lastBirthEdit = DateTime.now();
+    if (birthChanged && !firstTime) lastBirthEdit = DateTime.now();
     twinsCache.clear();
     _recompute();
     _save();
