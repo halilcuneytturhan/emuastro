@@ -305,3 +305,29 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
   Google Gemini'ye soru + harita özeti gider, isim/telefon gitmez, Google kullanabilir, hatalı olabilir. Web'de denendi.
 - Web önizleme portu 8123'e alındı (8099'da eski bir süreç takılı).
 - ASC 1.2 gönderiminde: iki aboneliği sürüme ekle, App Privacy'ye Purchase History ekle, ekran kaydında satın alma + onay penceresi görünsün.
+
+## 9 Aralık 2026 — 1.2.0 ret (3.1.2) ve yeniden gönderim
+- 1.2.0 (build 15) otomatik ret: açıklamada EULA bağlantısı yoktu. Kod değişmedi.
+- Türkçe açıklamanın sonuna abonelik bilgisi + Kullanım Koşulları (Apple standart EULA) + Gizlilik
+  (https://halilcuneytturhan.github.io/emuastro/privacy.html) eklendi. Uygulamanın tek dili Türkçe.
+- Apple'a cevap yazıldı, Update Review → Resubmit yapıldı. **İncelemede bekleniyor.**
+
+## 10 Aralık 2026 — Onboarding yenilendi, doğum saati bilinmeyenler için dürüst harita (1.2.0+6)
+- **Onboarding (lib/screens/onboarding.dart):** adım geçiş animasyonu, üstte geri oku + ilerleme çubuğu + 1/5 sayacı,
+  ikonlu başlıklar, isimde canlı selamlama, tarihte canlı Güneş burcu kartı, gizlilikte 3 güven maddesi + onay kartı,
+  tam genişlik buton. Sonunda "Haritan hazırlanıyor" ekranı (harita gerçekten orada hesaplanır, ~3,5 sn), ana sayfaya
+  yumuşak geçiş (main.dart AnimatedSwitcher).
+- **Doğum saati bilinmiyor:** `Profile.timeKnown` (kaydedilir), `BirthData.timeKnown`. `Chart.shownSign` bilinmeyen
+  Yükselen / o gün burç değiştiren Ay için "—" verir; `Chart.moonSigns` (1 ya da 2 burç), `Chart.topicHouse` (saat yoksa
+  ev yerine burcun doğal teması). Rapor 8 bölümde burç temelli metne geçer (`_reportNoTime`), Ay belirsizse iki ihtimal
+  yazılır; takvim/yeniay/retro metinleri ev yerine tema kullanır; skor ve saatlik plan Yükselen'i saymaz; çarkta ev
+  çizgileri gizli; yıldız haritasında AC satırı ve ev numaraları gizli; sohbet bağlamı yapay zekâya Yükselen/ev
+  dememesini söyler; rapor başında bilgi şeridi. Saati bilinen kullanıcının tüm metinleri birebir aynı (karşılaştırmalı test).
+- **Arkadaş/partner/çocuk formu ve Profil düzenleme:** "Saati bilmiyorum" anahtarı (birthForm boş saat döndürür).
+- **Sunucu:** `supabase/migrations_manual/006_birth_time_known.sql` (profiles.birth_time_known). İstemci bu sütunu ayrı,
+  hatası yutulan bir çağrıyla yazar. **006 sunucuya uygulandı (10 Aralık)**: sütun boolean, varsayılan true,
+  authenticated için INSERT/UPDATE yetkisi var; mevcut 35 profilin hepsi true. Not: bilgisayardaki Supabase CLI
+  başka hesaplara da girip çıkıyor; komuttan önce `npx supabase projects list` ile emuastro'nun bağlı olduğunu kontrol et.
+- **Ay döngüsü düzeltmesi:** dolunay/yeniay anı 6 saatlik adım yerine ikiye bölmeyle dakikasına kadar bulunuyor
+  (önceden Türkiye saatinde 24 Kasım dolunayı 25'ine düşüyordu; extra_test artık geçiyor).
+- Gerçek cihazda denenmedi: burç sembolleri (♑) iOS'ta emoji gibi çıkıyor mu, isim ekranında klavye düzeni.
