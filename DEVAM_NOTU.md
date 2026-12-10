@@ -333,3 +333,13 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
 - Gerçek cihazda denenmedi: burç sembolleri (♑) iOS'ta emoji gibi çıkıyor mu, isim ekranında klavye düzeni.
 - 10 Aralık: astro-chat talimatı — cevap uzunluğu mesaja göre (teşekkür/onaya 1-2 cümle, basit soruya 2-4, ayrıntılıya ≤150 kelime);
   mesaj türüne anlamına bakarak karar verir, noktalama/yazım hatasına takılmaz. Deploy edildi ve test edildi.
+- **Saat bulucu (10 Aralık, sky_tools.dart `RectifyScreen`, `openRectify`):** artık ÜCRETSİZ (PremiumFeature.rectify
+  enum'dan silindi; Profil'de "ÜCRETSİZ" etiketi; Premium sayfasındaki "doğum saati bulucu" maddesi çıkarıldı →
+  ASC'deki abonelik açıklamasında da geçiyorsa silinmeli). Yeni akış: giriş (nasıl çalışır, tarih/yer, e-Devlet notu) →
+  4 soru tek tek (ilerleme çubuğu, A–D kartlar, seçince ilerler) → sonuç kartı (uyum %, saat aralığı, "Bu aralıktan saat
+  seç", aralığın ortasından açılır) + 2 olasılık + yeniden yanıtla → "Haritan güncellendi". Rapor şeridinde ve yıldız
+  haritasında "Saatini birlikte bulalım" bağlantısı. Saati bilinmeyen biri ilk kez saat eklerken aylık değişiklik
+  sınırına takılmaz (`updateProfile` firstTime). Widget testi: `test/rectify_screen_test.dart`.
+- **Build durumu:** 10 Aralık işleri (onboarding, saat bilinmiyor, saat bulucu) yalnız kodda; App Store'a yeni build
+  gerekiyor. 1.2.0 hâlâ incelemede → onaylanırsa sürümü 1.2.1 yap (onaylı sürüm numarası tekrar gönderilemez),
+  reddedilirse 1.2.0 ile yeni build gönder. Önce `docs/cihaz_testi_1.2.0+6.md` listesi gerçek cihazda geçilmeli.
