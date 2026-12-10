@@ -331,3 +331,5 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
 - **Ay döngüsü düzeltmesi:** dolunay/yeniay anı 6 saatlik adım yerine ikiye bölmeyle dakikasına kadar bulunuyor
   (önceden Türkiye saatinde 24 Kasım dolunayı 25'ine düşüyordu; extra_test artık geçiyor).
 - Gerçek cihazda denenmedi: burç sembolleri (♑) iOS'ta emoji gibi çıkıyor mu, isim ekranında klavye düzeni.
+- 10 Aralık: astro-chat talimatı — cevap uzunluğu mesaja göre (teşekkür/onaya 1-2 cümle, basit soruya 2-4, ayrıntılıya ≤150 kelime);
+  mesaj türüne anlamına bakarak karar verir, noktalama/yazım hatasına takılmaz. Deploy edildi ve test edildi.

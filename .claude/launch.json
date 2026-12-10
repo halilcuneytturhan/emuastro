@@ -4,8 +4,8 @@
     {
       "name": "emuastro-web",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8099", "--directory", "build/web"],
-      "port": 8099
+      "runtimeArgs": ["-m", "http.server", "8123", "--directory", "build/web"],
+      "port": 8123
     }
   ]
 }
