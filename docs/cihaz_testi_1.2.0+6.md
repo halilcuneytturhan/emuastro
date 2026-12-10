@@ -18,8 +18,9 @@ Uygulamayı silip yeniden kur (onboarding'in baştan gelmesi için). iPhone'da v
 - [ ] Hazırlanıyor ekranı sonunda Yükselen YOK, altında açıklama notu var.
 - [ ] Ana sayfa ve Profil'de Yükselen "—".
 - [ ] Doğum Dosyası: başta bilgi şeridi + "Saatini birlikte bulalım" butonu; bölümlerde ev numarası ve Yükselen geçmiyor.
-- [ ] "Saatini birlikte bulalım": Premium değilken Premium sayfası açılıyor; Premium'da "Yükselenini bul" açılıyor.
-- [ ] Yükselenini bul → 4 soru → Sonucu göster → bir sonuçta "Kullan" → saat seç → "Kaydedildi". Profil'de Yükselen artık görünüyor, çarkta ev çizgileri geri geldi.
+- [ ] "Saatini birlikte bulalım": Premium OLMADAN da saat bulucu açılıyor (ücretsiz araç).
+- [ ] Saat bulucu → Başlayalım → 4 soru (seçince kendiliğinden ilerliyor) → sonuç kartı → "Bu aralıktan saat seç" → saat seç → "Haritan güncellendi". Profil'de Yükselen artık görünüyor, çarkta ev çizgileri geri geldi.
+- [ ] Premium sayfasında "doğum saati bulucu" maddesi YOK; Profil'de araç "ÜCRETSİZ" etiketli.
 - [ ] Sor (sohbet): "Yükselenim ne?" diye sor; saat yokken Yükselen uydurmamalı.
 
 ## C. Arkadaşlar
