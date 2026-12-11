@@ -107,23 +107,15 @@ class _IntroScreenState extends State<IntroScreen>
                                 opacity: emu,
                                 child: Transform.scale(
                                   scale: .94 + .06 * emu,
-                                  // Logo katmanlarının altında eski "Astro"nun
-                                  // silik izi var; kırpılır.
-                                  child: ClipRect(
-                                    clipper: const _TopClip(730 / 897),
-                                    child: Image.asset(
-                                      'assets/brand/layer_emu.png',
-                                    ),
+                                  child: Image.asset(
+                                    'assets/brand/layer_emu.png',
                                   ),
                                 ),
                               ),
                               ClipRect(
                                 clipper: _Wipe(arc),
-                                child: ClipRect(
-                                  clipper: const _TopClip(730 / 897),
-                                  child: Image.asset(
-                                    'assets/brand/layer_arc.png',
-                                  ),
+                                child: Image.asset(
+                                  'assets/brand/layer_arc.png',
                                 ),
                               ),
                               Opacity(
@@ -344,8 +336,8 @@ class _AstroWord extends StatelessWidget {
       ),
     );
     return Align(
-      // Eski yazı görselinin yeriyle aynı (logo karesinin alt kısmı).
-      alignment: const Alignment(0, .83),
+      // Logo karesinin en altı; EMU harflerinden belirgin bir boşlukla.
+      alignment: const Alignment(0, .9),
       // Logo parçası: telefonun yazı boyutu ayarıyla büyümez, dar ekranda sığmazsa küçülür.
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -377,15 +369,6 @@ class _AstroWord extends StatelessWidget {
       ),
     );
   }
-}
-
-class _TopClip extends CustomClipper<Rect> {
-  final double f;
-  const _TopClip(this.f);
-  @override
-  Rect getClip(Size s) => Rect.fromLTWH(0, 0, s.width, s.height * f);
-  @override
-  bool shouldReclip(_TopClip o) => o.f != f;
 }
 
 class _Wipe extends CustomClipper<Rect> {
