@@ -41,7 +41,7 @@ class _IntroScreenState extends State<IntroScreen>
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Logo katmanlarını önceden yükle; ilk karede boşluk olmasın.
-    for (final a in ['emu', 'arc', 'word']) {
+    for (final a in ['emu', 'arc']) {
       precacheImage(AssetImage('assets/brand/layer_$a.png'), context);
     }
     if (MediaQuery.disableAnimationsOf(context)) {
@@ -107,24 +107,30 @@ class _IntroScreenState extends State<IntroScreen>
                                 opacity: emu,
                                 child: Transform.scale(
                                   scale: .94 + .06 * emu,
-                                  child: Image.asset(
-                                    'assets/brand/layer_emu.png',
+                                  // Logo katmanlarının altında eski "Astro"nun
+                                  // silik izi var; kırpılır.
+                                  child: ClipRect(
+                                    clipper: const _TopClip(730 / 897),
+                                    child: Image.asset(
+                                      'assets/brand/layer_emu.png',
+                                    ),
                                   ),
                                 ),
                               ),
                               ClipRect(
                                 clipper: _Wipe(arc),
-                                child: Image.asset(
-                                  'assets/brand/layer_arc.png',
+                                child: ClipRect(
+                                  clipper: const _TopClip(730 / 897),
+                                  child: Image.asset(
+                                    'assets/brand/layer_arc.png',
+                                  ),
                                 ),
                               ),
                               Opacity(
                                 opacity: word,
                                 child: Transform.translate(
                                   offset: Offset(0, 10 * (1 - word)),
-                                  child: Image.asset(
-                                    'assets/brand/layer_word.png',
-                                  ),
+                                  child: _AstroWord(w: w, t: word),
                                 ),
                               ),
                             ],
@@ -246,8 +252,8 @@ class _SkyPainter extends CustomPainter {
     final rot =
         -math.pi / 6 * (1 - Curves.easeOutCubic.transform(v)) +
         v * math.pi / 40;
-    final outer = logo * .9;
-    final inner = outer * .80;
+    final outer = logo * .93;
+    final inner = outer * .86;
     final alpha = .30 * wheelIn;
     canvas.save();
     canvas.translate(c.dx, c.dy);
@@ -311,6 +317,70 @@ class _SkyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SkyPainter o) => o.logo != logo;
+}
+
+/// Logonun altındaki "ASTRO" yazısı: geniş aralıklı büyük harfler, iki yanda
+/// ince altın çizgiler. Belirirken harf aralığı hafifçe açılır.
+class _AstroWord extends StatelessWidget {
+  final double w;
+  final double t;
+  const _AstroWord({required this.w, required this.t});
+
+  static const _cream = Color(0xFFF8E9D4);
+  static const _gold = Color(0xFFE2A93A);
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = w * (.05 + .025 * t);
+    Widget rule(bool left) => Container(
+      width: w * .13 * t,
+      height: 1,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: left
+              ? [_gold.withValues(alpha: 0), _gold]
+              : [_gold, _gold.withValues(alpha: 0)],
+        ),
+      ),
+    );
+    return Align(
+      // Eski yazı görselinin yeriyle aynı (logo karesinin alt kısmı).
+      alignment: const Alignment(0, .83),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          rule(true),
+          SizedBox(width: w * .045),
+          // Harfler ayrı ayrı dizilir: aralık her platformda aynı, yazı tam ortada.
+          for (var i = 0; i < 5; i++) ...[
+            if (i > 0) SizedBox(width: spacing),
+            Text(
+              'ASTRO'[i],
+              style: TextStyle(
+                fontFamily: 'Figtree',
+                fontWeight: FontWeight.w600,
+                fontSize: w * .1,
+                height: 1,
+                color: _cream,
+                decoration: TextDecoration.none,
+              ),
+            ),
+          ],
+          SizedBox(width: w * .045),
+          rule(false),
+        ],
+      ),
+    );
+  }
+}
+
+class _TopClip extends CustomClipper<Rect> {
+  final double f;
+  const _TopClip(this.f);
+  @override
+  Rect getClip(Size s) => Rect.fromLTWH(0, 0, s.width, s.height * f);
+  @override
+  bool shouldReclip(_TopClip o) => o.f != f;
 }
 
 class _Wipe extends CustomClipper<Rect> {

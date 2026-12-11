@@ -374,6 +374,10 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
   burç simgeleri); çark belirirken yavaşça dönüp oturur, simgeler dik kalır.
 - Burç simgeleri emojiye dönmesin diye gömülü yazı tipi: `assets/fonts/NotoSansSymbols-Zodiac.ttf` (Noto Sans Symbols'ün
   yalnız U+2648–2653 alt kümesi, 3,5 KB, OFL), pubspec'te `ZodiacSymbols`. (Harita çarkı hâlâ sistem yazı tipini kullanıyor.)
-- Ekran görüntüleri `ekran/` (eski hâl 1–4, yeni splash 5_*). Cihazda (TestFlight) bakılmalı.
+- 2. tur: çark büyütüldü (dış .93, iç .86 × logo; çubuk iç çembere değmiyor). "Astro" görseli yerine kodla çizilen
+  `_AstroWord`: geniş aralıklı "A S T R O" (Figtree 600, krem), iki yanda altın ince çizgiler, harf aralığı açılarak belirir.
+  `layer_emu` ve `layer_arc` görsellerinin altında eski Astro'nun silik izi vardı → `_TopClip(730/897)` ile kırpılıyor.
+  `layer_word.png` artık kullanılmıyor (assets'te duruyor).
+- Ekran görüntüleri `ekran/` (eski hâl 1–4, splash 5_*, güncel splash 6_*, `yeni_splash.mp4`). Cihazda (TestFlight) bakılmalı.
 - Abonelik fiyatı kodda değil: App Store Connect → Subscriptions'tan değiştirilir.
 - Sıradaki: Premium'u göze batırma (kullanıcı hangi ekranları istediğini söyleyecek).
