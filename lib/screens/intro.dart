@@ -346,29 +346,34 @@ class _AstroWord extends StatelessWidget {
     return Align(
       // Eski yazı görselinin yeriyle aynı (logo karesinin alt kısmı).
       alignment: const Alignment(0, .83),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          rule(true),
-          SizedBox(width: w * .045),
-          // Harfler ayrı ayrı dizilir: aralık her platformda aynı, yazı tam ortada.
-          for (var i = 0; i < 5; i++) ...[
-            if (i > 0) SizedBox(width: spacing),
-            Text(
-              'ASTRO'[i],
-              style: TextStyle(
-                fontFamily: 'Figtree',
-                fontWeight: FontWeight.w600,
-                fontSize: w * .1,
-                height: 1,
-                color: _cream,
-                decoration: TextDecoration.none,
+      // Logo parçası: telefonun yazı boyutu ayarıyla büyümez, dar ekranda sığmazsa küçülür.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            rule(true),
+            SizedBox(width: w * .045),
+            // Harfler ayrı ayrı dizilir: aralık her platformda aynı, yazı tam ortada.
+            for (var i = 0; i < 5; i++) ...[
+              if (i > 0) SizedBox(width: spacing),
+              Text(
+                'ASTRO'[i],
+                style: TextStyle(
+                  fontFamily: 'Figtree',
+                  fontWeight: FontWeight.w600,
+                  fontSize: w * .1,
+                  height: 1,
+                  color: _cream,
+                  decoration: TextDecoration.none,
+                ),
+                textScaler: TextScaler.noScaling,
               ),
-            ),
+            ],
+            SizedBox(width: w * .045),
+            rule(false),
           ],
-          SizedBox(width: w * .045),
-          rule(false),
-        ],
+        ),
       ),
     );
   }
