@@ -367,3 +367,13 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
   vurgusu, gölgeli mor buton, "Apple ile güvenli · İstediğin an iptal". Plan kartları web'de görünmez → TestFlight'ta bak.
 - Profil üstündeki Premium kartı (profile.dart `_premiumCard`): altın "EMUASTRO PREMIUM" etiketi, büyük başlık, "14 rapor bölümü
   … seni bekliyor", 3 özellik çipi, beyaz düğme (`Store.ctaLabel()`, iPhone'da "3 gün ücretsiz dene"). Premium'da sade "Tüm raporun açık".
+
+## 11 Aralık 2026 — Splash'e zodyak çarkı ve yıldızlar
+- `lib/screens/intro.dart` `_SkyPainter`: logo akışı aynı (EMU → altın yay → Astro → çubuk, 1,5 sn). Arkada mor zeminde
+  parıldayan yıldızlar (sabit tohumlu, bazıları pembe/artı ışıltılı) ve soluk altın zodyak çarkı (12 dilim, derece çentikleri,
+  burç simgeleri); çark belirirken yavaşça dönüp oturur, simgeler dik kalır.
+- Burç simgeleri emojiye dönmesin diye gömülü yazı tipi: `assets/fonts/NotoSansSymbols-Zodiac.ttf` (Noto Sans Symbols'ün
+  yalnız U+2648–2653 alt kümesi, 3,5 KB, OFL), pubspec'te `ZodiacSymbols`. (Harita çarkı hâlâ sistem yazı tipini kullanıyor.)
+- Ekran görüntüleri `ekran/` (eski hâl 1–4, yeni splash 5_*). Cihazda (TestFlight) bakılmalı.
+- Abonelik fiyatı kodda değil: App Store Connect → Subscriptions'tan değiştirilir.
+- Sıradaki: Premium'u göze batırma (kullanıcı hangi ekranları istediğini söyleyecek).

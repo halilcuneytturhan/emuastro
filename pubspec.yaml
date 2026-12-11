@@ -101,6 +101,11 @@ flutter:
           weight: 600
         - asset: assets/fonts/IBMPlexMono-700.ttf
           weight: 700
+    # Noto Sans Symbols'ün yalnız 12 burç simgesi (U+2648–2653), SIL OFL 1.1.
+    # Splash çarkında simgeler emojiye dönmesin diye.
+    - family: ZodiacSymbols
+      fonts:
+        - asset: assets/fonts/NotoSansSymbols-Zodiac.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:
