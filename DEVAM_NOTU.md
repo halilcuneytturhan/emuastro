@@ -1,6 +1,7 @@
 # EmuAstro — Devam Notu
 
-Son güncelleme: 30 Kasım 2026 (2. oturum sonu). Yeni Claude oturumu bu dosyayı okuyup buradan devam etmeli.
+Son güncelleme: 12 Aralık 2026. Yeni Claude oturumu bu dosyayı okuyup buradan devam etmeli.
+**En güncel durum en alttaki "1.2.1 yayın hazırlığı" bölümünde.** Üstteki eski bölümler geçmiş kaydıdır.
 
 ## Yeni oturuma hızlı başlangıç
 
@@ -8,9 +9,10 @@ Son güncelleme: 30 Kasım 2026 (2. oturum sonu). Yeni Claude oturumu bu dosyay�
 - Supabase CLI: `npx supabase projects list` ile `emuastro` (ref `kdetlfanhyoezdjpyfli`) bağlı mı kontrol et;
   değilse kullanıcı `npx supabase login` + `npx supabase link --project-ref kdetlfanhyoezdjpyfli` yapmalı.
 - SQL çalıştırma: `npx supabase db query --linked "..."` veya `-f dosya.sql`. Fonksiyon deploy: `npx supabase functions deploy <ad> --use-api`.
-- Web önizleme: `flutter build web --release`, sonra `.claude/launch.json` (python http.server, port 8099).
-- Kullanıcıyı bekleyen kararlar: (1) `emuastro/` alt klasörünü silme onayı. Premium/hediye kodu v1'de gizli (3. oturum).
-- Sıradaki büyük iş: App Store yayın hazırlığı (gizlilik URL'si, iOS derleme, Android imza).
+- Web önizleme: `flutter build web --release --no-web-resources-cdn --dart-define-from-file=supabase_config.json`
+  (bulut oturumunda CDN kapalı olduğu için `--no-web-resources-cdn` gerekli); örnek fiyatlar için
+  `--dart-define=PREVIEW_PRICES=true` ekle. Sonra `build/web` içinde `python3 -m http.server`. Ekran görüntüleri `ekran/`.
+- Yayında: 1.2.0 (Premium aylık/yıllık açık). Sıradaki gönderim: **1.2.1** (aşağıda).
 
 Kullanıcıyla Türkçe, samimi konuşulur ("kral"). Kullanıcı App Store'a yayın hedefliyor:
 yarım/"yakında" özellik kabul edilmez, her özellik ya tam çalışmalı ya hiç olmamalı.
@@ -423,3 +425,31 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
   `premiumGoldGradient`, `premiumOnGold`. Görüntüler: `ekran/14_*`.
 - Fark edilen eski bir pürüz: tanıtım sonundaki "Güneş/Ay/Yükselen" mor kartının köşelerinde açık renkli kare kenar görünüyor
   (web önizleme; bu değişiklikle ilgili değil). Cihazda bakılmalı.
+
+## 1.2.1 yayın hazırlığı (12 Aralık 2026) — SIRADAKİ ADIMLAR
+Sürüm `pubspec.yaml` → `1.2.1+8` (App Store'a giden build numarası Codemagic `$BUILD_NUMBER`).
+Dal: `claude/clever-euler-yjns5b` (hepsi push edildi).
+
+**1.2.1'e girenler:** 10 Aralık işleri (yeni onboarding, doğum saati bilinmeyenler, ücretsiz saat bulucu, Premium
+teklifleri) + 12 Aralık işleri: splash (zodyak çarkı, yıldızlar, EmuEzan harfleri eski pembe renkte, A S T R O),
+yeni uygulama ikonu ve logo, Profil/ana sayfa/Premium sayfası/tanıtım sonu/Sor/rapor/Yarın için kartlarında altın Premium dili,
+"3 ay bizden" (yalnız satın alma sayfasında, fiyatlardan hesaplanır).
+
+**Kullanıcının yapacakları (sırayla):**
+1. App Store Connect → EmuAstro → Subscriptions → EmuAstro Premium:
+   `emuastro_premium_monthly` = 49,99 TL, `emuastro_premium_yearly` = 449,99 TL (Subscription Pricing, Türkiye;
+   diğer ülkeler otomatik). Yeni build gerekmez, canlıdaki fiyat da değişir. 3 günlük deneme aynı kalır.
+2. Codemagic'te build al → TestFlight.
+3. TestFlight'ta kontrol (gerçek iPhone):
+   - Splash: burç simgeleri altın çizgi (emoji değil), EMU pembe, ASTRO ortalı, çubuk çembere değmiyor.
+   - Ana ekran ikonu yeni hâlinde (iOS ikon önbelleği için gerekirse telefonu yeniden başlat).
+   - Premium sayfası: gerçek fiyatlar, yıllıkta "3 AY BİZDEN" + üstü çizili ₺599,88, "12 ay kullan, 9 ay öde";
+     düğme "3 gün ücretsiz başla"; Sandbox ile satın alma ve geri yükleme.
+   - Profil kartı fiyat şeridi, ana sayfa "14 bölümü aç", Sor'da hak bitince kart, rapor kilitli bölüm, Yarın için.
+   - Tanıtım sonundaki Güneş/Ay/Yükselen kartının köşelerinde kare kenar var mı (web'de görüldü).
+   - `docs/cihaz_testi_1.2.0+6.md` listesindeki onboarding / saat bulucu maddeleri.
+4. ASC'de 1.2.1 sürümü: build'i seç, "What's New" yaz, gerekirse mağaza ekran görüntülerini yeni logoyla yenile
+   (`store_assets/`), otomatik yayın seçili gönder. Abonelik açıklamasında saat bulucu Premium diye geçiyorsa düzelt
+   (1.2.1'de saat bulucu ücretsiz).
+
+**Sonra:** saat bulucu ara çözümü (Premium kısmı), 1.3 ödüllü reklam, Android/Play Store.
