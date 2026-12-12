@@ -12,6 +12,7 @@ import '../l10n.dart';
 import '../services/backend.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/premium_bits.dart';
 import '../widgets/sprites.dart';
 import '../widgets/surface.dart';
 import 'legal.dart';
@@ -106,6 +107,20 @@ class Store {
       monthly?.storeProduct.priceString ?? (_preview ? '₺49,99' : null);
   static String? get annualPriceText =>
       annual?.storeProduct.priceString ?? (_preview ? '₺449,99' : null);
+
+  /// [like] gibi biçimlenmiş bir fiyat metninde ("₺449,99") sayıyı [v] ile
+  /// değiştirir; para birimi simgesi ve ondalık ayırıcı aynı kalır.
+  static String formatLike(String like, double v) {
+    final m = RegExp(r'\d[\d.,\s\u00a0]*\d|\d').firstMatch(like);
+    if (m == null) return like;
+    final n = m.group(0)!;
+    final dec = RegExp(r'[.,]\d{2}$').hasMatch(n) ? n[n.length - 3] : ',';
+    final group = dec == ',' ? '.' : ',';
+    final whole = v.truncate().toString().replaceAllMapped(
+        RegExp(r'(\d)(?=(\d{3})+$)'), (x) => '${x[1]}$group');
+    final cents = ((v - v.truncate()) * 100).round().toString().padLeft(2, '0');
+    return like.replaceFirst(n, '$whole$dec$cents');
+  }
 
   /// Yıllık plan kaç aylık ücretine denk geliyorsa 12'den farkı: "3 ay bizden".
   /// Mağazadaki gerçek fiyatlardan hesaplanır; yıllık fiyat o kadar aylığın
@@ -218,8 +233,12 @@ class _PremiumScreenState extends State<PremiumScreen> {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
-    final m = Store.monthly, a = Store.annual;
+    final mText = Store.monthlyPriceText, aText = Store.annualPriceText;
+    final hasPlans = mText != null || aText != null;
+    final isYearly = yearly ? aText != null : mText == null;
+    final selText = isYearly ? aText : mText;
     final trial = _trial(_selected);
+    final free = Store.freeMonths();
     return Scaffold(
       backgroundColor: C.page,
       body: PaperBackground(
@@ -235,44 +254,110 @@ class _PremiumScreenState extends State<PremiumScreen> {
                   child: Icon(Icons.close_rounded, size: 28, color: C.ink),
                 ),
               ),
-              const SizedBox(height: 4),
-              Center(
-                child: Container(
-                  width: 76,
-                  height: 76,
-                  decoration: BoxDecoration(
-                    color: C.accent.withValues(alpha: .14),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: C.accent.withValues(alpha: .35)),
-                  ),
-                  child: const Center(child: Sprite('star', size: 40, cells: 22)),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                  decoration: BoxDecoration(
-                      color: C.accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(20)),
-                  child: Text('EMUASTRO PREMIUM',
-                      style: TextStyle(
-                          fontFamily: 'Figtree',
-                          fontSize: 11,
-                          letterSpacing: 1.4,
-                          fontWeight: FontWeight.w800,
-                          color: C.accent)),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(tr('Haritanın tamamını aç'),
-                  textAlign: TextAlign.center, style: T.display.copyWith(fontSize: 28, height: 1.15)),
-              const SizedBox(height: 8),
-              Text(
-                  l('Doğum haritanın tüm katmanları, her gün sana özel rehberlik.',
-                      'Every layer of your birth chart, with daily guidance made for you.'),
-                  textAlign: TextAlign.center,
-                  style: T.body.copyWith(fontSize: 14.5, height: 1.45)),
+              const SizedBox(height: 10),
+              _hero(free),
               const SizedBox(height: 22),
+              if (app.purchased) ...[
+                Text(tr('Premium aboneliğin etkin.'),
+                    textAlign: TextAlign.center, style: T.heading),
+                const SizedBox(height: 12),
+                _btn(tr('Aboneliği yönet'), C.button, Store.manage),
+              ] else if (!hasPlans)
+                Text(
+                    Store.available
+                        ? tr('Planlar yükleniyor… İnternet bağlantını kontrol et.')
+                        : tr('Satın alma bu cihazda kullanılamıyor.'),
+                    textAlign: TextAlign.center,
+                    style: T.body)
+              else ...[
+                if (aText != null)
+                  _plan(
+                      selected: isYearly,
+                      featured: true,
+                      title: tr('Yıllık'),
+                      price: l('$aText/yıl', '$aText/year'),
+                      // 12 aylığın toplamı üstü çizili: aradaki fark "bizden".
+                      was: free != null && mText != null
+                          ? Store.formatLike(mText, Store.monthlyPrice! * 12)
+                          : null,
+                      note: [
+                        if (_trial(Store.annual) != null) _trial(Store.annual)!,
+                        free != null
+                            ? l('12 ay kullan, ${12 - free} ay öde', 'Use 12 months, pay for ${12 - free}')
+                            : l('aylık ~${Store.formatLike(aText, Store.annualPrice! / 12)}',
+                                '~${Store.formatLike(aText, Store.annualPrice! / 12)}/month'),
+                      ].join(' · '),
+                      badge: free != null
+                          ? l('$free AY BİZDEN', '$free MONTHS FREE')
+                          : _saving() != null
+                              ? l('%${_saving()} TASARRUF', 'SAVE ${_saving()}%')
+                              : l('EN AVANTAJLI', 'BEST VALUE'),
+                      onTap: () => setState(() => yearly = true)),
+                if (aText != null && mText != null) const SizedBox(height: 14),
+                if (mText != null)
+                  _plan(
+                      selected: !isYearly,
+                      title: tr('Aylık'),
+                      price: l('$mText/ay', '$mText/month'),
+                      note: _trial(Store.monthly) ?? tr('İstediğin zaman iptal et'),
+                      onTap: () => setState(() => yearly = false)),
+                const SizedBox(height: 20),
+                GestureDetector(
+                  onTap: _buy,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      boxShadow: [
+                        BoxShadow(color: C.accent.withValues(alpha: .38), blurRadius: 20, offset: const Offset(0, 9)),
+                      ],
+                    ),
+                    child: ShineButton(
+                      height: 56,
+                      color: C.accent,
+                      child: Center(
+                        child: Text(
+                            busy
+                                ? tr('Bekleniyor…')
+                                : trial != null
+                                    ? l('$trial başla', 'Start $trial')
+                                    : isYearly && free != null
+                                        ? l('Yıllık planı al · $free ay bizden', 'Get yearly · $free months free')
+                                        : tr('Abone ol'),
+                            style: const TextStyle(
+                                fontFamily: 'Figtree',
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
+                                color: Colors.white)),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                    trial != null
+                        ? l('Deneme bitince $selText ${isYearly ? 'yıllık' : 'aylık'} ücretlendirilir. Deneme bitmeden en az 24 saat önce iptal edersen ücret alınmaz.',
+                            'After the trial, $selText is charged ${isYearly ? 'yearly' : 'monthly'}. Cancel at least 24 hours before the trial ends to avoid being charged.')
+                        : l('$selText ${isYearly ? 'yıllık' : 'aylık'} ücretlendirilir.',
+                            '$selText is charged ${isYearly ? 'yearly' : 'monthly'}.'),
+                    textAlign: TextAlign.center,
+                    style: T.body.copyWith(fontSize: 12, color: C.ink, height: 1.4)),
+                const SizedBox(height: 14),
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  for (final (ic, t) in [
+                    (Icons.lock_outline_rounded, l('Apple ile güvenli', 'Secure with Apple')),
+                    (Icons.event_busy_rounded, l('İstediğin an iptal', 'Cancel anytime')),
+                  ]) ...[
+                    Icon(ic, size: 15, color: C.grey),
+                    const SizedBox(width: 5),
+                    Text(t, style: T.body.copyWith(fontSize: 12, fontWeight: FontWeight.w600)),
+                    const SizedBox(width: 14),
+                  ],
+                ]),
+              ],
+              const SizedBox(height: 26),
+              Text(upper(l('Premium\'da neler var', 'What\'s in Premium')),
+                  textAlign: TextAlign.center, style: T.sectionLabel),
+              const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 decoration: BoxDecoration(
@@ -306,78 +391,6 @@ class _PremiumScreenState extends State<PremiumScreen> {
                   ],
                 ]),
               ),
-              const SizedBox(height: 22),
-              if (app.purchased) ...[
-                Text(tr('Premium aboneliğin etkin.'),
-                    textAlign: TextAlign.center, style: T.heading),
-                const SizedBox(height: 12),
-                _btn(tr('Aboneliği yönet'), C.button, Store.manage),
-              ] else if (m == null && a == null)
-                Text(
-                    Store.available
-                        ? tr('Planlar yükleniyor… İnternet bağlantını kontrol et.')
-                        : tr('Satın alma bu cihazda kullanılamıyor.'),
-                    textAlign: TextAlign.center,
-                    style: T.body)
-              else ...[
-                if (a != null)
-                  _plan(
-                      selected: yearly,
-                      title: tr('Yıllık'),
-                      price: l('${a.storeProduct.priceString}/yıl', '${a.storeProduct.priceString}/year'),
-                      note: [
-                        if (_trial(a) != null) _trial(a)!,
-                        if (Store.freeMonths() != null)
-                          l('12 ay kullan, ${12 - Store.freeMonths()!} ay öde',
-                              'Use 12 months, pay for ${12 - Store.freeMonths()!}')
-                        else
-                          l('aylık ~${_perMonth(a)}', '~${_perMonth(a)}/month'),
-                      ].join(' · '),
-                      badge: Store.freeMonths() != null
-                          ? l('${Store.freeMonths()} AY BİZDEN', '${Store.freeMonths()} MONTHS FREE')
-                          : _saving(a, m) != null
-                              ? l('%${_saving(a, m)} TASARRUF', 'SAVE ${_saving(a, m)}%')
-                              : l('EN AVANTAJLI', 'BEST VALUE'),
-                      onTap: () => setState(() => yearly = true)),
-                if (a != null && m != null) const SizedBox(height: 12),
-                if (m != null)
-                  _plan(
-                      selected: !yearly || a == null,
-                      title: tr('Aylık'),
-                      price: l('${m.storeProduct.priceString}/ay', '${m.storeProduct.priceString}/month'),
-                      note: _trial(m) ?? tr('İstediğin zaman iptal et'),
-                      onTap: () => setState(() => yearly = false)),
-                const SizedBox(height: 20),
-                _btn(
-                    busy
-                        ? tr('Bekleniyor…')
-                        : trial != null
-                            ? l('$trial başla', 'Start $trial')
-                            : tr('Abone ol'),
-                    C.accent,
-                    _buy),
-                const SizedBox(height: 10),
-                Text(
-                    trial != null
-                        ? l('Deneme bitince ${_selected!.storeProduct.priceString} ${yearly ? 'yıllık' : 'aylık'} ücretlendirilir. Deneme bitmeden en az 24 saat önce iptal edersen ücret alınmaz.',
-                            'After the trial, ${_selected!.storeProduct.priceString} is charged ${yearly ? 'yearly' : 'monthly'}. Cancel at least 24 hours before the trial ends to avoid being charged.')
-                        : l('${_selected!.storeProduct.priceString} ${yearly ? 'yıllık' : 'aylık'} ücretlendirilir.',
-                            '${_selected!.storeProduct.priceString} is charged ${yearly ? 'yearly' : 'monthly'}.'),
-                    textAlign: TextAlign.center,
-                    style: T.body.copyWith(fontSize: 12, color: C.ink, height: 1.4)),
-                const SizedBox(height: 14),
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  for (final (ic, t) in [
-                    (Icons.lock_outline_rounded, l('Apple ile güvenli', 'Secure with Apple')),
-                    (Icons.event_busy_rounded, l('İstediğin an iptal', 'Cancel anytime')),
-                  ]) ...[
-                    Icon(ic, size: 15, color: C.grey),
-                    const SizedBox(width: 5),
-                    Text(t, style: T.body.copyWith(fontSize: 12, fontWeight: FontWeight.w600)),
-                    const SizedBox(width: 14),
-                  ],
-                ]),
-              ],
               const SizedBox(height: 10),
               Center(
                 child: TextButton(
@@ -414,6 +427,75 @@ class _PremiumScreenState extends State<PremiumScreen> {
     );
   }
 
+  /// Üstteki mor başlık kartı; yıllıkta hediye ay varsa altın teklif şeridi.
+  Widget _hero(int? free) {
+    const white = Colors.white;
+    final dim = Colors.white.withValues(alpha: .82);
+    return GoldFrame(
+      on: !app.purchased,
+      child: Pearl(
+        pal: Pal.purpleBand,
+        radius: 24,
+        sheenAt: const Alignment(.6, -.6),
+        sheenSize: .55,
+        shadowAlpha: .5,
+        shadowBlur: 18,
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+        child: Column(children: [
+          const Sprite('star', size: 46, cells: 22),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: premiumGold, borderRadius: BorderRadius.circular(8)),
+            child: const Text('EMUASTRO PREMIUM',
+                style: TextStyle(
+                    fontFamily: 'Figtree',
+                    fontSize: 10.5,
+                    letterSpacing: 1.3,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF3A2A12))),
+          ),
+          const SizedBox(height: 12),
+          Text(tr('Haritanın tamamını aç'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontFamily: 'InterTight', fontSize: 26, height: 1.15, fontWeight: FontWeight.w800, color: white)),
+          const SizedBox(height: 8),
+          Text(
+              l('Doğum haritanın tüm katmanları, her gün sana özel rehberlik.',
+                  'Every layer of your birth chart, with daily guidance made for you.'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontFamily: 'Figtree', fontSize: 14, height: 1.4, color: dim)),
+          if (free != null && !app.purchased) ...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: const LinearGradient(colors: [Color(0xFFFFE7A8), Color(0xFFE2A93A)]),
+                boxShadow: [BoxShadow(color: const Color(0xFFE2A93A).withValues(alpha: .4), blurRadius: 14)],
+              ),
+              child: Row(children: [
+                const Icon(Icons.card_giftcard_rounded, size: 26, color: Color(0xFF3A2A12)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(l('Yıllık planda $free ay bizden', '$free months free on yearly'),
+                        style: const TextStyle(
+                            fontFamily: 'InterTight', fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF3A2A12))),
+                    const SizedBox(height: 2),
+                    Text(l('12 ay kullan, yalnızca ${12 - free} ayını öde.', 'Use 12 months, pay for only ${12 - free}.'),
+                        style: const TextStyle(fontFamily: 'Figtree', fontSize: 12.5, color: Color(0xCC3A2A12))),
+                  ]),
+                ),
+              ]),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
   List<(IconData, String, String)> get _features => [
         (Icons.auto_stories_rounded, l('15 bölümlük tam rapor', 'Full 15-section report'),
             l('Aşk, kariyer, para, gölge yönler… PDF olarak da indir.', 'Love, career, money, shadow side… also as a PDF.')),
@@ -430,17 +512,11 @@ class _PremiumScreenState extends State<PremiumScreen> {
       ];
 
   /// Yıllık plan aylığa göre yüzde kaç ucuz; hesaplanamazsa null.
-  int? _saving(Package a, Package? m) {
-    if (m == null || m.storeProduct.price <= 0) return null;
-    final v = (1 - a.storeProduct.price / (m.storeProduct.price * 12)) * 100;
+  int? _saving() {
+    final a = Store.annualPrice, m = Store.monthlyPrice;
+    if (a == null || m == null || m <= 0) return null;
+    final v = (1 - a / (m * 12)) * 100;
     return v >= 5 ? v.round() : null;
-  }
-
-  String _perMonth(Package p) {
-    final s = p.storeProduct;
-    final v = s.price / 12;
-    final f = v >= 100 ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
-    return '$f ${s.currencyCode}';
   }
 
   Widget _plan(
@@ -449,6 +525,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
           required String price,
           required String note,
           String? badge,
+          String? was,
+          bool featured = false,
           required VoidCallback onTap}) =>
       GestureDetector(
         onTap: onTap,
@@ -483,7 +561,13 @@ class _PremiumScreenState extends State<PremiumScreen> {
                 ]),
               ),
               const SizedBox(width: 8),
-              Text(price, style: T.heading.copyWith(fontSize: 15.5)),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                if (was != null)
+                  Text(was,
+                      style: T.body.copyWith(
+                          fontSize: 12.5, decoration: TextDecoration.lineThrough, decorationColor: C.grey)),
+                Text(price, style: T.heading.copyWith(fontSize: featured ? 17 : 15.5)),
+              ]),
             ]),
           ),
           if (badge != null)
@@ -492,14 +576,22 @@ class _PremiumScreenState extends State<PremiumScreen> {
               right: 16,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(10)),
-                child: Text(badge,
-                    style: const TextStyle(
-                        fontFamily: 'Figtree',
-                        fontSize: 10.5,
-                        letterSpacing: .8,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white)),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  gradient: const LinearGradient(colors: [Color(0xFFFFE7A8), Color(0xFFE2A93A)]),
+                  boxShadow: [BoxShadow(color: const Color(0xFFE2A93A).withValues(alpha: .45), blurRadius: 10)],
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.card_giftcard_rounded, size: 12, color: Color(0xFF3A2A12)),
+                  const SizedBox(width: 4),
+                  Text(badge,
+                      style: const TextStyle(
+                          fontFamily: 'Figtree',
+                          fontSize: 10.5,
+                          letterSpacing: .8,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF3A2A12))),
+                ]),
               ),
             ),
         ]),

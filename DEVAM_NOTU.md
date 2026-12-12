@@ -409,3 +409,9 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
 - Sıradaki: Premium sayfası.
 - **Kullanıcı kararı:** "3 AY BİZDEN" yalnız satın alma sayfasında (premium.dart yıllık plan rozeti + "12 ay kullan, 9 ay öde").
   Profil kartından ve ana sayfa Doğum Dosyan kartından kaldırıldı; Profil fiyat şeridinde "İstediğin an iptal et" yazıyor.
+- **Premium sayfası yenilendi (premium.dart):** üstte mor başlık kartı (altın çerçeve, yıldız, altın EMUASTRO PREMIUM,
+  "Yıllık planda 3 ay bizden · 12 ay kullan, yalnızca 9 ayını öde" altın şeridi); hemen altında planlar: yıllıkta altın
+  "3 AY BİZDEN" rozeti ve üstü çizili 12×aylık (₺599,88); parlayan mor düğme ("3 gün ücretsiz başla" / deneme yoksa
+  "Yıllık planı al · 3 ay bizden"); fiyat açıklaması; özellik listesi artık planların altında ("PREMİUM'DA NELER VAR").
+  Plan kartları Store getter'larıyla çiziliyor (web önizlemede de görünür). `Store.formatLike` fiyat metnini aynı biçimde
+  yeniden yazar (test: `test/price_format_test.dart`). Görüntüler: `ekran/13_*`.
