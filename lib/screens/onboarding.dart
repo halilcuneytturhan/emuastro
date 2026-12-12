@@ -16,6 +16,8 @@ import '../widgets/surface.dart';
 import 'friends.dart' show fmtDate;
 import 'legal.dart';
 import 'premium.dart';
+import '../widgets/premium_bits.dart';
+import '../widgets/sprites.dart';
 import '../widgets/place_picker.dart';
 
 /// İlk açılış: isim, doğum tarihi, saat, yer ve gizlilik onayı.
@@ -733,38 +735,62 @@ extension on _PrepareScreenState {
     return Padding(
       padding: const EdgeInsets.only(top: 18),
       child: Column(children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: C.panel, borderRadius: BorderRadius.circular(20)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(l('$total bölümlük raporun hazır', 'Your $total-section report is ready'),
-                style: T.heading.copyWith(fontSize: 15.5)),
-            const SizedBox(height: 4),
-            Text(l('1 bölüm açık. Diğerleri Premium’da seni bekliyor.', '1 section is open. The rest are waiting in Premium.'),
-                style: T.body.copyWith(fontSize: 12.8)),
-            const SizedBox(height: 10),
-            for (final t in locked)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Row(children: [
-                  Icon(Icons.lock_outline_rounded, size: 16, color: C.accent),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(t, style: T.body.copyWith(color: C.ink, fontSize: 13.2, fontWeight: FontWeight.w600))),
-                ]),
-              ),
-            Text(l('Günde $kPremiumDailyQuestions soru, saat saat gün planı ve daha fazlası', '$kPremiumDailyQuestions questions a day, hourly plan and more'),
-                style: T.body.copyWith(fontSize: 12.2)),
-          ]),
+        GoldFrame(
+          on: true,
+          child: Pearl(
+            pal: Pal.purpleBand,
+            radius: 20,
+            sheenAt: const Alignment(.6, -.6),
+            sheenSize: .55,
+            shadowAlpha: .45,
+            shadowBlur: 16,
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const PremiumKicker('EMUASTRO PREMIUM'),
+                const Spacer(),
+                const Sprite('star', size: 26, cells: 18),
+              ]),
+              const SizedBox(height: 10),
+              Text(l('$total bölümlük raporun hazır', 'Your $total-section report is ready'),
+                  style: const TextStyle(fontFamily: 'InterTight', fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
+              const SizedBox(height: 4),
+              Text(l('1 bölüm açık. Diğerleri Premium’da seni bekliyor.', '1 section is open. The rest are waiting in Premium.'),
+                  style: TextStyle(fontFamily: 'Figtree', fontSize: 12.8, color: Colors.white.withValues(alpha: .82))),
+              const SizedBox(height: 10),
+              for (final t in locked)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(children: [
+                    const Icon(Icons.lock_outline_rounded, size: 16, color: premiumGold),
+                    const SizedBox(width: 8),
+                    Expanded(
+                        child: Text(t,
+                            style: const TextStyle(
+                                fontFamily: 'Figtree', fontSize: 13.2, fontWeight: FontWeight.w700, color: Colors.white))),
+                  ]),
+                ),
+              Text(l('Günde $kPremiumDailyQuestions soru, saat saat gün planı ve daha fazlası', '$kPremiumDailyQuestions questions a day, hourly plan and more'),
+                  style: TextStyle(fontFamily: 'Figtree', fontSize: 12.2, color: Colors.white.withValues(alpha: .75))),
+            ]),
+          ),
         ),
-        const SizedBox(height: 14),
-        Pressable(
+        const SizedBox(height: 16),
+        GestureDetector(
           onTap: _try,
-          child: Container(
-            height: 52,
-            decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(26)),
-            alignment: Alignment.center,
-            child: Text(Store.ctaLabel(),
-                style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 15, color: Colors.white)),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              boxShadow: [BoxShadow(color: C.accent.withValues(alpha: .35), blurRadius: 18, offset: const Offset(0, 8))],
+            ),
+            child: ShineButton(
+              height: 52,
+              color: C.accent,
+              child: Center(
+                child: Text(Store.ctaLabel(),
+                    style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 15, color: Colors.white)),
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 4),

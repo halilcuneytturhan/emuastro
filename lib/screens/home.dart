@@ -1217,6 +1217,9 @@ class _TomorrowCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           gradient: const LinearGradient(colors: [Color(0xFF2E2358), Color(0xFF1A1438)]),
           border: Border.all(color: gold.withValues(alpha: .6)),
+          boxShadow: open
+              ? null
+              : [BoxShadow(color: const Color(0xFFE2A93A).withValues(alpha: .22), blurRadius: 18, spreadRadius: 1)],
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -1244,9 +1247,20 @@ class _TomorrowCard extends StatelessWidget {
               child: Text(l('Bu ayın en uygun günlerini bul', 'Find this month’s best days'),
                   style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w700, fontSize: 13, color: Colors.white)),
             ),
-            Text(open ? '' : l('Premium', 'Premium'),
-                style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 12, color: gold)),
-            const Icon(Icons.chevron_right_rounded, color: gold),
+            if (open)
+              const Icon(Icons.chevron_right_rounded, color: gold)
+            else
+              Container(
+                padding: const EdgeInsets.fromLTRB(9, 4, 5, 4),
+                decoration: BoxDecoration(gradient: premiumGoldGradient, borderRadius: BorderRadius.circular(11)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.lock_rounded, size: 12, color: premiumOnGold),
+                  const SizedBox(width: 4),
+                  Text(l('Premium', 'Premium'),
+                      style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 11.5, color: premiumOnGold)),
+                  const Icon(Icons.chevron_right_rounded, size: 16, color: premiumOnGold),
+                ]),
+              ),
           ]),
         ]),
       ),

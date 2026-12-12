@@ -162,3 +162,59 @@ class _ShineButtonState extends State<ShineButton>
     );
   }
 }
+
+/// Premium düğmelerindeki altın geçiş.
+const premiumGoldGradient = LinearGradient(colors: [Color(0xFFFFE7A8), Color(0xFFE2A93A)]);
+
+/// Altın zemin üstündeki koyu kahve yazı rengi.
+const premiumOnGold = Color(0xFF3A2A12);
+
+/// "EMUASTRO PREMIUM" gibi küçük altın etiket.
+class PremiumKicker extends StatelessWidget {
+  final String text;
+  const PremiumKicker(this.text, {super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(color: premiumGold, borderRadius: BorderRadius.circular(8)),
+        child: Text(text,
+            style: const TextStyle(
+                fontFamily: 'Figtree', fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w900, color: premiumOnGold)),
+      );
+}
+
+/// Altın, üzerinden ışık süzülen kilit açma düğmesi.
+class GoldCta extends StatelessWidget {
+  final String text;
+  final VoidCallback onTap;
+  final double height;
+  final IconData icon;
+  const GoldCta(this.text,
+      {super.key, required this.onTap, this.height = 44, this.icon = Icons.lock_open_rounded});
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(height / 2),
+            boxShadow: [BoxShadow(color: const Color(0xFFE2A93A).withValues(alpha: .35), blurRadius: 14, offset: const Offset(0, 5))],
+          ),
+          child: ShineButton(
+            height: height,
+            color: premiumGold,
+            gradient: premiumGoldGradient,
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, size: 17, color: premiumOnGold),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 14, color: premiumOnGold)),
+              ),
+            ]),
+          ),
+        ),
+      );
+}

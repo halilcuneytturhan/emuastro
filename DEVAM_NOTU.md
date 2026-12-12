@@ -415,3 +415,11 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
   "Yıllık planı al · 3 ay bizden"); fiyat açıklaması; özellik listesi artık planların altında ("PREMİUM'DA NELER VAR").
   Plan kartları Store getter'larıyla çiziliyor (web önizlemede de görünür). `Store.formatLike` fiyat metnini aynı biçimde
   yeniden yazar (test: `test/price_format_test.dart`). Görüntüler: `ekran/13_*`.
+- **Diğer Premium yerleri aynı altın dile geçti** (3 ay bizden YOK, yalnız satın alma sayfasında):
+  tanıtım sonu teklifi (onboarding `_offer`: mor kart + altın çerçeve + altın etiket + altın kilitler, parlayan mor düğme),
+  Sor'da hak bitti kartı (chat `_upsell`: mor kart + altın çerçeve, beyaz parlayan düğme), rapor kilitli bölüm "Tamamını oku"
+  (altın `GoldCta`) ve rapor altı "Kalan X bölümü Premium ile aç" (altın çerçeve + altın kilit + altın "Aç"),
+  ana sayfa "Yarın için" (altın parıltı + altın "🔒 Premium" etiketi). Yeni ortak parçalar: `PremiumKicker`, `GoldCta`,
+  `premiumGoldGradient`, `premiumOnGold`. Görüntüler: `ekran/14_*`.
+- Fark edilen eski bir pürüz: tanıtım sonundaki "Güneş/Ay/Yükselen" mor kartının köşelerinde açık renkli kare kenar görünüyor
+  (web önizleme; bu değişiklikle ilgili değil). Cihazda bakılmalı.

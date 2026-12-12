@@ -7,9 +7,9 @@ import '../l10n.dart';
 import '../data/sample.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
-import '../widgets/sprites.dart';
 import '../widgets/surface.dart';
 import 'premium.dart';
+import '../widgets/premium_bits.dart';
 import 'sky_tools.dart' show openRectify;
 
 class _Back extends StatelessWidget {
@@ -270,12 +270,14 @@ class _DetailScreenState extends State<DetailScreen> {
                 const SizedBox(height: 6),
                 Pressable(
                   onTap: () => openPremium(context),
-                  child: Pearl(
+                  child: GoldFrame(
+                   on: true,
+                   child: Pearl(
                     pal: Pal.purple,
                     radius: 22,
                     padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
                     child: Row(children: [
-                      const Sprite('lock', size: 18, cells: 14),
+                      const Icon(Icons.lock_rounded, size: 20, color: premiumGold),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -287,8 +289,19 @@ class _DetailScreenState extends State<DetailScreen> {
                                 fontSize: 14,
                                 color: Colors.white)),
                       ),
-                      const Icon(Icons.chevron_right_rounded, color: Colors.white),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                            gradient: premiumGoldGradient, borderRadius: BorderRadius.circular(12)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Text(l('Aç', 'Unlock'),
+                              style: const TextStyle(
+                                  fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 12.5, color: premiumOnGold)),
+                          const Icon(Icons.chevron_right_rounded, size: 18, color: premiumOnGold),
+                        ]),
+                      ),
                     ]),
+                   ),
                   ),
                 ),
               ],
@@ -322,19 +335,7 @@ class _DetailScreenState extends State<DetailScreen> {
             ),
           ),
         const SizedBox(height: 12),
-        Pressable(
-          onTap: () => openPremium(context),
-          child: Container(
-            height: 44,
-            decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(22)),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Icon(Icons.lock_open_rounded, size: 17, color: Colors.white),
-              const SizedBox(width: 8),
-              Text(l('Tamamını oku', 'Read it all'),
-                  style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 14, color: Colors.white)),
-            ]),
-          ),
-        ),
+        GoldCta(l('Tamamını oku', 'Read it all'), onTap: () => openPremium(context)),
       ]),
     );
   }

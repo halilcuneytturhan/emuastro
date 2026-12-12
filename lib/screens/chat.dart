@@ -7,6 +7,8 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/sprites.dart';
 import 'premium.dart';
+import '../widgets/premium_bits.dart';
+import '../widgets/surface.dart';
 import 'legal.dart';
 import '../services/backend.dart';
 
@@ -290,48 +292,55 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Widget _upsell() => Container(
-        margin: const EdgeInsets.only(top: 4, bottom: 10),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: C.panel,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: C.accent.withValues(alpha: .55), width: 1.2),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const Sprite('star', size: 22, cells: 16),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
+  Widget _upsell() => Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 12),
+        child: GoldFrame(
+          on: true,
+          child: Pearl(
+            pal: Pal.purpleBand,
+            radius: 20,
+            sheenAt: const Alignment(.6, -.6),
+            sheenSize: .55,
+            shadowAlpha: .45,
+            shadowBlur: 16,
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const PremiumKicker('EMUASTRO PREMIUM'),
+                const Spacer(),
+                const Sprite('star', size: 24, cells: 16),
+              ]),
+              const SizedBox(height: 10),
+              Text(
                   _blocked != null
                       ? l('Sorun yarım kalmasın', 'Don’t leave your question hanging')
                       : l('Bugünkü soruların bitti', 'You’ve used today’s questions'),
-                  style: T.heading.copyWith(fontSize: 15.5)),
-            ),
-          ]),
-          const SizedBox(height: 6),
-          Text(
-              l('Bugünkü $kFreeDailyQuestions sorunu kullandın. Premium ile günde $kPremiumDailyQuestions soru sorabilir, raporunun tamamını açabilirsin.',
-                  'You’ve used your $kFreeDailyQuestions questions for today. With Premium you get $kPremiumDailyQuestions questions a day and your full report.'),
-              style: T.body.copyWith(fontSize: 13, height: 1.4)),
-          const SizedBox(height: 12),
-          Pressable(
-            onTap: _upgrade,
-            child: Container(
-              height: 46,
-              decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(23)),
-              alignment: Alignment.center,
-              child: Text(Store.ctaLabel(),
-                  style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 14.5, color: Colors.white)),
-            ),
+                  style: const TextStyle(fontFamily: 'InterTight', fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
+              const SizedBox(height: 6),
+              Text(
+                  l('Bugünkü $kFreeDailyQuestions sorunu kullandın. Premium ile günde $kPremiumDailyQuestions soru sorabilir, raporunun tamamını açabilirsin.',
+                      'You’ve used your $kFreeDailyQuestions questions for today. With Premium you get $kPremiumDailyQuestions questions a day and your full report.'),
+                  style: TextStyle(fontFamily: 'Figtree', fontSize: 13, height: 1.4, color: Colors.white.withValues(alpha: .85))),
+              const SizedBox(height: 14),
+              GestureDetector(
+                onTap: _upgrade,
+                child: ShineButton(
+                  height: 46,
+                  child: Center(
+                    child: Text(Store.ctaLabel(),
+                        style: const TextStyle(
+                            fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 14.5, color: Color(0xFF4B2FA8))),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: Text(l('Yarın $kFreeDailyQuestions ücretsiz hakkın yenilenir.', 'Your $kFreeDailyQuestions free questions renew tomorrow.'),
+                    style: TextStyle(fontFamily: 'Figtree', fontSize: 11.5, color: Colors.white.withValues(alpha: .7))),
+              ),
+            ]),
           ),
-          const SizedBox(height: 8),
-          Center(
-            child: Text(l('Yarın $kFreeDailyQuestions ücretsiz hakkın yenilenir.', 'Your $kFreeDailyQuestions free questions renew tomorrow.'),
-                style: T.body.copyWith(fontSize: 11.5, color: C.grey)),
-          ),
-        ]),
+        ),
       );
 
   Widget _bubble(BuildContext context, bool me, String text, {bool italic = false}) =>
