@@ -388,3 +388,6 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
 - Ekran görüntüleri `ekran/` (eski hâl 1–4, splash 5_*, 6_*, güncel splash 7_*, `yeni_splash.mp4`). Cihazda (TestFlight) bakılmalı.
 - Abonelik fiyatı kodda değil: App Store Connect → Subscriptions'tan değiştirilir.
 - Sıradaki: Premium'u göze batırma (kullanıcı hangi ekranları istediğini söyleyecek).
+- **12 Aralık: EMU rengi eski pembeye döndü** (kullanıcı isteği; splash + ikon + logo). Harf şekli EmuEzan'ın temiz harfleri,
+  renk eski pembe (orta ton ~#FCB8C8, parlak yerler ~#FED0D8), pürüzsüz tonlama; çatlak doku yok. `layer_emu.png` ve tüm ikon
+  boyları yeniden üretildi.
