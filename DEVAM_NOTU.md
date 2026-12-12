@@ -402,4 +402,8 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
 - Profil Premium kartı (profile.dart): altın çerçeve + parıltı (`_GoldFrame`), "3 AY BİZDEN" altın etiket (`_OfferPill`),
   fiyat şeridi (Yıllık plan · 12 ay kullan, 9 ay öde · ₺449,99/yıl · aylık ₺49,99), düğmede süzülen ışık (`_ShineButton`).
   Fiyat yoksa şerit ve etiket görünmez. Görüntü: `ekran/11_profil_premium_karti.png`.
-- Sıradaki: ana sayfa Doğum Dosyan kartı ve Premium sayfası (kullanıcıya sorulacak).
+- Ortak parçalar `lib/widgets/premium_bits.dart`: `premiumGold`, `GoldFrame`, `OfferPill`, `ShineButton` (yükseklik/renk/gradyan).
+- Ana sayfa Doğum Dosyan kartı (home.dart `_ChartFolderFront`), Premium değilken: sol üstte "3 AY BİZDEN", kilitli kısmı
+  altın tonlu ilerleme çubuğu, küçük beyaz "Premium" yerine altın parlayan "🔒 14 bölümü aç" düğmesi.
+  Görüntü: `ekran/12_anasayfa_dogum_dosyan.png`.
+- Sıradaki: Premium sayfası.

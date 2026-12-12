@@ -11,6 +11,7 @@ import '../widgets/dots.dart';
 import '../widgets/sprites.dart';
 import '../widgets/surface.dart';
 import '../widgets/gift_box.dart';
+import '../widgets/premium_bits.dart';
 import '../widgets/wheel.dart';
 import 'detail.dart';
 import 'daily_cards.dart';
@@ -82,7 +83,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ? Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => const DetailScreen()))
                 : openPremium(context),
-            child: _GoldFrame(
+            child: GoldFrame(
               on: kPaidFeatures && !app.premium,
               child: Pearl(
                 pal: Pal.purpleBand,
@@ -436,7 +437,7 @@ Widget _premiumCard() {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Wrap(spacing: 6, runSpacing: 6, children: [
             kicker,
-            if (free != null) _OfferPill(l('$free AY BİZDEN', '$free MONTHS FREE')),
+            if (free != null) OfferPill(l('$free AY BİZDEN', '$free MONTHS FREE')),
           ]),
           const SizedBox(height: 10),
           Text(tr('Haritanın tamamını aç'),
@@ -465,14 +466,14 @@ Widget _premiumCard() {
         decoration: BoxDecoration(
           color: Colors.black.withValues(alpha: .16),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: _gold.withValues(alpha: .45)),
+          border: Border.all(color: premiumGold.withValues(alpha: .45)),
         ),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(aText != null ? l('Yıllık plan', 'Yearly plan') : l('Aylık plan', 'Monthly plan'),
                   style: const TextStyle(
-                      fontFamily: 'Figtree', fontSize: 12, fontWeight: FontWeight.w800, color: _gold, letterSpacing: .3)),
+                      fontFamily: 'Figtree', fontSize: 12, fontWeight: FontWeight.w800, color: premiumGold, letterSpacing: .3)),
               const SizedBox(height: 2),
               Text(
                   free != null
@@ -494,7 +495,7 @@ Widget _premiumCard() {
       ),
     ],
     const SizedBox(height: 14),
-    _ShineButton(
+    ShineButton(
       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         Text(Store.ctaLabel(),
             style: const TextStyle(
@@ -504,112 +505,6 @@ Widget _premiumCard() {
       ]),
     ),
   ]);
-}
-
-const _gold = Color(0xFFE2C27F);
-
-/// Premium değilken kartın etrafındaki ince altın çerçeve ve hafif parıltı.
-class _GoldFrame extends StatelessWidget {
-  final bool on;
-  final Widget child;
-  const _GoldFrame({required this.on, required this.child});
-  @override
-  Widget build(BuildContext context) {
-    if (!on) return child;
-    return Container(
-      padding: const EdgeInsets.all(1.6),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(25.6),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFF6DFA4), Color(0xFFB8862F), Color(0xFFF6DFA4), Color(0xFFB8862F)],
-          stops: [0, .35, .7, 1],
-        ),
-        boxShadow: [
-          BoxShadow(color: const Color(0xFFE2A93A).withValues(alpha: .28), blurRadius: 22, spreadRadius: 1),
-        ],
-      ),
-      child: child,
-    );
-  }
-}
-
-/// "3 AY BİZDEN" gibi altın teklif etiketi.
-class _OfferPill extends StatelessWidget {
-  final String text;
-  const _OfferPill(this.text);
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          gradient: const LinearGradient(colors: [Color(0xFFFFE7A8), Color(0xFFE2A93A)]),
-          boxShadow: [BoxShadow(color: const Color(0xFFE2A93A).withValues(alpha: .45), blurRadius: 10)],
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.card_giftcard_rounded, size: 12, color: Color(0xFF3A2A12)),
-          const SizedBox(width: 4),
-          Text(text,
-              style: const TextStyle(
-                  fontFamily: 'Figtree', fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w900, color: Color(0xFF3A2A12))),
-        ]),
-      );
-}
-
-/// Beyaz satın alma düğmesi; üzerinden birkaç saniyede bir ışık süzülür.
-/// Animasyonlar kapalıysa düz düğme.
-class _ShineButton extends StatefulWidget {
-  final Widget child;
-  const _ShineButton({required this.child});
-  @override
-  State<_ShineButton> createState() => _ShineButtonState();
-}
-
-class _ShineButtonState extends State<_ShineButton> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 3200))..repeat();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final still = MediaQuery.disableAnimationsOf(context);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(23),
-      child: SizedBox(
-        height: 46,
-        child: Stack(fit: StackFit.expand, children: [
-          const ColoredBox(color: Colors.white),
-          if (!still)
-            AnimatedBuilder(
-              animation: _c,
-              builder: (context, _) {
-                // Turun ilk %40'ında ışık soldan sağa geçer, sonra bekler.
-                final t = (_c.value / .4).clamp(0.0, 1.0);
-                return FractionalTranslation(
-                  translation: Offset(-1 + 2.2 * t, 0),
-                  child: const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: [
-                        Color(0x00F3E3B5),
-                        Color(0x88F3E3B5),
-                        Color(0x00F3E3B5),
-                      ], stops: [.3, .5, .7]),
-                    ),
-                  ),
-                );
-              },
-            ),
-          widget.child,
-        ]),
-      ),
-    );
-  }
 }
 
 class _ArrowCircle extends StatelessWidget {

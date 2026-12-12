@@ -22,6 +22,7 @@ import 'premium.dart';
 import 'tools.dart' show QuickMatch, YearSummary, GoodDayFinder;
 import '../widgets/share_card.dart';
 import '../widgets/extras.dart';
+import '../widgets/premium_bits.dart';
 import '../services/pdf_export.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -488,6 +489,13 @@ class _ChartFolderFront extends StatelessWidget {
                   fontSize: 13.6,
                   letterSpacing: .3,
                   color: Colors.white))),
+      // Premium değilken sol üstte "3 AY BİZDEN" (fiyatlardan hesaplanır).
+      if (!app.premium && Store.freeMonths() != null)
+        Positioned(
+          left: 18,
+          top: 46,
+          child: OfferPill(l('${Store.freeMonths()} AY BİZDEN', '${Store.freeMonths()} MONTHS FREE')),
+        ),
       // dokunulabilir olduğu belli olsun: sağ üstte "aç" düğmesi
       Positioned(
         right: 18,
@@ -536,7 +544,10 @@ class _ChartFolderFront extends StatelessWidget {
         child: Container(
           height: 6,
           decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: .22),
+              // kilitli kısım altın tonda: geri kalanın Premium'da olduğu sezilsin
+              color: app.premium
+                  ? Colors.white.withValues(alpha: .22)
+                  : premiumGold.withValues(alpha: .38),
               borderRadius: BorderRadius.circular(3)),
           child: FractionallySizedBox(
             alignment: Alignment.centerLeft,
@@ -550,7 +561,8 @@ class _ChartFolderFront extends StatelessWidget {
       Positioned(
         left: 22,
         bottom: 22,
-        width: 228,
+        width: app.premium ? 228 : null,
+        right: app.premium ? null : 168,
         child: Text(tr('Mizaç, duygusal dünya, gölge yönler, aşk ve kariyer kodların.'),
             style: TextStyle(
                 fontFamily: 'Figtree',
@@ -559,34 +571,36 @@ class _ChartFolderFront extends StatelessWidget {
                 color: Colors.white.withValues(alpha: .6))),
       ),
       if (!app.premium)
-      Positioned(
-        right: 22,
-        bottom: 22,
-        child: GestureDetector(
-         onTap: () => openPremium(context),
-         child: Container(
-          width: 88,
-          height: 27,
-          decoration: BoxDecoration(
-              color: Colors.white, borderRadius: BorderRadius.circular(14)),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Sprite('lock', size: 11, cells: 11, shadow: false),
-            SizedBox(width: 9),
-            Flexible(
-              child: Text('Premium',
-                  maxLines: 1,
-                  overflow: TextOverflow.fade,
-                  softWrap: false,
-                  style: TextStyle(
-                      fontFamily: 'Figtree',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 10.4,
-                      color: Color(0xFF0B0A0F))),
+        Positioned(
+          right: 18,
+          bottom: 18,
+          width: 140,
+          child: GestureDetector(
+            onTap: () => openPremium(context),
+            // Altın, üzerinden ışık süzülen düğme: kaç bölümün kilitli olduğunu söyler.
+            child: ShineButton(
+              height: 34,
+              color: premiumGold,
+              gradient: const LinearGradient(colors: [Color(0xFFFFE7A8), Color(0xFFE2A93A)]),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Sprite('lock', size: 12, cells: 11, shadow: false),
+                const SizedBox(width: 7),
+                Flexible(
+                  child: Text(
+                      l('${app.totalSections - app.unlocked} bölümü aç', 'Unlock ${app.totalSections - app.unlocked}'),
+                      maxLines: 1,
+                      overflow: TextOverflow.fade,
+                      softWrap: false,
+                      style: const TextStyle(
+                          fontFamily: 'Figtree',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12.5,
+                          color: Color(0xFF3A2A12))),
+                ),
+              ]),
             ),
-          ]),
+          ),
         ),
-        ),
-      ),
     ]);
   }
 }
