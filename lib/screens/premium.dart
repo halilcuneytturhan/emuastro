@@ -94,6 +94,31 @@ class Store {
     };
   }
 
+  /// Yalnız önizleme derlemesi için (--dart-define=PREVIEW_PRICES=true):
+  /// web'de mağaza olmadığından ekran görüntüsünde örnek fiyat gösterilir.
+  static const _preview = bool.fromEnvironment('PREVIEW_PRICES');
+
+  static double? get monthlyPrice =>
+      monthly?.storeProduct.price ?? (_preview ? 49.99 : null);
+  static double? get annualPrice =>
+      annual?.storeProduct.price ?? (_preview ? 449.99 : null);
+  static String? get monthlyPriceText =>
+      monthly?.storeProduct.priceString ?? (_preview ? '₺49,99' : null);
+  static String? get annualPriceText =>
+      annual?.storeProduct.priceString ?? (_preview ? '₺449,99' : null);
+
+  /// Yıllık plan kaç aylık ücretine denk geliyorsa 12'den farkı: "3 ay bizden".
+  /// Mağazadaki gerçek fiyatlardan hesaplanır; yıllık fiyat o kadar aylığın
+  /// toplamını (%1 yuvarlama payıyla) aşıyorsa bir ay az sayılır, abartılmaz.
+  static int? freeMonths() {
+    final a = annualPrice, m = monthlyPrice;
+    if (a == null || m == null || m <= 0) return null;
+    var paid = (a / m).round();
+    if (a > m * paid * 1.01) paid++;
+    final free = 12 - paid;
+    return free >= 1 && free < 12 ? free : null;
+  }
+
   /// Satış düğmelerinde kullanılan kısa çağrı: deneme varsa "3 gün ücretsiz dene".
   static String ctaLabel() {
     final t = trialText(annual) ?? trialText(monthly);
@@ -302,11 +327,17 @@ class _PremiumScreenState extends State<PremiumScreen> {
                       price: l('${a.storeProduct.priceString}/yıl', '${a.storeProduct.priceString}/year'),
                       note: [
                         if (_trial(a) != null) _trial(a)!,
-                        l('aylık ~${_perMonth(a)}', '~${_perMonth(a)}/month'),
+                        if (Store.freeMonths() != null)
+                          l('12 ay kullan, ${12 - Store.freeMonths()!} ay öde',
+                              'Use 12 months, pay for ${12 - Store.freeMonths()!}')
+                        else
+                          l('aylık ~${_perMonth(a)}', '~${_perMonth(a)}/month'),
                       ].join(' · '),
-                      badge: _saving(a, m) != null
-                          ? l('%${_saving(a, m)} TASARRUF', 'SAVE ${_saving(a, m)}%')
-                          : l('EN AVANTAJLI', 'BEST VALUE'),
+                      badge: Store.freeMonths() != null
+                          ? l('${Store.freeMonths()} AY BİZDEN', '${Store.freeMonths()} MONTHS FREE')
+                          : _saving(a, m) != null
+                              ? l('%${_saving(a, m)} TASARRUF', 'SAVE ${_saving(a, m)}%')
+                              : l('EN AVANTAJLI', 'BEST VALUE'),
                       onTap: () => setState(() => yearly = true)),
                 if (a != null && m != null) const SizedBox(height: 12),
                 if (m != null)

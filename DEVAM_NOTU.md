@@ -391,3 +391,15 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
 - **12 Aralık: EMU rengi eski pembeye döndü** (kullanıcı isteği; splash + ikon + logo). Harf şekli EmuEzan'ın temiz harfleri,
   renk eski pembe (orta ton ~#FCB8C8, parlak yerler ~#FED0D8), pürüzsüz tonlama; çatlak doku yok. `layer_emu.png` ve tüm ikon
   boyları yeniden üretildi.
+
+## 12 Aralık 2026 — Fiyat kararı ve Profil Premium kartı
+- **Fiyat (kullanıcı kararı):** aylık 49,99 TL, yıllık 449,99 TL (= 9 × aylık → "3 ay bizden"). Kullanıcı ASC'de girecek
+  (Subscriptions → her ürün → Subscription Pricing, Türkiye). 3 gün deneme kalıyor.
+- `Store.freeMonths()` (premium.dart): yıllık fiyat kaç aylığa denkse 12'den farkı; gerçek mağaza fiyatlarından hesaplanır
+  (%1 yuvarlama payı, aşarsa bir ay az). `Store.monthlyPrice/annualPrice/...Text` getter'ları. Önizleme için
+  `--dart-define=PREVIEW_PRICES=true` web'de örnek fiyat (₺49,99 / ₺449,99) gösterir; normal derlemede kapalı.
+- Premium sayfası: yıllık plan rozeti "3 AY BİZDEN", notu "12 ay kullan, 9 ay öde" (hesaplanamazsa eski %/EN AVANTAJLI).
+- Profil Premium kartı (profile.dart): altın çerçeve + parıltı (`_GoldFrame`), "3 AY BİZDEN" altın etiket (`_OfferPill`),
+  fiyat şeridi (Yıllık plan · 12 ay kullan, 9 ay öde · ₺449,99/yıl · aylık ₺49,99), düğmede süzülen ışık (`_ShineButton`).
+  Fiyat yoksa şerit ve etiket görünmez. Görüntü: `ekran/11_profil_premium_karti.png`.
+- Sıradaki: ana sayfa Doğum Dosyan kartı ve Premium sayfası (kullanıcıya sorulacak).
