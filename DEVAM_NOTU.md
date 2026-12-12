@@ -379,8 +379,12 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
   `layer_word.png` artık kullanılmıyor (assets'te duruyor).
 - 3. tur: EMU harfleri EmuEzan'dakiyle aynı (temiz beyaz; kaynak emuezan `assets/images/logo_layer_emu.png`, genişliğe göre
   ölçeklenip eski harflerin yerine oturtuldu, etraftaki koyu gren temizlendi). `layer_arc.png`'deki eski çatlaklı EMU ve
-  Astro izleri silindi (y>432 boş). ASTRO yazısı biraz aşağı alındı (Alignment 0,.9). Uygulama ikonu ve `logo.png`
-  (onboarding, PDF) DEĞİŞMEDİ — hâlâ eski pembe EMU.
+  Astro izleri silindi (y>432 boş). ASTRO yazısı biraz aşağı alındı (Alignment 0,.9).
+- **Yeni ikon (12 Aralık, kullanıcı onayladı):** mor zemin + altın yay + beyaz EMU (EmuEzan) + "A S T R O" (Figtree 800,
+  iki yanda altın çizgi), grup ikonun tam ortasında. Kaynak 1024: `ekran/8_ikon_yeni_1024.png`. Uygulandığı yerler:
+  `assets/brand/logo.png` (onboarding 2 yer + PDF), iOS AppIcon'un tüm boyları, Android `mipmap-*/ic_launcher.png`,
+  `web/icons/*`, `web/favicon.png`. App Store'da yeni build ile görünür. ASC'deki mağaza ekran görüntüleri eski logoyu
+  gösteriyorsa (store_assets) sonra güncellenebilir.
 - Ekran görüntüleri `ekran/` (eski hâl 1–4, splash 5_*, 6_*, güncel splash 7_*, `yeni_splash.mp4`). Cihazda (TestFlight) bakılmalı.
 - Abonelik fiyatı kodda değil: App Store Connect → Subscriptions'tan değiştirilir.
 - Sıradaki: Premium'u göze batırma (kullanıcı hangi ekranları istediğini söyleyecek).
