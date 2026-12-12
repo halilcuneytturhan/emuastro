@@ -489,13 +489,6 @@ class _ChartFolderFront extends StatelessWidget {
                   fontSize: 13.6,
                   letterSpacing: .3,
                   color: Colors.white))),
-      // Premium değilken sol üstte "3 AY BİZDEN" (fiyatlardan hesaplanır).
-      if (!app.premium && Store.freeMonths() != null)
-        Positioned(
-          left: 18,
-          top: 46,
-          child: OfferPill(l('${Store.freeMonths()} AY BİZDEN', '${Store.freeMonths()} MONTHS FREE')),
-        ),
       // dokunulabilir olduğu belli olsun: sağ üstte "aç" düğmesi
       Positioned(
         right: 18,

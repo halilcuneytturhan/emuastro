@@ -429,16 +429,12 @@ Widget _premiumCard() {
       const _ArrowCircle(),
     ]);
   }
-  final free = Store.freeMonths();
   final mText = Store.monthlyPriceText, aText = Store.annualPriceText;
   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            kicker,
-            if (free != null) OfferPill(l('$free AY BİZDEN', '$free MONTHS FREE')),
-          ]),
+          kicker,
           const SizedBox(height: 10),
           Text(tr('Haritanın tamamını aç'),
               style: const TextStyle(
@@ -460,7 +456,7 @@ Widget _premiumCard() {
     ]),
     if (aText != null || mText != null) ...[
       const SizedBox(height: 14),
-      // Fiyat şeridi: mağazadan gelen gerçek fiyatlar; yıllıkta kaç ay hediye.
+      // Fiyat şeridi: mağazadan gelen gerçek fiyatlar. Teklif ("3 ay bizden") yalnız satın alma sayfasında.
       Container(
         padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
         decoration: BoxDecoration(
@@ -476,9 +472,7 @@ Widget _premiumCard() {
                       fontFamily: 'Figtree', fontSize: 12, fontWeight: FontWeight.w800, color: premiumGold, letterSpacing: .3)),
               const SizedBox(height: 2),
               Text(
-                  free != null
-                      ? l('12 ay kullan, ${12 - free} ay öde', 'Use 12 months, pay for ${12 - free}')
-                      : l('İstediğin an iptal et', 'Cancel anytime'),
+                  l('İstediğin an iptal et', 'Cancel anytime'),
                   style: TextStyle(fontFamily: 'Figtree', fontSize: 12.5, height: 1.3, color: dim)),
             ]),
           ),

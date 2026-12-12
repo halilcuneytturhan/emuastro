@@ -407,3 +407,5 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
   altın tonlu ilerleme çubuğu, küçük beyaz "Premium" yerine altın parlayan "🔒 14 bölümü aç" düğmesi.
   Görüntü: `ekran/12_anasayfa_dogum_dosyan.png`.
 - Sıradaki: Premium sayfası.
+- **Kullanıcı kararı:** "3 AY BİZDEN" yalnız satın alma sayfasında (premium.dart yıllık plan rozeti + "12 ay kullan, 9 ay öde").
+  Profil kartından ve ana sayfa Doğum Dosyan kartından kaldırıldı; Profil fiyat şeridinde "İstediğin an iptal et" yazıyor.
