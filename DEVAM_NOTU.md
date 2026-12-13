@@ -1,7 +1,7 @@
 # EmuAstro — Devam Notu
 
-Son güncelleme: 12 Aralık 2026. Yeni Claude oturumu bu dosyayı okuyup buradan devam etmeli.
-**En güncel durum en alttaki "1.2.1 yayın hazırlığı" bölümünde.** Üstteki eski bölümler geçmiş kaydıdır.
+Son güncelleme: 13 Aralık 2026. Yeni Claude oturumu bu dosyayı okuyup buradan devam etmeli.
+**En güncel durum en alttaki "13 Aralık" bölümünde (öncesinde "1.2.1 yayın hazırlığı").** Üstteki eski bölümler geçmiş kaydıdır.
 
 ## Yeni oturuma hızlı başlangıç
 
@@ -453,3 +453,24 @@ yeni uygulama ikonu ve logo, Profil/ana sayfa/Premium sayfası/tanıtım sonu/So
    (1.2.1'de saat bulucu ücretsiz).
 
 **Sonra:** saat bulucu ara çözümü (Premium kısmı), 1.3 ödüllü reklam, Android/Play Store.
+
+## 13 Aralık 2026 — Mağaza metinleri ve görselleri (SON DURUM)
+- **Ana dal:** GitHub'da `main` yok; varsayılan (ana) dal `claude/emuastro-astrology-app-5ndtcu`. Her şey oraya
+  birleştirildi (çalışma dalı `claude/clever-euler-yjns5b` ile aynı commit).
+- **Kullanıcı 1.2.1 build'ini aldı** (Codemagic). Fiyatları ASC'de 49,99 / 449,99 yapmayı "sonra" diye erteledi.
+- **Mağaza ekran görüntüleri yenilendi:** `store_assets/iphone_6.9` (1320×2868) ve `iphone_6.3` (1206×2622), 7'şer:
+  01 ana sayfa, 02 takvim, 03 premium, 04 rapor, 05 harita, 06 ilişkiler, 07 sohbet. Karanlık tema, web önizlemeden
+  (`PREVIEW_PRICES=true`, URL `?date=2026-12-14&lang=tr&theme=dark&tab=N&scroll=N`; `?date=` splash'ı atlar).
+  Kullanıcı görselleri GitHub'dan buldu, yüklüyor. **03_premium ₺49,99/₺449,99 gösteriyor: ASC fiyatları
+  değişmeden yüklenmemeli.**
+- **Yenilikler metni (TR+EN):** `store_assets/yenilikler_1.2.1.md`. "3 ay bizden" cümlesi de fiyatlara bağlı.
+- **Abonelik metinleri:** `store_assets/abonelik_aciklamasi.md` (ürün ad/açıklama + uygulama açıklamasının sonundaki
+  abonelik bloğu, EULA/Gizlilik linkleriyle). Kullanıcı ad/açıklamaları 1.2.0'da zaten girmişti; yalnız "doğum saati
+  bulucu" Premium diye geçiyorsa silinmeli.
+- **İngilizce:** uygulamada 26 Kasım'dan beri var (Profil → çark → Ayarlar → Dil: Sistem/Türkçe/English). Kullanıcı
+  "dil değiştirme yeri yok" dedi; web'de var (`ekran/16_ayarlar_dil.png`). Telefondaki ekranı henüz gelmedi →
+  yeni oturumda telefondan ekran görüntüsü iste, eski build mi bakıyor kontrol et. App Store sayfasında İngilizce
+  yerelleştirme yok (yalnız Türkçe); istenirse ASC'de English (U.S.) eklenir, metin/görseller hazırlanır.
+- Ayarlar > Hakkında'daki "EmuAstro 1.0" → "EmuAstro 1.2.1" yapıldı (alınan build'de yok, sonraki build'e girer).
+- **Açık işler:** ASC fiyatları, TestFlight kontrolü (yukarıdaki liste), 1.2.1 gönderimi, İngilizce sorunu netleşmesi;
+  sonra saat bulucu ara çözümü, 1.3 ödüllü reklam, Android/Play Store.
