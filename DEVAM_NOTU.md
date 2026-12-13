@@ -95,7 +95,7 @@ Bu değişikliklerin hiçbiri commit/push edilmedi.
 - Paket kimliği `com.emuastro.app`. Codemagic (EmuFit ASC) ile derlendi, TestFlight'a yüklendi.
 - App Store Connect: App Information (ad "EmuAstro: Astroloji ve Harita", Lifestyle/Entertainment, yaş 13+ override),
   ücretsiz, App Privacy yayınlandı (Name, Phone, Other User Content, User ID, Other Data; takip yok),
-  açıklama/anahtar kelime/destek URL, 5 ekran görüntüsü (`store_assets/iphone_6.3`, `iphone_6.9`), review notu.
+  açıklama/anahtar kelime/destek URL, 7 ekran görüntüsü (`store_assets/iphone_6.3`, `iphone_6.9`; 1.2.1 için yenilendi), review notu.
 - **Waiting for Review.** Manuel yayın seçili: onay gelince "Release This Version".
 - Sonraki: ret gelirse düzelt; v1.1'de Premium (RevenueCat → `kPaidFeatures = true`), Android imza + Play Store.
 
