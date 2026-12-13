@@ -93,7 +93,7 @@ const _en = <String, String>{
   'EMU ROZETİ · EMU ROZETİ · ': 'EMU BADGE · EMU BADGE · ',
   'EMUASTRO’YA SOR': 'ASK EMUASTRO',
   'Ekle': 'Add',
-  'EmuAstro 1.0 · logo ve marka EmuAstro’ya aittir': 'EmuAstro 1.0 · logo and brand belong to EmuAstro',
+  'EmuAstro 1.2.1 · logo ve marka EmuAstro’ya aittir': 'EmuAstro 1.2.1 · logo and brand belong to EmuAstro',
   'EmuAstro uygulamasının geliştiricisi. İletişim bilgisi mağaza sayfasında yer alır.': 'The developer of the EmuAstro app. Contact details are on the store page.',
   'En fazla 3 arkadaşına hediye gönderebilirsin.': 'You can gift up to 3 friends.',
   'En parlak ay': 'Brightest month',

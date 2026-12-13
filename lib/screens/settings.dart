@@ -134,7 +134,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               row(tr('Aydınlatma Metni ve Gizlilik'), tr('KVKK kapsamındaki bilgilendirme'), () => openLegal(context)),
-              row(tr('Hakkında'), tr('EmuAstro 1.0 · logo ve marka EmuAstro’ya aittir'), () => showInfo(context, 'EmuAstro',
+              row(tr('Hakkında'), tr('EmuAstro 1.2.1 · logo ve marka EmuAstro’ya aittir'), () => showInfo(context, 'EmuAstro',
                   tr('Gezegen konumları cihazda hesaplanır (Schlyter yöntemi, ~1–2 yay dakikası doğruluk). Ev sistemi: eşit ev. Yorumlar eğlence ve öz farkındalık amaçlıdır.'))),
               const SizedBox(height: 12),
               row(tr('Hesabı ve tüm verileri sil'), tr('Sunucudaki hesabın ve cihazdaki profil, arkadaşlar, sohbet ve rozetler kalıcı silinir'), () async {
