@@ -501,6 +501,8 @@ class _PremiumScreenState extends State<PremiumScreen> {
             l('Aşk, kariyer, para, gölge yönler… PDF olarak da indir.', 'Love, career, money, shadow side… also as a PDF.')),
         (Icons.forum_rounded, l('Günde $kPremiumDailyQuestions soru', '$kPremiumDailyQuestions questions a day'),
             l('Astroloğuna her gün daha fazlasını sor.', 'Ask your astrologer more every day.')),
+        (Icons.access_time_filled_rounded, l('Doğum saati bulucu', 'Birth time finder'),
+            l('Saatini bilmiyorsan aralığını bul, haritanı netleştir.', 'Don’t know your time? Find the window, sharpen your chart.')),
         (Icons.schedule_rounded, l('Saat saat gün planı', 'Hour-by-hour plan'),
             l('Hangi saat ne için güçlü, haftalık bültenle birlikte.', 'Which hour is strong for what, plus a weekly bulletin.')),
         (Icons.nightlight_round, l('Ay ritüelleri ve retro rehberi', 'Moon rituals and retrograde guide'),

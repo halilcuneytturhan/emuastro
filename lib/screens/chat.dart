@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/sprites.dart';
 import 'premium.dart';
+import '../services/ads.dart';
 import '../widgets/premium_bits.dart';
 import '../widgets/surface.dart';
 import 'legal.dart';
@@ -45,6 +46,53 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(() => _blocked = null);
     if (q != null) _send(q);
   }
+  bool _adBusy = false;
+  bool get _canWatchAd => Ads.supported && app.adQuestionsToday < kAdQuestionsPerDay;
+
+  /// Reklamı izleyene +1 soru. Ödülü sunucu Google'dan alır; birkaç saniye gecikebilir,
+  /// bu yüzden bekleyen soru kısa aralıklarla yeniden denenir.
+  Future<void> _watchAd() async {
+    if (_adBusy) return;
+    setState(() => _adBusy = true);
+    final earned = await Ads.show();
+    if (!mounted) return;
+    if (!earned) {
+      setState(() => _adBusy = false);
+      showInfo(context, l('Reklam açılamadı', 'Couldn’t load the ad'),
+          l('Şu an gösterilecek reklam yok. Biraz sonra yeniden dene.', 'No ad is available right now. Try again in a moment.'));
+      return;
+    }
+    app.addAdQuestion();
+    final q = _blocked;
+    if (q == null) {
+      setState(() => _adBusy = false);
+      return;
+    }
+    setState(() {
+      _blocked = null;
+      _pending = q;
+    });
+    _scrollEnd();
+    String? err;
+    for (var i = 0; i < 5; i++) {
+      if (i > 0) await Future.delayed(const Duration(seconds: 2));
+      err = await app.askAsync(q);
+      if (err == null) break;
+    }
+    if (!mounted) return;
+    setState(() {
+      _pending = null;
+      _adBusy = false;
+      if (err != null) _blocked = q;
+    });
+    if (err != null) {
+      showInfo(context, l('Biraz bekle', 'Hang on'),
+          l('Hakkın birkaç saniye içinde tanımlanacak. Sorunu yeniden göndermek için tekrar dene.',
+              'Your extra question will arrive in a few seconds. Try sending again.'));
+    }
+    _scrollEnd();
+  }
+
   // Ekranda yalnız bu oturumun soruları görünür; öncekiler "Önceki sorular"da.
   late int _start = app.chat.length;
   List<ChatMsg> get _now => app.chat.length >= _start ? app.chat.sublist(_start) : app.chat;
@@ -318,8 +366,8 @@ class _ChatScreenState extends State<ChatScreen> {
                   style: const TextStyle(fontFamily: 'InterTight', fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
               const SizedBox(height: 6),
               Text(
-                  l('Bugünkü $kFreeDailyQuestions sorunu kullandın. Premium ile günde $kPremiumDailyQuestions soru sorabilir, raporunun tamamını açabilirsin.',
-                      'You’ve used your $kFreeDailyQuestions questions for today. With Premium you get $kPremiumDailyQuestions questions a day and your full report.'),
+                  l('Bugünkü ücretsiz sorularını kullandın. Premium ile günde $kPremiumDailyQuestions soru sorabilir, raporunun tamamını açabilirsin.',
+                      'You’ve used your free questions for today. With Premium you get $kPremiumDailyQuestions questions a day and your full report.'),
                   style: TextStyle(fontFamily: 'Figtree', fontSize: 13, height: 1.4, color: Colors.white.withValues(alpha: .85))),
               const SizedBox(height: 14),
               GestureDetector(
@@ -333,6 +381,28 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
               ),
+              if (_canWatchAd) ...[
+                const SizedBox(height: 8),
+                GestureDetector(
+                  onTap: _adBusy ? null : _watchAd,
+                  child: Container(
+                    height: 44,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: Colors.white.withValues(alpha: .7), width: 1.3),
+                    ),
+                    alignment: Alignment.center,
+                    child: _adBusy
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white))
+                        : Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.play_circle_outline_rounded, size: 19, color: Colors.white),
+                            const SizedBox(width: 7),
+                            Text(l('Reklam izle, 1 soru kazan', 'Watch an ad, get 1 question'),
+                                style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 14, color: Colors.white)),
+                          ]),
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               Center(
                 child: Text(l('Yarın $kFreeDailyQuestions ücretsiz hakkın yenilenir.', 'Your $kFreeDailyQuestions free questions renew tomorrow.'),

@@ -354,7 +354,7 @@ Testler: `flutter test` → yalnız eski ay testi (extra_test.dart, Türkiye saa
 - 1.2.0 onaylandı, Ready for Distribution; abonelikler (aylık/yıllık) yayında. Mağazaya yayılması birkaç saat sürdü (önce 1.1 indi).
   Sıradaki: canlıda gerçek satın alma/geri yükleme kontrolü, sonra 1.3 (ödüllü reklam), Android/Play Store.
 
-## 10 Aralık 2026 — Premium öne çıkarıldı (COMMIT EDİLMEDİ, 1.2.1'e girecek)
+## 10 Aralık 2026 — Premium öne çıkarıldı (commit dbba580, 1.2.1'e girecek)
 - Tanıtım sonu (onboarding.dart `_PrepareScreen`): harita hazır olunca Premium değilse teklif kartı (15 bölüm, kilitli
   Aşk dili/Kariyer kodu/Gölge yönler, günde 10 soru) + `Store.ctaLabel()` ("3 gün ücretsiz dene"; deneme yoksa "Premium'u gör")
   + her zaman görünen "Şimdilik geç".
@@ -474,3 +474,47 @@ yeni uygulama ikonu ve logo, Profil/ana sayfa/Premium sayfası/tanıtım sonu/So
 - Ayarlar > Hakkında'daki "EmuAstro 1.0" → "EmuAstro 1.2.1" yapıldı (alınan build'de yok, sonraki build'e girer).
 - **Açık işler:** ASC fiyatları, TestFlight kontrolü (yukarıdaki liste), 1.2.1 gönderimi, İngilizce sorunu netleşmesi;
   sonra saat bulucu ara çözümü, 1.3 ödüllü reklam, Android/Play Store.
+
+## 12 Aralık 2026 — Abonelik fiyatları güncellendi (ASC)
+- App Store Connect'te yeni fiyatlar **13 Aralık 2026**'dan itibaren 175 ülkede geçerli (Türkiye temel fiyat):
+  - Aylık (`emuastro_premium_monthly`): **49,99 ₺**
+  - Yıllık (`emuastro_premium_yearly`): **449,99 ₺** → 12 aylığa göre ~%25 tasarruf ("3 ay bizden").
+- Aylıkta mevcut abonelerin fiyatı korunmadı ("Price not preserved"): yenilemede yeni fiyat uygulanır.
+- Kodda değişiklik yok: fiyatlar ve "%X TASARRUF" rozeti mağazadan otomatik hesaplanıyor (premium.dart `_saving`).
+  Rozet metnini "3 AY BEDAVA" yapma fikri konuşuldu, kullanıcı istemedi.
+
+## 13 Aralık 2026 — 1.2.1+8: saat bulucu Premium + ödüllü reklam (tek gönderim)
+- Kullanıcı kararı: 1.2.1 henüz ASC'ye gönderilmedi (13 Aralık build'i alındı ama eskidi); saat bulucu Premium kısmı ve
+  ödüllü reklam aynı 1.2.1'e girecek → Codemagic'te YENİ build gerekli. `store_assets/yenilikler_1.2.1.md` ve abonelik
+  açıklamasına saat bulucu (Premium) ve reklamla soru eklenmeli.
+- **Saat bulucu:** sorular + en olası Yükselen herkese açık. Saat aralığı, diğer olasılıklar ve saat seçimi
+  `PremiumFeature.birthTime` (sky_tools.dart `_lock`): kilitli kart + `Store.ctaLabel()` → Premium sayfası. Premium sayfasına
+  "Doğum saati bulucu" maddesi eklendi. `rectify_screen_test` iki durumu da test ediyor. ASC abonelik açıklamasına eklenmeli.
+- **Ödüllü reklam (kullanıcı kararı: A + kişiselleştirilmemiş):** Sor'da hak bitince kartta "Reklam izle, 1 soru kazan"
+  (chat.dart `_watchAd`); günde en fazla 3 (`kAdQuestionsPerDay`). Bekleyen soru ödülden sonra kendiliğinden gönderilir.
+  - `lib/services/ads.dart` (google_mobile_ads 9.3, `nonPersonalizedAds: true`, ATT yok, SSV userId = Supabase id).
+  - Sunucu: `supabase/migrations_manual/007_ad_rewards.sql` (chat_usage.bonus, ad_rewards, `grant_ad_question`),
+    yeni fonksiyon `admob-ssv` (Google imzası doğrulanır), astro-chat limiti = 3 + bonus.
+  - Sıra: önce 007 SQL, sonra `functions deploy admob-ssv --use-api --no-verify-jwt`, sonra astro-chat deploy.
+  - **Şu an Google TEST ID'leri:** ads.dart (birim ID'leri), Info.plist `GADApplicationIdentifier`, AndroidManifest meta-data.
+    Kullanıcı AdMob hesabı açıp gerçek App ID + ödüllü birim ID'sini verecek; AdMob panelinde birimin SSV URL'si
+    `https://kdetlfanhyoezdjpyfli.supabase.co/functions/v1/admob-ssv` olmalı.
+  - ASC: App Privacy'ye reklam verisi (Advertising Data, Product Interaction, Device ID; takip yok), yaş/reklam beyanı güncellenmeli.
+- **14 Aralık — sunucuya yüklendi:** 007 SQL (canlıda), `admob-ssv` (v2, --no-verify-jwt; sahte imza 401, panel testi 200),
+  `astro-chat` (v21: sınır = 3 + chat_usage.bonus). `grant_ad_question` rollback içinde denendi (ikinci aynı işlem -1).
+- **DİKKAT — eski 1.3 dalı bulundu:** `claude/emuastro-1.3-reklam` (8 Aralık) reklamı zaten yazmıştı: banner + ödüllü, UMP/ATT
+  (kişiselleştirilmiş), `admob-reward` fonksiyonu (canlıda hâlâ duruyor, artık kullanılmıyor), 006_ad_rewards.sql (ad_rewards
+  tablosu oradan; 007 bu tabloya `day` ile yazıyor). Canlıdaki astro-chat artık o dalın sayımını değil `bonus`'u kullanıyor:
+  o dal olduğu gibi birleştirilirse sunucu tarafı uyuşmaz. Bu dal kullanıcıya soruldu.
+- **14 Aralık — eski daldan alınanlar (kullanıcı kararı: yalnız metin + ID kontrolü, banner yok):**
+  - Birim ID: `--dart-define=ADMOB_REWARDED_IOS` (ads.dart). Debug'da Google test ID; release'te ID yoksa reklam düğmesi hiç görünmez.
+  - codemagic.yaml: `ADMOB_APP_ID_IOS` ve `ADMOB_REWARDED_IOS` zorunlu (test ID ya da eksikse build durur), App ID'yi
+    PlistBuddy Info.plist'e yazar. Kullanıcı bu iki değişkeni Codemagic `emuastro_yayin` grubuna eklemeli.
+  - Gizlilik: legal.dart + l10n "Reklamlar" bölümü, docs/privacy.html TR/EN (ödüllü, kişiselleştirilmemiş, takip yok);
+    "üçüncü taraflar"a AdMob eklendi. docs/ GitHub Pages'e push'la yayına çıkar.
+  - Eski dal `claude/emuastro-1.3-reklam` artık birleştirilmeyecek; canlıdaki `admob-reward` fonksiyonu kullanılmıyor (silinebilir).
+- **AdMob kimlikleri (14 Aralık):** App ID `ca-app-pub-6421157294075465~7843336460`, ödüllü birim
+  `ca-app-pub-6421157294075465/1789384803` (Codemagic'e girilecek). Banner birimi (…/9061370164) kullanılmıyor.
+  Ödüllü birimin SSV adresi kullanıcı tarafından `admob-ssv` olarak değiştirildi.
+- `docs/app-ads.txt` hazır ama proje sayfası alt klasörde (`halilcuneytturhan.github.io/emuastro/`); AdMob kök adrese bakar →
+  `halilcuneytturhan.github.io` reposu kullanıcıda zaten var: dosyayı onun köküne koymak gerekiyor. ASC'deki geliştirici web sitesi bu alan adında olmalı.

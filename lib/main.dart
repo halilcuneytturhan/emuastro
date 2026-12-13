@@ -20,6 +20,7 @@ import 'theme.dart';
 import 'widgets/common.dart' show showInfo;
 import 'widgets/nav.dart';
 import 'widgets/surface.dart';
+import 'services/ads.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -37,6 +38,7 @@ Future<void> main() async {
   // Ağ ve bildirim kurulumu ilk kareyi bekletmesin: arka planda sürer.
   unawaited(Backend.init().then((_) {
     if (kPaidFeatures) Store.init();
+    Ads.init();
   }));
   unawaited(Notifications.init().then((_) {
     if (app.onboarded) Notifications.reschedule();

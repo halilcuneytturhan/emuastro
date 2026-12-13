@@ -5,7 +5,7 @@ import 'package:emuastro/l10n.dart';
 import 'package:emuastro/screens/sky_tools.dart';
 
 void main() {
-  testWidgets('saat bulucu: Premium olmadan açılır, soru → sonuç → saat kaydı', (t) async {
+  Future<void> run(WidgetTester t, {required bool premium}) async {
     t.view.physicalSize = const Size(390 * 3, 844 * 3);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
@@ -16,7 +16,9 @@ void main() {
         reason: 'test kurulumu');
     app.lastBirthEdit = DateTime.now(); // aylık sınır dolu olsa bile ilk saat eklenebilmeli
     expect(app.profile.timeKnown, isFalse);
-    expect(app.can(PremiumFeature.fullReport), isFalse, reason: 'kullanıcı Premium değil');
+    app.purchased = premium;
+    addTearDown(() => app.purchased = false);
+    expect(app.can(PremiumFeature.birthTime), premium);
 
     await t.pumpWidget(MaterialApp(home: Builder(
       builder: (ctx) => Scaffold(
@@ -43,6 +45,17 @@ void main() {
     expect(find.text('Yükselen Koç'), findsOneWidget);
     expect(find.textContaining('%100 uyum'), findsOneWidget);
 
+    if (!premium) {
+      // Yükselen herkese açık; aralık, diğer olasılıklar ve saat seçimi kilitli.
+      expect(find.text('Doğum saatini netleştir'), findsOneWidget);
+      expect(find.text('Bu aralıktan saat seç'), findsNothing);
+      expect(find.textContaining('Doğum saati aralığı'), findsNothing);
+      expect(find.text('Diğer olasılıklar'.toUpperCase()), findsNothing);
+      expect(app.profile.timeKnown, isFalse);
+      return;
+    }
+    expect(find.text('Doğum saatini netleştir'), findsNothing);
+
     await t.tap(find.text('Bu aralıktan saat seç'));
     await t.pumpAndSettle();
     await t.tap(find.byIcon(Icons.check_rounded).last);
@@ -51,5 +64,8 @@ void main() {
     expect(find.text('Haritan güncellendi'), findsOneWidget);
     expect(app.profile.timeKnown, isTrue);
     expect(app.asc, 'Koç');
-  });
+  }
+
+  testWidgets('saat bulucu: Premium değilse Yükselen açık, saat kısmı kilitli', (t) => run(t, premium: false));
+  testWidgets('saat bulucu: Premium ile soru → sonuç → saat kaydı', (t) => run(t, premium: true));
 }

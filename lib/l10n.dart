@@ -235,6 +235,9 @@ const _en = <String, String>{
   'Satürn bağı: ilişki ciddiyet ve kalıcılık taşıyor.': 'Saturn bond: this relationship carries commitment and permanence.',
   'Satın alma': 'Purchase',
   'Satın almalar': 'Purchases',
+  'Reklamlar': 'Ads',
+  'Sor’da soru hakkın bitince istersen Google AdMob ödüllü reklamı izleyip ek soru kazanabilirsin; reklam yalnız sen düğmeye bastığında açılır, Premium’da gösterilmez. Reklamlar kişiselleştirilmez ve takip izni istenmez. AdMob reklamı göstermek, ölçmek ve kötüye kullanımı önlemek için cihaz bilgisi, yaklaşık konum (IP’den) ve reklam etkileşimi gibi verileri işleyebilir. Kazandığın soru hakkı, anonim hesap kimliğinle sunucumuzda kaydedilir.':
+      'When you run out of questions in Ask, you can choose to watch a Google AdMob rewarded ad for an extra question; the ad only opens when you tap the button and is never shown in Premium. Ads are not personalised and no tracking permission is requested. AdMob may process device information, approximate location (from IP) and ad interactions to serve and measure ads and prevent abuse. Questions you earn are recorded on our server with your anonymous account ID.',
   'Satın alımları geri yükle': 'Restore purchases',
   'Senin yılın tek kartta': 'Your year on one card',
   'Seri ödülü': 'Streak reward',

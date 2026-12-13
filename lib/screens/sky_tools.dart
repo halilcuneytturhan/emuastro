@@ -11,6 +11,7 @@ import '../widgets/pickers.dart';
 import '../widgets/sprites.dart';
 import '../widgets/surface.dart';
 import 'friends.dart' show fmtDate;
+import 'premium.dart' show openPremium, Store;
 
 Widget _page(BuildContext context, String kicker, String title, List<Widget> children,
     {String? sub}) {
@@ -709,6 +710,55 @@ class _RectifyScreenState extends State<RectifyScreen> {
         ),
       );
 
+  /// Premium değilse: saat aralığı, diğer olasılıklar ve saat seçimi kilitli.
+  Widget _lock(int others) => Container(
+        margin: const EdgeInsets.only(top: 18),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: C.panel,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: C.accent.withValues(alpha: .55), width: 1.2),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(Icons.lock_rounded, size: 20, color: C.accent),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(l('Doğum saatini netleştir', 'Pin down your birth time'),
+                  style: T.heading.copyWith(fontSize: 15.5)),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          for (final t in [
+            l('Bu Yükselen için doğum saati aralığın', 'Your birth time window for this Rising sign'),
+            if (others > 0) l('$others olasılık daha ve uyum oranları', '$others more possibilities with match rates'),
+            l('Aralıktan saatini seç, haritan güncellensin', 'Pick your time and update your chart'),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(Icons.check_rounded, size: 16, color: C.accent),
+                const SizedBox(width: 8),
+                Expanded(child: Text(t, style: T.body.copyWith(fontSize: 13))),
+              ]),
+            ),
+          const SizedBox(height: 10),
+          Pressable(
+            onTap: () async {
+              await openPremium(context);
+              if (mounted) setState(() {});
+            },
+            child: Container(
+              height: 46,
+              decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(23)),
+              alignment: Alignment.center,
+              child: Text(Store.ctaLabel(),
+                  style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 14.5, color: Colors.white)),
+            ),
+          ),
+        ]),
+      );
+
   Widget _result() {
     final r = result ?? const [];
     if (r.isEmpty) {
@@ -717,6 +767,7 @@ class _RectifyScreenState extends State<RectifyScreen> {
     }
     final (sign, score, range) = r.first;
     final pct = (score / _n * 100).round();
+    final open = app.can(PremiumFeature.birthTime);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(upper(l('Sonuç', 'Result')), style: T.sectionLabel),
       const SizedBox(height: 8),
@@ -743,6 +794,7 @@ class _RectifyScreenState extends State<RectifyScreen> {
           const SizedBox(height: 6),
           Text(_firstTrait(sign),
               style: TextStyle(fontFamily: 'Figtree', fontSize: 13.5, color: Colors.white.withValues(alpha: .85))),
+          if (open) ...[
           const SizedBox(height: 16),
           Row(children: [
             Icon(Icons.schedule_rounded, size: 18, color: Colors.white.withValues(alpha: .85)),
@@ -765,9 +817,11 @@ class _RectifyScreenState extends State<RectifyScreen> {
               ),
             ),
           ),
+          ],
         ]),
       ),
-      if (r.length > 1) ...[
+      if (!open) _lock(r.length - 1),
+      if (open && r.length > 1) ...[
         const SizedBox(height: 22),
         Text(upper(l('Diğer olasılıklar', 'Other possibilities')), style: T.sectionLabel.copyWith(color: C.grey)),
         const SizedBox(height: 10),

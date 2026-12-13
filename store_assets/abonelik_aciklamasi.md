@@ -23,11 +23,12 @@ Not: Yıllık açıklamadaki "12 ay kullan, 9 ay öde" yalnızca fiyatlar 49,99 
 Fiyatlar eskiyse yerine şunu yaz: "Tam rapor ve tüm Premium özellikler, 1 yıl"
 
 ## Uygulama açıklamasının sonundaki abonelik bölümü (Türkçe açıklama)
-Mevcut bloğu bununla değiştir. Saat bulucu artık ücretsiz, Premium listesinde geçmiyor.
+Mevcut bloğu bununla değiştir. Saat bulucunun saat aralığı kısmı Premium (Yükselen ücretsiz).
 
 EMUASTRO PREMIUM
 • 15 bölümlük tam doğum haritası raporu (PDF olarak da)
 • Günde 10 soru
+• Doğum saati bulucu: saat aralığın ve diğer olasılıklar
 • Saat saat gün planı ve haftalık bülten
 • Ay ritüelleri ve retro rehberi
 • Derin ilişki raporları

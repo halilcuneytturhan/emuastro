@@ -20,6 +20,8 @@ export '../astro/interpret.dart'
 /// Satın alma doğrulaması (RevenueCat vb.) hazır olunca true yapılır.
 const kPaidFeatures = true;
 const kFreeDailyQuestions = 3;
+/// Ücretsiz kullanıcı reklam izleyerek günde en fazla bu kadar ek soru kazanır (sunucu: admob-ssv MAX_PER_DAY).
+const kAdQuestionsPerDay = 3;
 const kPremiumDailyQuestions = 10;
 
 /// Bir sonraki güncellemede Premium'a alınacak özellikler. Şimdilik
@@ -29,6 +31,8 @@ const kPremiumDailyQuestions = 10;
 enum PremiumFeature {
   fullReport, bestDays, yearAhead, deepSynastry, pdf, hourlyPlan,
   moonRituals, retroGuide, partnerDaily, weeklyBulletin, cardThemes,
+  /// Saat bulucuda saat aralığı, diğer olasılıklar ve saat seçimi.
+  birthTime,
 }
 
 /// Kart sırtı temaları: (anahtar, ad, üst renk, alt renk, süs rengi)
@@ -124,6 +128,8 @@ class AppData extends ChangeNotifier {
   final friends = <Friend>[];
   final chat = <ChatMsg>[];
   int questionsToday = 0;
+  /// Bugün reklam izleyerek kazanılan ek soru (sunucu da aynısını tutar).
+  int adQuestionsToday = 0;
   String? boxOpenedDay;
   bool transit = false;
   String? rewardMessage;
@@ -192,7 +198,8 @@ class AppData extends ChangeNotifier {
   int get unlocked => premium ? totalSections : 1;
   // Sohbet hakkı yalnız gerçek abonelikle artar (sunucu da premium_until'e bakar).
   // Mağaza denemesi de "purchased" sayılır; seri ödülü (24 saat) hakkı artırmaz — sunucu da böyle.
-  int get questionLimit => kPaidFeatures && (purchased || bonusActive) ? kPremiumDailyQuestions : kFreeDailyQuestions;
+  int get questionLimit => kPaidFeatures && (purchased || bonusActive) ? kPremiumDailyQuestions
+      : kFreeDailyQuestions + adQuestionsToday;
   String get sun => chart.signName('sun');
   String get moon => chart.shownSign('moon');
   String get asc => chart.shownSign('asc');
@@ -280,6 +287,7 @@ class AppData extends ChangeNotifier {
     }
     final tk = _dayKey(today);
     questionsToday = p.getString('qDay') == tk ? (p.getInt('qCount') ?? 0) : 0;
+    adQuestionsToday = p.getString('qDay') == tk ? (p.getInt('qAds') ?? 0) : 0;
     boxOpenedDay = p.getString('boxDay');
     seenEvents = p.getString('seenEvents');
     // seri: art arda açılan günler
@@ -353,6 +361,7 @@ class AppData extends ChangeNotifier {
         'chat', [for (final m in chat.length > 60 ? chat.sublist(chat.length - 60) : chat) jsonEncode(m.toJson())]);
     await p.setString('qDay', _dayKey(today));
     await p.setInt('qCount', questionsToday);
+    await p.setInt('qAds', adQuestionsToday);
     if (boxOpenedDay != null) await p.setString('boxDay', boxOpenedDay!);
   }
 
@@ -455,6 +464,7 @@ class AppData extends ChangeNotifier {
     if (_dayKey(now) == _dayKey(today)) return;
     today = now;
     questionsToday = 0;
+    adQuestionsToday = 0;
     _recompute();
   }
 
@@ -508,6 +518,13 @@ class AppData extends ChangeNotifier {
 
   // ---------- sunucu varsa sunucu, yoksa yerel ----------
 
+  /// Reklam izlendi: bugüne +1 soru (sunucudaki sınırla aynı üst sınır).
+  void addAdQuestion() {
+    if (adQuestionsToday >= kAdQuestionsPerDay) return;
+    adQuestionsToday++;
+    _commit();
+  }
+
   Future<String?> askAsync(String q) async {
     if (!Backend.enabled) return ask(q);
     try {
@@ -553,6 +570,7 @@ class AppData extends ChangeNotifier {
     _prefs?.remove('bonusUntil');
     lastBirthEdit = null;
     questionsToday = 0;
+    adQuestionsToday = 0;
     boxOpenedDay = null;
     profile
       ..name = 'buket'
