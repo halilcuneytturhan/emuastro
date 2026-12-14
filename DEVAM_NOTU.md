@@ -542,7 +542,7 @@ yeni uygulama ikonu ve logo, Profil/ana sayfa/Premium sayfası/tanıtım sonu/So
     + altın "Rozeti koleksiyonuma ekle" düğmesi.
   - "Bugün uzak dur" İngilizce kalıyordu: `app.day` açılışta dil netleşmeden hesaplanıyordu. Artık dil değişince yeniden
     hesaplanır (sample.dart `day` getter, `_dayEn`).
-  - Dışarı her paylaşım `shareOut` / `ShareCard.share` üzerinden: önce videosuz geçiş reklamı (Premium'da yok, 3 dk'da 1).
+  - Dışarı her paylaşım `shareOut` / `ShareCard.share` üzerinden: önce geçiş reklamı (video açık, kullanıcı kararı; Premium'da yok, 3 dk'da 1).
     Kapsam: kartlar, günün kartları, davet, uyum testi, PDF.
   - Bugünün pusulası (home.dart `_MoveFolders`): geçiş 460 ms, sekme/gölge/yazı derinlikle kesintisiz kayar, kaydırılan
     kart uzaklaşırken solar ve arkada yavaşça belirir.
