@@ -11,6 +11,18 @@ const KEYS_URL = "https://www.gstatic.com/admob/reward/verifier-keys.json";
 let keyCache: { at: number; keys: Map<string, CryptoKey> } | null = null;
 
 Deno.serve(async (req) => {
+  const res = await handle(req);
+  // Her çağrıyı kaydet (SSV gelmiyor mu, imza mı tutmuyor: ad_ssv_log'dan bakılır).
+  try {
+    const u = new URL(req.url);
+    const note = `${await res.clone().text()} | unit=${u.searchParams.get("ad_unit") ?? "-"} user=${u.searchParams.get("user_id") ? "var" : "yok"}`;
+    await createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!)
+      .from("ad_ssv_log").insert({ status: res.status, note: note.slice(0, 300) });
+  } catch (_) { /* kayıt başarısızsa yanıtı etkilemesin */ }
+  return res;
+});
+
+async function handle(req: Request): Promise<Response> {
   try {
     const url = new URL(req.url);
     const q = url.search.slice(1);
@@ -43,7 +55,7 @@ Deno.serve(async (req) => {
     console.error(e);
     return new Response("error", { status: 500 });
   }
-});
+}
 
 async function getKey(id: string): Promise<CryptoKey | undefined> {
   if (!keyCache || Date.now() - keyCache.at > 6 * 3600e3 || !keyCache.keys.has(id)) {

@@ -282,12 +282,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               ProfileScreen(controller: ctl[3], openRelations: () => _select(1)),
             ]),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: EmuNavBar(selectedIndex: tab, onSelected: _select),
-          ),
+          // Klavye açıkken alt bar gizlenir; yoksa Sor'da klavyenin üstüne biner.
+          if (MediaQuery.viewInsetsOf(context).bottom == 0)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: EmuNavBar(selectedIndex: tab, onSelected: _select),
+            ),
           // Günün kartları: kabuğun en üst katmanı
           Positioned.fill(
             child: ValueListenableBuilder<bool>(

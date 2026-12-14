@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../astro/interpret.dart';
 import '../data/sample.dart';
 import '../l10n.dart';
+import '../widgets/share_card.dart' show shareOut;
 
 /// Tüm başlıkları tek PDF'te toplar ve paylaşım menüsünü açar.
 /// Düzen, EMU ortak dışa aktarma şablonuna uyar (gidertakip/docs/EMU_PDF_SABLONU.md).
@@ -22,14 +23,14 @@ Future<String?> exportPdf() async {
   );
   final name = 'emuastro-${_fileSafe(app.profile.name)}.pdf';
   if (kIsWeb) {
-    await SharePlus.instance.share(ShareParams(
+    await shareOut(ShareParams(
         files: [XFile.fromData(bytes, name: name, mimeType: 'application/pdf')]));
     return null;
   }
   final dir = await getTemporaryDirectory();
   final f = File('${dir.path}/$name');
   await f.writeAsBytes(bytes);
-  await SharePlus.instance.share(
+  await shareOut(
       ShareParams(files: [XFile(f.path, mimeType: 'application/pdf')], subject: name));
   return null;
 }

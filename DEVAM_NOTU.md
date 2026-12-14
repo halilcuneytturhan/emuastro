@@ -518,3 +518,33 @@ yeni uygulama ikonu ve logo, Profil/ana sayfa/Premium sayfası/tanıtım sonu/So
   Ödüllü birimin SSV adresi kullanıcı tarafından `admob-ssv` olarak değiştirildi.
 - `docs/app-ads.txt` hazır ama proje sayfası alt klasörde (`halilcuneytturhan.github.io/emuastro/`); AdMob kök adrese bakar →
   `halilcuneytturhan.github.io` reposu kullanıcıda zaten var: dosyayı onun köküne koymak gerekiyor. ASC'deki geliştirici web sitesi bu alan adında olmalı.
+- **15 Aralık — 1.2.1 build'i (commit 0dbfd66) Codemagic'te başarılı.** Sıradaki: TestFlight'ta saat bulucu kilidi + Sor'da
+  ödüllü reklam (sonra Supabase'de `ad_rewards` / `chat_usage.bonus` kontrolü), App Privacy'ye reklam verisi, 1.2.1 gönderimi.
+- **DİKKAT (kilit dosyası):** Bu bilgisayardaki Flutter 3.50.3, Codemagic'teki 3.47.8. Yerelde `flutter pub add/get`
+  pubspec.lock'u yeni SDK'ya göre değiştiriyor (test_api 0.7.14, `listen` paketi) → Codemagic `--enforce-lockfile` ile düşüyor.
+  Paket eklerken lock farkını kontrol et; SDK'ya bağlı paketleri (test_api vb.) eski sürümde bırak.
+
+## 15 Aralık 2026 — TestFlight geri bildirimi düzeltmeleri (commit edilmedi)
+- **Klavye:** Sor'da klavye açılınca alt bar gizlenir (main.dart `viewInsetsOf`), giriş kutusu klavyenin üstüne iner (chat.dart).
+- **Reklam ödülü gelmedi:** TestFlight'ta reklam izlendi ama Google SSV hiç gelmedi (ad_rewards boş). Çözüm: reklam bitince
+  uygulama `ad-claim` fonksiyonunu çağırır (JWT, `grant_ad_question`, tx `app:<responseId>`, günde en fazla 3). SSV de kalır;
+  her SSV çağrısı `ad_ssv_log` tablosuna yazılır (008_ad_claim.sql uygulandı; ad-claim + admob-ssv deploy edildi).
+  Bilinen ödünleşim: istemci ödülü isteyebildiği için hileyle günde en fazla 3 ek soru alınabilir.
+- **Yıl özeti kartı:** yeni tasarım kullanıcıya beğenilmedi → eski mor kart + noktalı yıl korundu, yalnız düzenlendi: etiketler
+  sabit genişlikte solda, değerler sağa yaslı, satırlar ince çizgiyle ayrık, yazı boyutu ayarından etkilenmez (tools.dart `_row`).
+- **Paylaşırken geçiş reklamı** (`Ads.showInterstitial`, `ShareCard.shareWithAd`): Premium'da yok, 3 dakikada en fazla 1,
+  4 sn'de yüklenmezse paylaşım beklemez. Birim `--dart-define=ADMOB_INTERSTITIAL_IOS`; codemagic.yaml bunu da zorunlu tutar.
+  Kullanıcı AdMob'da "Geçiş" birimi açıp yalnız görüntülü (video kapalı) seçmeli ve ID'yi Codemagic'e eklemeli.
+- Gizlilik metinleri paylaşma reklamını da anlatıyor (legal.dart, l10n, docs/privacy.html).
+- TestFlight'ta fiyatların dolar görünmesi: Sandbox hesabının ülkesi (ABD). Kod sorunu değil.
+- **15 Aralık (2. tur):**
+  - Gökyüzü olayı sayfası (detail.dart `EventDetail`) yeniden: başlık kartı, "Senin için…" bölümü okunaklı panelde, rozet kartı
+    + altın "Rozeti koleksiyonuma ekle" düğmesi.
+  - "Bugün uzak dur" İngilizce kalıyordu: `app.day` açılışta dil netleşmeden hesaplanıyordu. Artık dil değişince yeniden
+    hesaplanır (sample.dart `day` getter, `_dayEn`).
+  - Dışarı her paylaşım `shareOut` / `ShareCard.share` üzerinden: önce videosuz geçiş reklamı (Premium'da yok, 3 dk'da 1).
+    Kapsam: kartlar, günün kartları, davet, uyum testi, PDF.
+  - Bugünün pusulası (home.dart `_MoveFolders`): geçiş 460 ms, sekme/gölge/yazı derinlikle kesintisiz kayar, kaydırılan
+    kart uzaklaşırken solar ve arkada yavaşça belirir.
+  - Paylaşılan her kart görselinin altına "EmuAstro · Astroloji ve Harita · App Store" şeridi eklenir (share_card.dart `_brand`,
+    ekrandaki kart değişmez). Günün kartı Story görselinde de yakalama anında uygulama adı görünür. Metin paylaşımlarında ad zaten var.

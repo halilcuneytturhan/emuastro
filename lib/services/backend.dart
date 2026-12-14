@@ -137,6 +137,12 @@ class Backend {
   }
 
   /// Gemini destekli sohbet (Edge Function: astro-chat).
+  /// Ödüllü reklam izlendi: bugüne +1 soru ister (ad-claim; günde en fazla 3, aynı reklam iki kez sayılmaz).
+  static Future<void> claimAd(String? adId) async {
+    await _ensureSession();
+    await _c.functions.invoke('ad-claim', body: {'adId': adId});
+  }
+
   static Future<String> ask(String q) async {
     final c = app.chart;
     final d = app.day;

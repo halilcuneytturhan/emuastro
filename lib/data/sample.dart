@@ -136,7 +136,21 @@ class AppData extends ChangeNotifier {
 
   // hesaplanan
   late Chart chart;
-  late Daily day;
+  // Günün metinleri dile göre üretilir; dil değişince (ya da açılışta dil sonradan netleşince) yeniden hesaplanır.
+  Daily? _day;
+  bool? _dayEn;
+  Daily get day {
+    if (_day == null || _dayEn != L.en) {
+      _day = daily(chart, today);
+      _dayEn = L.en;
+    }
+    return _day!;
+  }
+
+  set day(Daily d) {
+    _day = d;
+    _dayEn = L.en;
+  }
   late List<SkyEvent> events;
   late List<Twin> twins;
 

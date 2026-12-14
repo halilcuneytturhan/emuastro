@@ -14,6 +14,7 @@ import '../widgets/common.dart' show kSide;
 import '../widgets/dots.dart';
 import '../widgets/gift_box.dart';
 import '../widgets/surface.dart';
+import '../widgets/share_card.dart' show shareOut;
 
 /// Günün kartları: kutu ortaya gelir, kapak açılır, beş kapalı kart
 /// yelpaze gibi açılır. Kullanıcı kartları tek tek çevirir; her kart bir
@@ -65,7 +66,7 @@ class _DailyCardsScreenState extends State<DailyCardsScreen>
       final b = _shot.currentContext!.findRenderObject() as RenderRepaintBoundary;
       final img = await b.toImage(pixelRatio: 3);
       final data = await img.toByteData(format: ui.ImageByteFormat.png);
-      await SharePlus.instance.share(ShareParams(
+      await shareOut(ShareParams(
         text: l('Günün kartım · EmuAstro', 'My card of the day · EmuAstro'),
         files: [XFile.fromData(data!.buffer.asUint8List(), name: 'emuastro_story.png', mimeType: 'image/png')],
       ));
@@ -315,6 +316,20 @@ class _DailyCardsScreenState extends State<DailyCardsScreen>
               ),
             );
           }),
+        // Paylaşılan Story görselinde uygulama adı (yalnız yakalama anında görünür).
+        if (_capturing)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: mq.padding.bottom + 40,
+            child: Column(children: [
+              const Text('EmuAstro',
+                  style: TextStyle(fontFamily: 'InterTight', fontWeight: FontWeight.w800, fontSize: 22, color: Colors.white)),
+              const SizedBox(height: 3),
+              Text(l('Astroloji ve Harita · App Store', 'Astrology & Birth Chart · App Store'),
+                  style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w600, fontSize: 12.5, color: Color(0xFFE2C27F))),
+            ]),
+          ),
         // sayaç ve yönerge
         Positioned(
           left: 0,

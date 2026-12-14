@@ -8,6 +8,7 @@ import '../services/backend.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/surface.dart';
+import '../widgets/share_card.dart' show shareOut;
 
 /// "Arkadaşına öner": kullanıcının davet kodu + kod girme.
 /// Kodu yeni bir kullanıcı girince davet eden "Elçi" rozeti kazanır
@@ -182,7 +183,7 @@ class _ReferralSheetState extends State<_ReferralSheet> {
               icon: Icons.ios_share_rounded,
               onTap: code == null
                   ? null
-                  : () => SharePlus.instance.share(ShareParams(text: _shareText)),
+                  : () => shareOut(ShareParams(text: _shareText)),
             ),
           ),
           const SizedBox(width: 10),

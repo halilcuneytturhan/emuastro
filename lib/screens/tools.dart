@@ -402,7 +402,7 @@ class _QuickMatchState extends State<QuickMatch> {
           Row(children: [
             Expanded(
               child: TextButton.icon(
-                onPressed: () => SharePlus.instance.share(ShareParams(
+                onPressed: () => shareOut(ShareParams(
                     text: l('EmuAstro’da uyumumuza bak! Uygulamada İlişkiler > Hızlı uyum testi > “Kod gir” bölümüne şu kodu yaz: ${inviteCode(BirthData(app.profile.name, app.profile.local, app.profile.place))}',
                         'Check our match on EmuAstro! In the app go to Quick match test > “Enter code” and type: ${inviteCode(BirthData(app.profile.name, app.profile.local, app.profile.place))}'))),
                 icon: Icon(Icons.ios_share_rounded, color: C.accent, size: 18),
@@ -472,6 +472,7 @@ class _QuickMatchState extends State<QuickMatch> {
 
 // ---------------- YILIN ÖZETİ ----------------
 
+
 class YearSummary extends StatelessWidget {
   const YearSummary({super.key});
   @override
@@ -490,40 +491,66 @@ class YearSummary extends StatelessWidget {
         .firstOrNull;
     final text =
         l('$y yılım: en parlak ayım ${_months[bestMonth - 1]} (%$bestScore), ${app.badges.length} rozet, ${app.streak} günlük seri.', 'My $y: brightest month ${_months[bestMonth - 1]} ($bestScore%), ${app.badges.length} badges, ${app.streak}-day streak.');
+    final theme = big == null
+        ? l('Denge ve istikrar', 'Balance and stability')
+        : '${planetName[big.transit]} · ${L.en ? _outerThemeEn[big.transit] : _outerTheme[big.transit]}';
     return _scaffold(context, tr('YILIN ÖZETİ'), l('$y senin yılın', 'Your $y'), [
       ShareCard(
         text: l('$text EmuAstro’da kendi yılını gör.', '$text See your own year on EmuAstro.'),
-        child: Pearl(
-          pal: Pal.purple,
-          radius: 28,
-          padding: const EdgeInsets.all(26),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${app.profile.name} · $y', style: T.monoCard.copyWith(fontSize: 15)),
-            const SizedBox(height: 22),
-            DotText('$y', pitch: 6),
-            const SizedBox(height: 22),
-            _row(tr('En parlak ay'), '${_months[bestMonth - 1]} · %$bestScore'),
-            _row(tr('Yılın teması'), big == null ? tr('Denge ve istikrar') : '${planetName[big.transit]} · ${L.en ? _outerThemeEn[big.transit] : _outerTheme[big.transit]}'),
-            _row(tr('Kazanılan rozet'), '${app.badges.length}'),
-            _row(tr('En uzun seri'), l('${app.streak} gün', '${app.streak} days')),
-            _row(tr('Büyük üçlün'), '${app.sun} · ${app.moon} · ${app.asc}'),
-            const SizedBox(height: 8),
-            const Align(alignment: Alignment.centerRight, child: ShareTap(child: ShareIcon(size: 14))),
-          ]),
+        child: MediaQuery(
+          // Paylaşılan görsel telefondaki yazı boyutu ayarından etkilenmesin.
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+          child: Pearl(
+            pal: Pal.purple,
+            radius: 28,
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(
+                  child: Text(app.profile.name,
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: T.monoCard.copyWith(fontSize: 15)),
+                ),
+                Text(l('YILIN ÖZETİ', 'YEAR IN REVIEW'),
+                    style: TextStyle(
+                        fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 10.5, letterSpacing: 1.6,
+                        color: Colors.white.withValues(alpha: .7))),
+              ]),
+              const SizedBox(height: 20),
+              DotText('$y', pitch: 6),
+              const SizedBox(height: 22),
+              _row(tr('En parlak ay'), '${_months[bestMonth - 1]} · %$bestScore'),
+              _row(tr('Yılın teması'), theme),
+              _row(tr('Büyük üçlün'), '${app.sun} · ${app.moon} · ${app.asc}'),
+              _row(tr('Kazanılan rozet'), '${app.badges.length}'),
+              _row(tr('En uzun seri'), l('${app.streak} gün', '${app.streak} days'), last: true),
+              const SizedBox(height: 14),
+              const Align(alignment: Alignment.centerRight, child: ShareTap(child: ShareIcon(size: 14))),
+            ]),
+          ),
         ),
       ),
     ]);
   }
 
-  Widget _row(String k, String v) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Row(children: [
-          Text(k, style: TextStyle(fontFamily: 'Figtree', fontSize: 12.5, color: Colors.white.withValues(alpha: .65))),
-          const Spacer(),
-          Flexible(
-              child: Text(v,
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(fontFamily: 'Figtree', fontWeight: FontWeight.w700, fontSize: 13.5, color: Colors.white))),
+  /// Etiket solda sabit genişlikte, değer sağa yaslı; satırlar ince çizgiyle ayrılır.
+  Widget _row(String k, String v, {bool last = false}) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        decoration: BoxDecoration(
+          border: last ? null : Border(bottom: BorderSide(color: Colors.white.withValues(alpha: .14))),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SizedBox(
+            width: 118,
+            child: Text(k,
+                style: TextStyle(fontFamily: 'Figtree', fontSize: 13, height: 1.35, color: Colors.white.withValues(alpha: .7))),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(v,
+                textAlign: TextAlign.right,
+                style: const TextStyle(
+                    fontFamily: 'Figtree', fontWeight: FontWeight.w700, fontSize: 14, height: 1.35, color: Colors.white)),
+          ),
         ]),
       );
 }

@@ -7,6 +7,7 @@ import '../l10n.dart';
 import '../data/sample.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/sprites.dart';
 import '../widgets/surface.dart';
 import 'premium.dart';
 import '../widgets/premium_bits.dart';
@@ -359,41 +360,94 @@ class EventDetail extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(kSide, top + 14, kSide, 60),
               children: [
                 const Align(alignment: Alignment.centerLeft, child: _Back()),
-                const SizedBox(height: 22),
-                EventBand(event, pal),
+                const SizedBox(height: 18),
+                // Başlık kartı: olayın türü, tarihi ve adı tek bakışta.
+                Pearl(
+                  pal: pal,
+                  radius: 26,
+                  padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
+                  child: Row(children: [
+                    Container(
+                      width: 66,
+                      height: 66,
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: .16), shape: BoxShape.circle),
+                      alignment: Alignment.center,
+                      child: Sprite(event.kind, size: 40, cells: 24),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(event.kicker,
+                            style: TextStyle(
+                                fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 1.6,
+                                color: Colors.white.withValues(alpha: .75))),
+                        const SizedBox(height: 6),
+                        Text(event.title,
+                            style: const TextStyle(
+                                fontFamily: 'InterTight', fontWeight: FontWeight.w800, fontSize: 25, height: 1.15, color: Colors.white)),
+                      ]),
+                    ),
+                  ]),
+                ),
                 const SizedBox(height: 26),
-                Text(event.title, style: T.monoTitleBold),
-                const SizedBox(height: 12),
-                Text(event.body,
-                    style: T.body.copyWith(color: C.ink, fontSize: 14.5)),
-                const SizedBox(height: 22),
-                GestureDetector(
-                  onTap: earned
-                      ? null
-                      : () {
+                Text(upper(event.sub), style: T.sectionLabel),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+                  decoration: BoxDecoration(
+                    color: C.panel,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border(left: BorderSide(color: C.accent, width: 3)),
+                  ),
+                  child: Text(event.body,
+                      style: T.body.copyWith(color: C.ink, fontSize: 16, height: 1.6, fontWeight: FontWeight.w500)),
+                ),
+                const SizedBox(height: 26),
+                Text(upper(l('Rozet', 'Badge')), style: T.sectionLabel),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: C.panel,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFE2C27F).withValues(alpha: earned ? .7 : .35), width: 1.2),
+                  ),
+                  child: Column(children: [
+                    Row(children: [
+                      EventBadge(event.kind, pal, size: 58, locked: !earned),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(earned ? l('Rozet koleksiyonunda', 'Badge collected') : l('Bu dönemin rozeti', 'This period’s badge'),
+                              style: T.heading.copyWith(fontSize: 16)),
+                          const SizedBox(height: 4),
+                          Text(
+                              earned
+                                  ? l('Profil › Koleksiyonum bölümünde görebilirsin.', 'See it in Profile › My collection.')
+                                  : l('Etkiyi okuduysan rozeti koleksiyonuna ekle.', 'Read the influence? Add the badge to your collection.'),
+                              style: T.body.copyWith(fontSize: 13.5, height: 1.4)),
+                        ]),
+                      ),
+                    ]),
+                    if (!earned) ...[
+                      const SizedBox(height: 14),
+                      Pressable(
+                        onTap: () {
                           app.earnBadge(event.key);
                           showInfo(context, tr('Rozet kazandın'),
                               l('“${event.title}” rozeti Profil > Koleksiyonum bölümüne eklendi.', 'The “${event.title}” badge was added to Profile > My collection.'));
                         },
-                  child: Pearl(
-                    pal: pal,
-                    radius: 22,
-                    padding: const EdgeInsets.all(20),
-                    child: Row(children: [
-                      EventBadge(event.kind, pal, size: 70, locked: !earned),
-                      const SizedBox(width: 14),
-                      Expanded(
-                          child: Text(
-                              earned
-                                  ? tr('Bu dönemin rozeti koleksiyonunda.')
-                                  : tr('Etkiyi okudum — rozeti koleksiyonuma ekle'),
+                        child: Container(
+                          height: 48,
+                          decoration: BoxDecoration(color: const Color(0xFFE2C27F), borderRadius: BorderRadius.circular(24)),
+                          alignment: Alignment.center,
+                          child: Text(l('Rozeti koleksiyonuma ekle', 'Add badge to my collection'),
                               style: const TextStyle(
-                                  fontFamily: 'Figtree',
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white))),
-                    ]),
-                  ),
+                                  fontFamily: 'Figtree', fontWeight: FontWeight.w800, fontSize: 14.5, color: Color(0xFF2A1A57))),
+                        ),
+                      ),
+                    ],
+                  ]),
                 ),
               ],
             );

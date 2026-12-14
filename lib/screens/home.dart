@@ -1016,8 +1016,17 @@ class _MoveFolders extends StatefulWidget {
 class _MoveFoldersState extends State<_MoveFolders>
     with TickerProviderStateMixin, _SwipeDeck {
   int active = 0;
+  // Kaydırılıp arkaya giden kart: arkada görünürken yumuşakça belirir.
+  int? _sent;
   static const pals = [Pal.green, Pal.ochre, Pal.red, Pal.onyx];
   static const _tabStarts = [0.0, 34.0, 92.0, 142.0];
+  static const _dur = Duration(milliseconds: 460);
+
+  /// Kesirli derinlik için sekme başlangıcı (geçişte sekme kayarak yer değiştirir).
+  static double _tabAt(double d) {
+    final i = d.floor().clamp(0, 3), j = d.ceil().clamp(0, 3);
+    return _tabStarts[i] + (_tabStarts[j] - _tabStarts[i]) * (d - i);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1029,25 +1038,47 @@ class _MoveFoldersState extends State<_MoveFolders>
         height: 302,
         child: GestureDetector(
           onHorizontalDragUpdate: deckUpdate,
-          onHorizontalDragEnd: (d) => deckEnd(d, MediaQuery.of(context).size.width,
-              (dir) => active = (active + 1) % 4),
+          onHorizontalDragEnd: (d) => deckEnd(d, MediaQuery.of(context).size.width, (dir) {
+                _sent = active;
+                active = (active + 1) % 4;
+              }),
           child: Stack(children: [
             for (final i in order)
               Builder(builder: (_) {
                 final depth = (i - active + 4) % 4; // 0 = önde
                 final top = 24.0 * (3 - (3 - depth)) ;
+                final width = MediaQuery.of(context).size.width;
                 return AnimatedPositioned(
                   key: ValueKey(i),
-                  duration: const Duration(milliseconds: 320),
+                  duration: _dur,
                   curve: Curves.easeOutCubic,
                   top: 72 - top,
                   left: kSide + depth * 10.0,
                   right: kSide + depth * 9.0 - (depth == 0 ? 0 : 0),
                   height: 227 + top,
-                  child: (depth == 0 ? deckFront : (Widget c) => c)(GestureDetector(
+                  child: TweenAnimationBuilder<double>(
+                    // Kaydırılan kart arkaya geçince sıfırdan belirir; diğerleri tam görünür kalır.
+                    key: ValueKey('fade$i${_sent == i ? active : -1}'),
+                    tween: Tween(begin: _sent == i ? 0 : 1, end: 1),
+                    duration: _dur,
+                    curve: Curves.easeOut,
+                    builder: (_, fade, child) => Opacity(opacity: fade, child: child),
+                    child: TweenAnimationBuilder<double>(
+                    tween: Tween(end: depth.toDouble()),
+                    duration: _dur,
+                    curve: Curves.easeOutCubic,
+                    builder: (_, d, __) => (depth == 0
+                        ? (Widget c) => Opacity(
+                            // Kaydırırken kart uzaklaştıkça solar; ani kaybolma olmaz.
+                            opacity: (1 - (dx.abs() / width) * .9).clamp(0.0, 1.0),
+                            child: deckFront(c))
+                        : (Widget c) => c)(GestureDetector(
                     onTap: () {
                       if (i != active) {
-                        setState(() => active = i);
+                        setState(() {
+                          _sent = null;
+                          active = i;
+                        });
                         return;
                       }
                       final pal = pals[i];
@@ -1064,14 +1095,14 @@ class _MoveFoldersState extends State<_MoveFolders>
                      text: '${app.moves[i].$1}: ${app.moves[i].$2}',
                      child: Pearl(
                       pal: pals[i],
-                      shadowAlpha: depth == 0 ? .45 : .15,
+                      shadowAlpha: .45 - (d.clamp(0.0, 1.0)) * .3,
                       sheenAt: const Alignment(.45, .35),
                       sheenSize: .6,
                       shape: (s) {
-                        final ts = _tabStarts[depth];
+                        final ts = _tabAt(d);
                         return folderPath(s,
                             tabStart: ts,
-                            tabEnd: ts + tabW - (depth == 0 ? 20 : 0),
+                            tabEnd: ts + tabW - 20 * (1 - d.clamp(0.0, 1.0)),
                             tabH: 34,
                             slope: 26,
                             r: 24,
@@ -1079,27 +1110,27 @@ class _MoveFoldersState extends State<_MoveFolders>
                       },
                       child: Stack(children: [
                         Positioned(
-                          left: _tabStarts[depth],
+                          left: _tabAt(d),
                           top: 9,
                           width: tabW - 10,
                           child: Padding(
-                            padding: EdgeInsets.only(left: depth == 0 ? 30 : 22),
+                            padding: EdgeInsets.only(left: 30 - 8 * d.clamp(0.0, 1.0)),
                             child: Text(app.moves[i].$1,
                                 style: T.tabLabel.copyWith(
                                     fontSize: (T.tabLabel.fontSize ?? 12) + 1,
                                     color: Colors.white.withValues(
-                                        alpha: depth == 0 ? 1 : .85))),
+                                        alpha: 1 - .15 * d.clamp(0.0, 1.0)))),
                           ),
                         ),
-                        if (depth <= 1)
-                          AnimatedPositioned(
-                            duration: const Duration(milliseconds: 320),
-                            curve: Curves.easeOutCubic,
+                        Positioned(
                             left: 22,
                             right: 22,
                             // arka kartta yazı öndekinin sekme boşluğundan taşmasın
-                            top: depth == 0 ? 54 : 78,
-                            child: Column(
+                            top: 54 + 24 * d.clamp(0.0, 1.0),
+                            child: Opacity(
+                              // 2. karttan sonrası görünmez; geçişte yazı yavaşça solar/belirir.
+                              opacity: (2 - d).clamp(0.0, 1.0),
+                              child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(app.moves[i].$2,
@@ -1113,6 +1144,7 @@ class _MoveFoldersState extends State<_MoveFolders>
                                       style: T.small.copyWith(
                                           color: Colors.white60)),
                                 ]),
+                            ),
                           ),
                         if (depth == 0)
                           const Positioned(
@@ -1121,6 +1153,8 @@ class _MoveFoldersState extends State<_MoveFolders>
                     ),
                     ),
                   )),
+                  ),
+                  ),
                 );
               }),
           ]),

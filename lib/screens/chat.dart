@@ -300,7 +300,8 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(kSide, 6, kSide, bottom + 80),
+          // Klavye açıkken alt bar gizli: giriş kutusu klavyenin hemen üstünde durur.
+          padding: EdgeInsets.fromLTRB(kSide, 6, kSide, View.of(context).viewInsets.bottom > 0 ? 10 : bottom + 80),
           child: Row(children: [
             Expanded(
               child: Container(

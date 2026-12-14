@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import '../data/sample.dart' show app, kPaidFeatures;
 import 'backend.dart';
 
 /// Ödüllü reklam: Sor'da hak bitince izlenir, +1 soru verir (günde en fazla kAdQuestionsPerDay).
@@ -79,6 +80,7 @@ class Ads {
     final ad = _ad;
     if (ad == null) return false;
     _ad = null;
+    final adId = ad.responseInfo?.responseId;
     final uid = Backend.userId;
     if (uid != null) {
       await ad.setServerSideOptions(ServerSideVerificationOptions(userId: uid));
@@ -98,6 +100,66 @@ class Ads {
       },
     );
     await ad.show(onUserEarnedReward: (_, _) => earned = true);
-    return done.future;
+    final ok = await done.future;
+    // Google SSV gecikebilir ya da hiç gelmeyebilir: ödülü uygulama da ister (sunucu tekrarı ve üst sınırı kontrol eder).
+    if (ok) {
+      try {
+        await Backend.claimAd(adId);
+      } catch (e) {
+        debugPrint('Ads.claim: $e');
+      }
+    }
+    return ok;
+  }
+
+  // ---- Geçiş reklamı (paylaşırken). AdMob'da birim "yalnız görüntülü" (videosuz) ayarlı olmalı. ----
+  static const _iosInterEnv = String.fromEnvironment('ADMOB_INTERSTITIAL_IOS');
+  static const _androidInterEnv = String.fromEnvironment('ADMOB_INTERSTITIAL_ANDROID');
+  static const _iosInterTest = 'ca-app-pub-3940256099942544/4411468910';
+  static const _androidInterTest = 'ca-app-pub-3940256099942544/1033173712';
+  static DateTime? _lastInter;
+
+  static String get _interUnit {
+    if (kIsWeb || !(Platform.isIOS || Platform.isAndroid)) return '';
+    final env = Platform.isIOS ? _iosInterEnv : _androidInterEnv;
+    if (env.isNotEmpty) return env;
+    return kReleaseMode ? '' : (Platform.isIOS ? _iosInterTest : _androidInterTest);
+  }
+
+  /// Paylaşmadan önce geçiş reklamı. Premium'da, birim yoksa ya da son 3 dakikada gösterildiyse atlanır.
+  /// Reklam yüklenemezse paylaşım beklemez (en fazla ~4 sn).
+  static Future<void> showInterstitial() async {
+    if ((kPaidFeatures && app.premium) || _interUnit.isEmpty) return;
+    if (_lastInter != null && DateTime.now().difference(_lastInter!) < const Duration(minutes: 3)) return;
+    if (!_ready) await init();
+    if (!_ready) return;
+    final loaded = Completer<InterstitialAd?>();
+    InterstitialAd.load(
+      adUnitId: _interUnit,
+      request: _request,
+      adLoadCallback: InterstitialAdLoadCallback(
+        onAdLoaded: (ad) => loaded.isCompleted ? ad.dispose() : loaded.complete(ad),
+        onAdFailedToLoad: (e) {
+          debugPrint('Ads.inter: $e');
+          if (!loaded.isCompleted) loaded.complete(null);
+        },
+      ),
+    );
+    final ad = await loaded.future.timeout(const Duration(seconds: 4), onTimeout: () => null);
+    if (ad == null) return;
+    final done = Completer<void>();
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (a) {
+        a.dispose();
+        if (!done.isCompleted) done.complete();
+      },
+      onAdFailedToShowFullScreenContent: (a, _) {
+        a.dispose();
+        if (!done.isCompleted) done.complete();
+      },
+    );
+    _lastInter = DateTime.now();
+    await ad.show();
+    await done.future;
   }
 }
