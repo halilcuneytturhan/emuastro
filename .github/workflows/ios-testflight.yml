@@ -215,6 +215,18 @@ jobs:
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             | tail -n 200
 
+      # Hazır (binary) framework'ler satıcının imzasıyla gelir (ör. GoogleMobileAds); imzasız arşivde
+      # bu imza dağıtım imzasıyla karışıp Apple'da "Invalid Signature" verir. Eski imzalar silinir,
+      # -exportArchive hepsini dağıtım sertifikasıyla baştan imzalar.
+      - name: Framework imzalarını temizle
+        run: |
+          APP="$RUNNER_TEMP/Runner.xcarchive/Products/Applications/Runner.app"
+          find "$APP/Frameworks" -maxdepth 1 \( -name "*.framework" -o -name "*.dylib" \) -print0 \
+            | while IFS= read -r -d '' f; do
+                echo "imza siliniyor: $(basename "$f")"
+                codesign --remove-signature "$f" || true
+              done
+
       - name: TestFlight'a yükle
         run: |
           set -o pipefail
