@@ -116,6 +116,27 @@ jobs:
           done
           exit $missing
 
+      # Kopyalarken gelen boşluk, satır sonu ya da görünmez karakterler temizlenir; sonraki adımlar
+      # temiz değeri ortamdan (GITHUB_ENV) okur. Değerler loga yazılmaz (GitHub maskeler).
+      - name: Kimlikleri temizle
+        env:
+          RAW_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          RAW_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          RAW_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          team=$(printf '%s' "$RAW_TEAM_ID" | LC_ALL=C tr -cd 'A-Za-z0-9')
+          echo "Team ID: ${#RAW_TEAM_ID} → ${#team} karakter"
+          [ ${#team} -eq 10 ] || { echo "::error::APPLE_TEAM_ID temizlendikten sonra 10 karakter değil"; exit 1; }
+          echo "APPLE_TEAM_ID=$team" >> "$GITHUB_ENV"
+          key_id=$(printf '%s' "$RAW_KEY_ID" | LC_ALL=C tr -cd 'A-Za-z0-9')
+          issuer=$(printf '%s' "$RAW_ISSUER_ID" | LC_ALL=C tr -cd 'A-Fa-f0-9-' | tr 'A-F' 'a-f')
+          echo "Key ID: ${#RAW_KEY_ID} → ${#key_id} karakter, Issuer ID: ${#RAW_ISSUER_ID} → ${#issuer} karakter"
+          [ ${#key_id} -eq 10 ] || { echo "::error::ASC_KEY_ID temizlendikten sonra 10 karakter değil"; exit 1; }
+          echo "$issuer" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' \
+            || { echo "::error::ASC_ISSUER_ID biçimi xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx değil"; exit 1; }
+          echo "ASC_KEY_ID=$key_id" >> "$GITHUB_ENV"
+          echo "ASC_ISSUER_ID=$issuer" >> "$GITHUB_ENV"
+
       - name: AdMob uygulama kimliği
         env:
           ADMOB_APP_ID_IOS: ${{ secrets.ADMOB_APP_ID_IOS }}
@@ -123,7 +144,6 @@ jobs:
 
       - name: API anahtarını dosyaya yaz
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           mkdir -p "$RUNNER_TEMP/asc"
@@ -132,9 +152,6 @@ jobs:
 
       # Anahtar Apple'a sınanır: 401 alınırsa sebep (Key ID / Issuer / .p8 / rol) burada net görünür.
       - name: API anahtarını Apple'a sına
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           KEY="$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
           head -1 "$KEY" | grep -q -- "-----BEGIN PRIVATE KEY-----" \
@@ -176,11 +193,8 @@ jobs:
             --dart-define=ADMOB_REWARDED_IOS="$ADMOB_REWARDED_IOS" \
             --dart-define=ADMOB_INTERSTITIAL_IOS="$ADMOB_INTERSTITIAL_IOS"
 
+      # Doğrudan App Store dağıtım imzası: geliştirme profili (kayıtlı cihaz) gerekmez.
       - name: Arşiv (bulut imzalama)
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -o pipefail
           xcodebuild archive \
@@ -194,14 +208,11 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             CODE_SIGN_STYLE=Automatic \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             | tail -n 200
 
       - name: TestFlight'a yükle
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -o pipefail
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
