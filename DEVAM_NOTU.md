@@ -1,7 +1,58 @@
 # EmuAstro — Devam Notu
 
-Son güncelleme: 13 Aralık 2026. Yeni Claude oturumu bu dosyayı okuyup buradan devam etmeli.
-**En güncel durum en alttaki "13 Aralık" bölümünde (öncesinde "1.2.1 yayın hazırlığı").** Üstteki eski bölümler geçmiş kaydıdır.
+Son güncelleme: **15 Aralık 2026 (akşam)**. Yeni Claude oturumu önce bu en üst bölümü okusun; aşağıdakiler geçmiş kaydıdır.
+
+## >>> EN GÜNCEL DURUM — 15 Aralık 2026 (buradan devam et)
+
+**Nerede kaldık:** 1.2.1 (build **107**) TestFlight'a yüklendi. Kullanıcı App Store Connect'te 1.2.1 sürüm sayfasını
+dolduruyor; görselleri yüklüyordu. Sıradaki iş: **incelemeye gönderme** (aşağıdaki kontrol listesi).
+
+### 1.2.1'de neler var (hepsi kodda, push edildi)
+- Sor'da ödüllü reklam: ücretsiz kullanıcı günlük 3 soruyu bitirince reklam izleyip +1 soru (günde en fazla 3).
+  Kişiselleştirilmemiş reklam, ATT izni istenmiyor. Sunucu: `ad-claim` (uygulama çağırır) + `admob-ssv` (Google SSV),
+  `grant_ad_question` SQL fonksiyonu, `ad_rewards`/`ad_ssv_log` tabloları, `chat_usage.bonus`. `astro-chat` limit = 3 + bonus.
+- Dışarı paylaşımda kısa geçiş reklamı (yalnız görsel, video KAPALI; Premium'a yok; 3 dakikada en fazla 1).
+  Tüm paylaşım görsellerinin altında "EmuAstro · Astroloji ve Harita · App Store" şeridi.
+- Doğum saati bulucu sonucu Premium. Yeniay/olay detay sayfası yeniden tasarlandı. Yıl özeti kartı (eski tasarım, nizami satırlar).
+- "Bugün uzak dur" artık seçili dile göre. Bugünün pusulası geçişi yumuşak. Sor'da klavye açılınca alt menü gizleniyor.
+- Reklam kimlikleri koda gömülü değil; build sırasında secret'lardan gelir (ADMOB_*). app-ads.txt zaten yayında
+  (halilcuneytturhan.github.io/app-ads.txt).
+
+### iOS build artık GitHub Actions'ta (ücretsiz, Mac gerekmez)
+- Workflow: `.github/workflows/ios-testflight.yml`. Başlatma: `gh workflow run ios-testflight.yml -R halilcuneytturhan/emuastro --ref claude/emuastro-astrology-app-5ndtcu`
+  Hata okuma: `gh run view <id> -R halilcuneytturhan/emuastro --log-failed`. ~15 dk, sonunda TestFlight'a otomatik yükler.
+- Build numarası = 100 + GitHub run numarası (107 = 7. çalıştırma).
+- Secret'lar (8 adet, kullanıcı girdi; değerleri Claude'a verilmez): ADMOB_APP_ID_IOS, ADMOB_INTERSTITIAL_IOS, ADMOB_REWARDED_IOS,
+  APPLE_TEAM_ID, ASC_ISSUER_ID, ASC_KEY_ID, ASC_KEY_P8, REVENUECAT_IOS_KEY.
+- Çözülen tuzaklar (EmuFit'teki aynı workflow'a da uygulanmalı; orada hiç başarılı olmadı):
+  1. ASC_ISSUER_ID'de fazladan karakter → 401. Şimdi "Kimlikleri temizle" adımı boşluk/görünmez karakteri atıyor, "API anahtarını Apple'a sına" adımı önceden test ediyor.
+  2. Arşiv İMZASIZ alınıyor (hesapta kayıtlı cihaz yok, geliştirme profili üretilemiyor); dağıtım imzasını `-exportArchive` bulut imzalama atıyor.
+  3. Yüklemeden önce Frameworks içindeki hazır imzalar siliniyor (GoogleMobileAds "Invalid Signature").
+- Apple uyarısı ITMS-90725 (iOS 27 SDK Nisan 2027'den itibaren zorunlu) sadece uyarı; workflow en yeni kararlı Xcode'u seçtiği için kendiliğinden çözülecek.
+- Codemagic (`codemagic.yaml`) hâlâ duruyor, yedek. Codemagic Flutter 3.47.8; yerel Flutter 3.50.3 `pubspec.lock`'u bozar
+  → **commit'ten önce her zaman `git checkout -- pubspec.lock`**.
+
+### App Store gönderim kontrol listesi (kullanıcı yapıyor, Claude adım adım anlatır)
+1. Build: 1.2.1 (107) seç; şifreleme sorusu → "None of the algorithms…".
+2. What's New: `store_assets/yenilikler_1.2.1.md`.
+3. Görseller: **YENİ** set `store_assets/v1.2.1_gorseller/`. App Store Connect'te tek bölüm var:
+   "iPhone with Dynamic Island (medium display)" → **`iphone_6.3` klasörü (1206×2622)** yüklenir. 1320×2868 o bölümde REDDEDİLİR.
+   (6.9 ve 6.5 klasörleri de var, gerekirse.) iPad görseli GEREKMEZ: uygulama yalnız iPhone (TARGETED_DEVICE_FAMILY = 1).
+   Görseller gerçek uygulamadan "Elif" test profiliyle alındı (web build + headless Edge, 440×956 @3x), üstte başlık.
+4. App Privacy: Device ID, Product Interaction, Advertising Data → Third-Party Advertising, bağlı değil, takip yok.
+5. Yaş derecelendirmesi: reklam = Evet.
+6. Abonelik açıklaması: `store_assets/abonelik_aciklamasi.md`.
+7. İnceleme notuna reklam açıklaması (ödüllü reklam Sor'da, paylaşımda kısa geçiş reklamı, Premium'da reklam yok, kişiselleştirilmemiş).
+8. Add for Review → Submit for Review.
+- Göndermeden önce TestFlight'ta denenmesi önerildi (henüz denenmedi): reklamla +1 soru geliyor mu
+  (Supabase'de `ad_rewards`, `chat_usage.bonus`, `ad_ssv_log`), paylaşım reklamı + marka şeridi, klavye, Türkçe günlük metinler.
+
+### Açık işler / kararlar
+- Kullanılmayan eski `admob-reward` Edge Function canlıda duruyor; silmek için kullanıcıya sor.
+- EmuFit'in iOS workflow'una yukarıdaki 3 düzeltme taşınmadı (ayrı iş).
+- Takvim görselinde geçmiş olaylar (22 Kasım, 8 Aralık) görünüyor; ileride yenilenebilir.
+- Kurallar: push yalnız kullanıcı deyince; paket değişikliği için sor; secret değerleri kullanıcı girer (bir kez Issuer ID'yi kullanıcı
+  açıkça yapıştırıp "sen ekle" dedi, `gh secret set` ile eklendi); yarım özellik yok.
 
 ## Yeni oturuma hızlı başlangıç
 
