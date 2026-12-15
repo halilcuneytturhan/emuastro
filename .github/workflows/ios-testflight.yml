@@ -193,7 +193,9 @@ jobs:
             --dart-define=ADMOB_REWARDED_IOS="$ADMOB_REWARDED_IOS" \
             --dart-define=ADMOB_INTERSTITIAL_IOS="$ADMOB_INTERSTITIAL_IOS"
 
-      # Doğrudan App Store dağıtım imzası: geliştirme profili (kayıtlı cihaz) gerekmez.
+      # Arşiv İMZASIZ alınır: otomatik imzalama arşivde geliştirme profili (kayıtlı cihaz) ister,
+      # "Apple Distribution" zorlanınca da SPM hedefleriyle çakışır. Dağıtım imzasını bir sonraki
+      # adımda -exportArchive bulut imzalamayla atar (uygulamada entitlements dosyası yok).
       - name: Arşiv (bulut imzalama)
         run: |
           set -o pipefail
@@ -207,8 +209,9 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            CODE_SIGN_STYLE=Automatic \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             | tail -n 200
 
