@@ -556,3 +556,10 @@ yeni uygulama ikonu ve logo, Profil/ana sayfa/Premium sayfası/tanıtım sonu/So
 - Secret'lar (kullanıcı girer): ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID (EmuFit'teki Admin anahtar),
   REVENUECAT_IOS_KEY, ADMOB_APP_ID_IOS, ADMOB_REWARDED_IOS, ADMOB_INTERSTITIAL_IOS.
 - codemagic.yaml'a da SPM satırı eklendi. SPM çakışırsa purchases_flutter 11.0.7'ye inmek kullanıcıya sorulacak.
+- **15 Aralık akşam — GitHub Actions build'i BAŞARILI** (run 49616557647, yapı 1.2.1 (107)), TestFlight'a yüklendi.
+  Oturana kadar çözülenler (EmuFit'e de aynısı uygulanmalı):
+  1. ASC_ISSUER_ID'de fazladan karakter (37) → 401. Workflow artık kimlikleri temizliyor ("Kimlikleri temizle").
+  2. Otomatik imzalı arşiv geliştirme profili istiyor (hesapta cihaz yok); "Apple Distribution" zorlamak SPM hedefleriyle çakışıyor
+     → arşiv İMZASIZ (CODE_SIGNING_ALLOWED=NO), imzayı -exportArchive bulut imzalama atıyor.
+  3. GoogleMobileAds/UserMessagingPlatform "Invalid Signature" → yüklemeden önce Frameworks'teki imzalar siliniyor.
+  - Uyarı: Nisan 2027'den itibaren iOS 27 SDK (Xcode 27) zorunlu; workflow en yeni kararlı Xcode'u seçiyor.
