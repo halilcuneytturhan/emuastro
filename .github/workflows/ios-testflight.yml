@@ -130,6 +130,37 @@ jobs:
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
           chmod 600 "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
 
+      # Anahtar Apple'a sınanır: 401 alınırsa sebep (Key ID / Issuer / .p8 / rol) burada net görünür.
+      - name: API anahtarını Apple'a sına
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          KEY="$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+          head -1 "$KEY" | grep -q -- "-----BEGIN PRIVATE KEY-----" \
+            || { echo "::error::ASC_KEY_P8 '-----BEGIN PRIVATE KEY-----' satırıyla başlamıyor"; exit 1; }
+          echo "Key ID uzunluğu: ${#ASC_KEY_ID} (10 olmalı), Issuer ID uzunluğu: ${#ASC_ISSUER_ID} (36 olmalı)"
+          python3 -m venv "$RUNNER_TEMP/jwtenv" && "$RUNNER_TEMP/jwtenv/bin/pip" -q install pyjwt cryptography
+          "$RUNNER_TEMP/jwtenv/bin/python" - "$KEY" <<'PY'
+          import json, os, sys, time, urllib.request, urllib.error, jwt
+          key = open(sys.argv[1]).read()
+          tok = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": int(time.time()), "exp": int(time.time()) + 600,
+                            "aud": "appstoreconnect-v1"}, key, algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"]})
+          def get(path):
+              req = urllib.request.Request("https://api.appstoreconnect.apple.com" + path, headers={"Authorization": "Bearer " + tok})
+              try:
+                  with urllib.request.urlopen(req) as r: return r.status, json.load(r)
+              except urllib.error.HTTPError as e: return e.code, e.read().decode()[:400]
+          st, body = get("/v1/apps?filter[bundleId]=com.emuastro.app")
+          print("App Store Connect API:", st)
+          if st != 200:
+              print("::error::Apple anahtarı reddetti (" + str(st) + "). Key ID, Issuer ID ve .p8 aynı anahtara mı ait, anahtar iptal mi edildi? Yanıt: " + str(body))
+              sys.exit(1)
+          print("Uygulama bulundu:", [a["attributes"]["name"] for a in body["data"]])
+          st, body = get("/v1/certificates?limit=1")
+          print("Sertifika okuma:", st, "(200 değilse anahtarın rolü Admin değil)")
+          PY
+
       - name: Flutter release ayarları
         env:
           REVENUECAT_IOS_KEY: ${{ secrets.REVENUECAT_IOS_KEY }}
