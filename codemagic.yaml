@@ -52,6 +52,9 @@ workflows:
             esac
           done
           /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $ADMOB_APP_ID_IOS" ios/Runner/Info.plist
+      # purchases_flutter 12.x yalnız SPM'de (CocoaPods trunk salt okunur); GitHub Actions ile aynı.
+      - name: Swift Package Manager
+        script: flutter config --enable-swift-package-manager
       - name: Paketleri yükle
         script: flutter pub get --enforce-lockfile
       - name: Testler

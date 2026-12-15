@@ -1,0 +1,210 @@
+# ====================================================================
+# EMUASTRO — iOS build → TestFlight (GitHub Actions, Mac gerekmez)
+#
+# Elle başlatılır: GitHub → Actions → "iOS TestFlight" → Run workflow
+# (ya da: gh workflow run ios-testflight.yml).
+# Depo public olduğu için macOS makinesi ücretsizdir.
+#
+# İmzalama: Apple bulut imzalaması (sertifika/profil dosyası yok).
+# xcodebuild, App Store Connect API anahtarıyla gerekli sertifika ve
+# profilleri kendisi alır, IPA'yı doğrudan App Store Connect'e yükler.
+#
+# Repo → Settings → Secrets and variables → Actions → Secrets:
+#   ASC_KEY_ID              App Store Connect API anahtarının Key ID'si
+#   ASC_ISSUER_ID           Aynı sayfadaki Issuer ID
+#   ASC_KEY_P8              .p8 dosyasının içeriğinin TAMAMI
+#                           (anahtar rolü: Admin — bulut imzalama için)
+#   APPLE_TEAM_ID           developer.apple.com → Membership → Team ID
+#   REVENUECAT_IOS_KEY      RevenueCat → EmuAstro iOS public anahtarı (appl_...)
+#   ADMOB_APP_ID_IOS        AdMob uygulama kimliği (ca-app-pub-…~…)
+#   ADMOB_REWARDED_IOS      Ödüllü reklam birimi (ca-app-pub-…/…)
+#   ADMOB_INTERSTITIAL_IOS  Geçiş reklam birimi (ca-app-pub-…/…, videosuz)
+#
+# Yapı numarası: 100 + çalıştırma sayısı (Codemagic'in numaraları 100'ün
+# altında; App Store Connect'teki son numaradan büyük olmalı).
+# Supabase adresi/herkese açık anahtar supabase_config.json'dan gelir.
+# Gizli değerler bu dosyaya yazılmaz.
+# ====================================================================
+
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Xcode (en yeni kararlı)
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          echo "Seçilen: $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      # Flutter 3.47.8 → codemagic.yaml ve pubspec.lock ile aynı
+      # (yereldeki daha yeni Flutter lock'u değiştirir; --enforce-lockfile bunu yakalar).
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.47.8
+          cache: true
+
+      # purchases_flutter 12.x (PurchasesHybridCommon 21.x) yalnız SPM'de;
+      # CocoaPods trunk 2 Aralık 2026'dan beri salt okunur.
+      - name: Swift Package Manager
+        run: flutter config --enable-swift-package-manager
+
+      - name: Paketler
+        run: flutter pub get --enforce-lockfile
+
+      - name: Testler
+        run: flutter test
+
+      # SPM'i desteklemeyen eklentiler için CocoaPods spec listesi tazelenir.
+      - name: CocoaPods listesini güncelle
+        run: pod repo update
+
+      - name: Gizli değerleri denetle
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          REVENUECAT_IOS_KEY: ${{ secrets.REVENUECAT_IOS_KEY }}
+          ADMOB_APP_ID_IOS: ${{ secrets.ADMOB_APP_ID_IOS }}
+          ADMOB_REWARDED_IOS: ${{ secrets.ADMOB_REWARDED_IOS }}
+          ADMOB_INTERSTITIAL_IOS: ${{ secrets.ADMOB_INTERSTITIAL_IOS }}
+        run: |
+          missing=0
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID REVENUECAT_IOS_KEY \
+                      ADMOB_APP_ID_IOS ADMOB_REWARDED_IOS ADMOB_INTERSTITIAL_IOS; do
+            if [ -z "$(printenv "$name")" ]; then
+              echo "::error::Eksik secret: $name"
+              missing=1
+            fi
+          done
+          case "$REVENUECAT_IOS_KEY" in
+            appl_*) ;;
+            *) echo "::error::REVENUECAT_IOS_KEY hatalı (appl_ ile başlamalı, sk_ değil)"; missing=1 ;;
+          esac
+          # Test kimliğiyle yayına çıkılmaz.
+          for name in ADMOB_APP_ID_IOS ADMOB_REWARDED_IOS ADMOB_INTERSTITIAL_IOS; do
+            case "$(printenv "$name")" in
+              ca-app-pub-3940256099942544*) echo "::error::$name Google TEST kimliği"; missing=1 ;;
+              ca-app-pub-*) ;;
+              *) echo "::error::$name hatalı (ca-app-pub- ile başlamalı)"; missing=1 ;;
+            esac
+          done
+          exit $missing
+
+      - name: AdMob uygulama kimliği
+        env:
+          ADMOB_APP_ID_IOS: ${{ secrets.ADMOB_APP_ID_IOS }}
+        run: /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $ADMOB_APP_ID_IOS" ios/Runner/Info.plist
+
+      - name: API anahtarını dosyaya yaz
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+          chmod 600 "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+
+      - name: Flutter release ayarları
+        env:
+          REVENUECAT_IOS_KEY: ${{ secrets.REVENUECAT_IOS_KEY }}
+          ADMOB_REWARDED_IOS: ${{ secrets.ADMOB_REWARDED_IOS }}
+          ADMOB_INTERSTITIAL_IOS: ${{ secrets.ADMOB_INTERSTITIAL_IOS }}
+        run: |
+          flutter build ios --config-only --release --no-codesign \
+            --build-number=$((100 + BUILD_NUMBER)) \
+            --obfuscate \
+            --split-debug-info=build/symbols \
+            --dart-define-from-file=supabase_config.json \
+            --dart-define=REVENUECAT_IOS_KEY="$REVENUECAT_IOS_KEY" \
+            --dart-define=ADMOB_REWARDED_IOS="$ADMOB_REWARDED_IOS" \
+            --dart-define=ADMOB_INTERSTITIAL_IOS="$ADMOB_INTERSTITIAL_IOS"
+
+      - name: Arşiv (bulut imzalama)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            | tail -n 200
+
+      - name: TestFlight'a yükle
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            | tail -n 200
+
+      - name: Dart sembolleri (çökme kayıtları için)
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dart-symbols-${{ github.run_number }}
+          path: build/symbols
+          retention-days: 90
+
+      - name: Anahtarı sil
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"

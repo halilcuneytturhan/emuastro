@@ -534,7 +534,7 @@ yeni uygulama ikonu ve logo, Profil/ana sayfa/Premium sayfası/tanıtım sonu/So
   sabit genişlikte solda, değerler sağa yaslı, satırlar ince çizgiyle ayrık, yazı boyutu ayarından etkilenmez (tools.dart `_row`).
 - **Paylaşırken geçiş reklamı** (`Ads.showInterstitial`, `ShareCard.shareWithAd`): Premium'da yok, 3 dakikada en fazla 1,
   4 sn'de yüklenmezse paylaşım beklemez. Birim `--dart-define=ADMOB_INTERSTITIAL_IOS`; codemagic.yaml bunu da zorunlu tutar.
-  Kullanıcı AdMob'da "Geçiş" birimi açıp yalnız görüntülü (video kapalı) seçmeli ve ID'yi Codemagic'e eklemeli.
+  Geçiş birimi açıldı: `ca-app-pub-6421157294075465/7846187960` (yalnız metin/resim, VİDEO KAPALI: kullanıcı 30 sn izletmek istemiyor; AdMob süre sınırı sunmuyor), Codemagic ADMOB_INTERSTITIAL_IOS girildi.
 - Gizlilik metinleri paylaşma reklamını da anlatıyor (legal.dart, l10n, docs/privacy.html).
 - TestFlight'ta fiyatların dolar görünmesi: Sandbox hesabının ülkesi (ABD). Kod sorunu değil.
 - **15 Aralık (2. tur):**
@@ -542,9 +542,17 @@ yeni uygulama ikonu ve logo, Profil/ana sayfa/Premium sayfası/tanıtım sonu/So
     + altın "Rozeti koleksiyonuma ekle" düğmesi.
   - "Bugün uzak dur" İngilizce kalıyordu: `app.day` açılışta dil netleşmeden hesaplanıyordu. Artık dil değişince yeniden
     hesaplanır (sample.dart `day` getter, `_dayEn`).
-  - Dışarı her paylaşım `shareOut` / `ShareCard.share` üzerinden: önce geçiş reklamı (video açık, kullanıcı kararı; Premium'da yok, 3 dk'da 1).
+  - Dışarı her paylaşım `shareOut` / `ShareCard.share` üzerinden: önce geçiş reklamı (videosuz; Premium'da yok, 3 dk'da 1).
     Kapsam: kartlar, günün kartları, davet, uyum testi, PDF.
   - Bugünün pusulası (home.dart `_MoveFolders`): geçiş 460 ms, sekme/gölge/yazı derinlikle kesintisiz kayar, kaydırılan
     kart uzaklaşırken solar ve arkada yavaşça belirir.
   - Paylaşılan her kart görselinin altına "EmuAstro · Astroloji ve Harita · App Store" şeridi eklenir (share_card.dart `_brand`,
     ekrandaki kart değişmez). Günün kartı Story görselinde de yakalama anında uygulama adı görünür. Metin paylaşımlarında ad zaten var.
+
+## 15 Aralık 2026 — iOS build GitHub Actions'a taşındı (Codemagic kuyruğu yavaş)
+- `.github/workflows/ios-testflight.yml` (EmuFit şablonu): elle başlatılır (`gh workflow run ios-testflight.yml`), macos-26,
+  Flutter 3.47.8, SPM açık (`--enable-swift-package-manager`), `pod repo update`, `--config-only --no-codesign`, Apple bulut
+  imzalama (xcodebuild archive + exportArchive upload, `-authenticationKey*`). Yapı numarası 100 + run_number.
+- Secret'lar (kullanıcı girer): ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID (EmuFit'teki Admin anahtar),
+  REVENUECAT_IOS_KEY, ADMOB_APP_ID_IOS, ADMOB_REWARDED_IOS, ADMOB_INTERSTITIAL_IOS.
+- codemagic.yaml'a da SPM satırı eklendi. SPM çakışırsa purchases_flutter 11.0.7'ye inmek kullanıcıya sorulacak.
