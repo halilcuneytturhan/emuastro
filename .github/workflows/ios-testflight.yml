@@ -123,7 +123,18 @@ jobs:
           RAW_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           RAW_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           RAW_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          RAW_RC: ${{ secrets.REVENUECAT_IOS_KEY }}
+          RAW_REW: ${{ secrets.ADMOB_REWARDED_IOS }}
+          RAW_INT: ${{ secrets.ADMOB_INTERSTITIAL_IOS }}
         run: |
+          # Uygulamaya gömülen anahtarlar: kopyalarken gelen boşluk/satır sonu RevenueCat'i ve reklamı sessizce bozar.
+          rc=$(printf '%s' "$RAW_RC" | LC_ALL=C tr -cd 'A-Za-z0-9_')
+          rew=$(printf '%s' "$RAW_REW" | LC_ALL=C tr -cd 'a-z0-9~/-')
+          int=$(printf '%s' "$RAW_INT" | LC_ALL=C tr -cd 'a-z0-9~/-')
+          echo "RevenueCat: ${#RAW_RC} → ${#rc}, ödüllü: ${#RAW_REW} → ${#rew}, geçiş: ${#RAW_INT} → ${#int} karakter"
+          echo "REVENUECAT_IOS_KEY=$rc" >> "$GITHUB_ENV"
+          echo "ADMOB_REWARDED_IOS=$rew" >> "$GITHUB_ENV"
+          echo "ADMOB_INTERSTITIAL_IOS=$int" >> "$GITHUB_ENV"
           team=$(printf '%s' "$RAW_TEAM_ID" | LC_ALL=C tr -cd 'A-Za-z0-9')
           echo "Team ID: ${#RAW_TEAM_ID} → ${#team} karakter"
           [ ${#team} -eq 10 ] || { echo "::error::APPLE_TEAM_ID temizlendikten sonra 10 karakter değil"; exit 1; }
@@ -179,10 +190,6 @@ jobs:
           PY
 
       - name: Flutter release ayarları
-        env:
-          REVENUECAT_IOS_KEY: ${{ secrets.REVENUECAT_IOS_KEY }}
-          ADMOB_REWARDED_IOS: ${{ secrets.ADMOB_REWARDED_IOS }}
-          ADMOB_INTERSTITIAL_IOS: ${{ secrets.ADMOB_INTERSTITIAL_IOS }}
         run: |
           flutter build ios --config-only --release --no-codesign \
             --build-number=$((100 + BUILD_NUMBER)) \
