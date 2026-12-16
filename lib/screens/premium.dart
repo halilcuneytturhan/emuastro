@@ -40,7 +40,7 @@ class Store {
       !kIsWeb && Platform.isIOS && _rcAppleKey.isNotEmpty;
 
   static Future<void> init() async {
-    if (!available) return;
+    if (!available || _ready) return;
     try {
       final uid = Backend.userId;
       await Purchases.configure(PurchasesConfiguration(_rcAppleKey)..appUserID = uid);
@@ -71,12 +71,20 @@ class Store {
   }
 
   static Future<void> loadOfferings() async {
-    if (!_ready) return;
+    if (!_ready) {
+      // İlk kurulum başarısız olduysa (ör. açılışta internet yoktu) yeniden dene.
+      await init();
+      if (!_ready) return;
+    }
     try {
       final o = (await Purchases.getOfferings()).current;
       monthly = o?.monthly;
       annual = o?.annual;
-      loadError = null;
+      loadError = o == null
+          ? 'RevenueCat: current offering yok'
+          : (monthly == null && annual == null)
+              ? 'RevenueCat: offering içinde aylık/yıllık paket yok'
+              : null;
     } catch (e) {
       loadError = '$e';
     }
@@ -202,10 +210,15 @@ class _PremiumScreenState extends State<PremiumScreen> {
   void initState() {
     super.initState();
     if (Store.monthly == null && Store.annual == null) {
-      Store.loadOfferings().then((_) {
-        if (mounted) setState(() {});
-      });
+      busy = true;
+      _reload();
     }
+  }
+
+  Future<void> _reload() async {
+    if (!busy) setState(() => busy = true);
+    await Store.loadOfferings();
+    if (mounted) setState(() => busy = false);
   }
 
   Package? get _selected =>
@@ -262,13 +275,28 @@ class _PremiumScreenState extends State<PremiumScreen> {
                     textAlign: TextAlign.center, style: T.heading),
                 const SizedBox(height: 12),
                 _btn(tr('Aboneliği yönet'), C.button, Store.manage),
-              ] else if (!hasPlans)
+              ] else if (!hasPlans) ...[
                 Text(
-                    Store.available
-                        ? tr('Planlar yükleniyor… İnternet bağlantını kontrol et.')
-                        : tr('Satın alma bu cihazda kullanılamıyor.'),
+                    !Store.available
+                        ? tr('Satın alma bu cihazda kullanılamıyor.')
+                        : busy
+                            ? tr('Planlar yükleniyor…')
+                            : tr('Planlar şu an yüklenemedi.'),
                     textAlign: TextAlign.center,
-                    style: T.body)
+                    style: T.body),
+                if (Store.available && !busy) ...[
+                  if (Store.loadError != null) ...[
+                    const SizedBox(height: 8),
+                    Text(Store.loadError!,
+                        textAlign: TextAlign.center,
+                        maxLines: 4,
+                        overflow: TextOverflow.ellipsis,
+                        style: T.body.copyWith(fontSize: 11, color: C.grey)),
+                  ],
+                  const SizedBox(height: 14),
+                  _btn(tr('Tekrar dene'), C.button, _reload),
+                ],
+              ]
               else ...[
                 if (aText != null)
                   _plan(
