@@ -1,8 +1,17 @@
 # EmuAstro — Devam Notu
 
-Son güncelleme: **15 Aralık 2026 (akşam)**. Yeni Claude oturumu önce bu en üst bölümü okusun; aşağıdakiler geçmiş kaydıdır.
+Son güncelleme: **16 Aralık 2026**. Yeni Claude oturumu önce bu en üst bölümü okusun; aşağıdakiler geçmiş kaydıdır.
 
-## >>> EN GÜNCEL DURUM — 15 Aralık 2026 (buradan devam et)
+## >>> EN GÜNCEL DURUM — 16 Aralık 2026
+
+- 1.2.1 onaylandı ve yayında, ama Premium ekranında planlar gelmiyordu ("Planlar yükleniyor…").
+  Sebep: GitHub secret REVENUECAT_IOS_KEY bozuktu (fazla karakter ya da yanlış projenin anahtarı). Kullanıcı anahtarı
+  RevenueCat EmuAstro projesinden yeniden kopyalayıp girdi; workflow artık RevenueCat + AdMob ödüllü/geçiş kimliklerini de temizliyor.
+- **1.2.2** (pubspec 1.2.2+9, GitHub run 49838847560) TestFlight'ta denendi: planlar görünüyor. **İncelemeye gönderildi (16 Aralık).**
+- TestFlight'ta fiyatın $ görünmesi normal (test hesabı ABD). Fiyatlar TL tabanlı: Türkiye ₺449,99 yıllık / ₺49,99 aylık, ABD $6,99 / $0,99.
+- Sıradaki: 1.2.2 onayı beklenecek; onaydan sonra gerçek cihazda App Store sürümünde ₺ fiyat ve reklam kontrolü.
+
+## >>> 15 Aralık 2026 durumu
 
 **Nerede kaldık:** 1.2.1 (build **107**) TestFlight'a yüklendi. Kullanıcı App Store Connect'te 1.2.1 sürüm sayfasını
 dolduruyor; görselleri yüklüyordu. Sıradaki iş: **incelemeye gönderme** (aşağıdaki kontrol listesi).
