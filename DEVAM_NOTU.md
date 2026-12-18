@@ -1,15 +1,61 @@
 # EmuAstro — Devam Notu
 
-Son güncelleme: **16 Aralık 2026**. Yeni Claude oturumu önce bu en üst bölümü okusun; aşağıdakiler geçmiş kaydıdır.
+Son güncelleme: **18 Aralık 2026**. Yeni Claude oturumu SADECE bu "BURADAN BAŞLA" bölümünü okuyarak devam edebilmeli;
+altındaki bölümler ayrıntılı geçmiş kaydıdır.
 
-## >>> EN GÜNCEL DURUM — 16 Aralık 2026
+## >>> BURADAN BAŞLA (18 Aralık 2026)
 
-- 1.2.1 onaylandı ve yayında, ama Premium ekranında planlar gelmiyordu ("Planlar yükleniyor…").
-  Sebep: GitHub secret REVENUECAT_IOS_KEY bozuktu (fazla karakter ya da yanlış projenin anahtarı). Kullanıcı anahtarı
-  RevenueCat EmuAstro projesinden yeniden kopyalayıp girdi; workflow artık RevenueCat + AdMob ödüllü/geçiş kimliklerini de temizliyor.
-- **1.2.2** (pubspec 1.2.2+9, GitHub run 49838847560) TestFlight'ta denendi: planlar görünüyor. **İncelemeye gönderildi (16 Aralık).**
-- TestFlight'ta fiyatın $ görünmesi normal (test hesabı ABD). Fiyatlar TL tabanlı: Türkiye ₺449,99 yıllık / ₺49,99 aylık, ABD $6,99 / $0,99.
-- Sıradaki: 1.2.2 onayı beklenecek; onaydan sonra gerçek cihazda App Store sürümünde ₺ fiyat ve reklam kontrolü.
+### Kullanıcı ve kurallar
+- Türkçe, samimi konuş ("kral"). Kullanıcı yazılımcı değil: her şeyi **adım adım, hangi menü → hangi düğme** diye net anlat;
+  emin olmadığın ekranı uydurma, ekran görüntüsü iste.
+- Yarım / "yakında" özellik yok. **Commit + push yalnız kullanıcı onay verince.** Paket (pubspec) değişikliği için önce sor.
+- Secret/anahtar değerlerini kullanıcı kendisi girer (GitHub/Codemagic/RevenueCat). İstisna: kullanıcı değeri açıkça yapıştırıp
+  "sen ekle" derse `gh secret set` ile eklenebilir (`printf '%s'` ile, satır sonu olmadan).
+- **Commit'ten önce her zaman `git checkout -- pubspec.lock`** (yerel Flutter 3.50.3 kilidi bozuyor; CI 3.47.8 kullanıyor).
+- Repo: GitHub `halilcuneytturhan/emuastro`, çalışma dalı = varsayılan dal `claude/emuastro-astrology-app-5ndtcu`.
+  Yerel klasör: `C:\Users\cavus\Desktop\Emu Technologies\emuastro`.
+
+### Şu an nerede kaldık
+- **Yayında: 1.2.1** (16 Aralık'ta onaylandı). Bu sürümde Premium ekranı planları göstermiyor ("Planlar yükleniyor…").
+- **1.2.2 incelemede** (16 Aralık gönderildi). Sadece bu düzeltmeyi içeriyor; "Automatically release" açık, onaylanınca kendisi yayınlanır.
+  - Sebep: GitHub secret `REVENUECAT_IOS_KEY` bozuktu. Kullanıcı RevenueCat → EmuAstro projesinden yeniden kopyalayıp girdi.
+  - 1.2.2 TestFlight'ta denendi: aylık/yıllık planlar görünüyor ($ olarak, normal).
+- **Sıradaki işler:**
+  1. 1.2.2 onayını bekle. Ret gelirse Apple mesajını birlikte oku.
+  2. Onaydan sonra kullanıcıya: telefondan TestFlight sürümünü silip App Store'dan indirsin → Premium ekranında
+     **₺449,99 yıllık / ₺49,99 aylık** görmeli; Sor'da hak bitince reklam butonu çalışmalı (+1 soru).
+     Reklam ödülünü sunucudan doğrulamak için: `ad_rewards`, `chat_usage.bonus`, `ad_ssv_log` tabloları.
+  3. Açık, kullanıcıya sorulacak işler: eski `admob-reward` Edge Function'ı silmek; EmuFit iOS workflow'una aynı 3 CI düzeltmesini
+     taşımak; AB Digital Services Act "trader" beyanı (App Compliance sayfası; yapmazsa AB'de satış kısıtlanabilir — kullanıcının kararı).
+
+### Fiyatlar (doğrulandı, dokunma)
+- Taban ülke Türkiye: yıllık ₺449,99, aylık ₺49,99. Apple diğer ülkeleri türetiyor (ABD $6,99 / $0,99).
+- TestFlight'ta $ görünmesi test hesabının ABD bölgesinden; hata değil. Uygulama "X ay bizden" metnini fiyatlardan kendisi hesaplar
+  (TR'de 3 ay, ABD'de 5 ay).
+- RevenueCat: offering `default` (current), 2 paket: `emuastro_premium_monthly`, `emuastro_premium_yearly`, entitlement `premium`.
+
+### iOS build = GitHub Actions (ücretsiz, Mac yok)
+- Başlat: `gh workflow run ios-testflight.yml -R halilcuneytturhan/emuastro --ref claude/emuastro-astrology-app-5ndtcu`
+- Takip: `gh run list -R halilcuneytturhan/emuastro -w ios-testflight.yml -L 1`, hata: `gh run view <id> -R halilcuneytturhan/emuastro --log-failed`
+- ~13-15 dk; sonunda TestFlight'a kendisi yükler. Build no = 100 + run sayısı. Sürüm adı `pubspec.yaml` `version:` satırından
+  (şu an `1.2.2+9`; yeni App Store sürümü için önce bunu artır).
+- 8 secret: ADMOB_APP_ID_IOS, ADMOB_INTERSTITIAL_IOS, ADMOB_REWARDED_IOS, APPLE_TEAM_ID, ASC_ISSUER_ID, ASC_KEY_ID, ASC_KEY_P8, REVENUECAT_IOS_KEY.
+- Workflow'un kritik adımları: "Kimlikleri temizle" (secret'lardaki boşluk/görünmez karakter; logda "X → Y karakter" yazar),
+  "API anahtarını Apple'a sına", imzasız arşiv + `-exportArchive` bulut imzalama, yüklemeden önce framework imzalarını silme.
+- Apple'ın ITMS-90725 (iOS 27 SDK, Nisan 2027) maili sadece uyarı.
+- Codemagic (`codemagic.yaml`) yedek olarak duruyor; artık kullanılmıyor.
+
+### App Store Connect bilgileri (1.2.1'de yapıldı, yeni sürümlere kopyalanır)
+- Görseller: `store_assets/v1.2.1_gorseller/iphone_6.3` (1206×2622) → "iPhone with Dynamic Island (medium display)" bölümü.
+  Diğer boyut klasörleri yedek. iPad yok (uygulama yalnız iPhone).
+- App Privacy'ye reklam verileri eklendi; yaş derecelendirmesinde Advertising = Yes; Çin satışta kapalı.
+- İnceleme notunda reklam açıklaması + "1.2.2: Fixes subscription plans not loading…" var.
+- Yeni sürüm gönderme adımları: iOS App yanındaki **+** → sürüm no → Build ekle (şifreleme: None of the algorithms…) →
+  What's New → (gerekirse) Notes → Save → Add for Review → Submit for Review.
+
+### Backend (Supabase, ref `kdetlfanhyoezdjpyfli`)
+- CLI: `npx supabase ...` (bağlı değilse kullanıcı `npx supabase login` + `link` yapar). SQL: `npx supabase db query --linked "..."`.
+- Edge Functions: `astro-chat` (Gemini; limit = 3 ücretsiz + reklam bonusu, Premium 10), `ad-claim`, `admob-ssv`, `delete-account`, eski `admob-reward` (kullanılmıyor).
 
 ## >>> 15 Aralık 2026 durumu
 
@@ -72,7 +118,7 @@ dolduruyor; görselleri yüklüyordu. Sıradaki iş: **incelemeye gönderme** (a
 - Web önizleme: `flutter build web --release --no-web-resources-cdn --dart-define-from-file=supabase_config.json`
   (bulut oturumunda CDN kapalı olduğu için `--no-web-resources-cdn` gerekli); örnek fiyatlar için
   `--dart-define=PREVIEW_PRICES=true` ekle. Sonra `build/web` içinde `python3 -m http.server`. Ekran görüntüleri `ekran/`.
-- Yayında: 1.2.0 (Premium aylık/yıllık açık). Sıradaki gönderim: **1.2.1** (aşağıda).
+- (Eski kayıt) Güncel sürüm durumu için en üstteki BURADAN BAŞLA bölümüne bak.
 
 Kullanıcıyla Türkçe, samimi konuşulur ("kral"). Kullanıcı App Store'a yayın hedefliyor:
 yarım/"yakında" özellik kabul edilmez, her özellik ya tam çalışmalı ya hiç olmamalı.
